@@ -53,7 +53,7 @@ body{background:var(--bg);font-family:var(--sa);color:var(--tx);height:100vh;ove
 .pk:active{background:rgba(255,255,255,.2);}
 .shell{display:flex;height:100vh;overflow:hidden;position:relative;z-index:1;}
 .sb{width:216px;min-width:216px;background:#1d1b16;color:#ece7d9;display:flex;flex-direction:column;}
-@media(max-width:680px){.sb{position:fixed;left:0;top:0;bottom:0;z-index:50;transform:translateX(-100%);transition:transform .25s;}.sb.open{transform:translateX(0);}.sbovl{display:block!important;}}
+@media(max-width:680px),(orientation:landscape) and (max-height:500px) and (max-width:1000px){.sb{position:fixed;left:0;top:0;bottom:0;z-index:50;transform:translateX(-100%);transition:transform .25s;}.sb.open{transform:translateX(0);}.sbovl{display:block!important;}}
 .sbovl{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:49;pointer-events:none;}
 .sblogo{padding:13px;border-bottom:1px solid #2e2b23;display:flex;align-items:center;gap:8px;}
 .sblogo h1{font-family:var(--mo);font-size:11px;letter-spacing:.1em;line-height:1.5;flex:1;}
@@ -85,7 +85,7 @@ body{background:var(--bg);font-family:var(--sa);color:var(--tx);height:100vh;ove
 .main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;}
 .topbar{background:var(--s);border-bottom:1px solid var(--b);padding:7px 13px;display:flex;align-items:center;gap:6px;flex-shrink:0;flex-wrap:wrap;}
 .mbtn{display:none;background:none;border:none;font-size:20px;cursor:pointer;color:var(--tx);}
-@media(max-width:680px){.mbtn{display:block;}}
+@media(max-width:680px),(orientation:landscape) and (max-height:500px) and (max-width:1000px){.mbtn{display:block;}}
 .topbar h2{font-family:var(--mo);font-size:12px;letter-spacing:.06em;font-weight:500;white-space:nowrap;}
 .srch{flex:1;min-width:80px;max-width:190px;}
 .srch input{width:100%;padding:5px 8px;border:1px solid var(--b);border-radius:var(--r);font-size:12px;font-family:var(--mo);background:var(--s2);outline:none;color:var(--tx);}
@@ -114,7 +114,7 @@ body{background:var(--bg);font-family:var(--sa);color:var(--tx);height:100vh;ove
 .agrid.cols-3 .aname{font-size:11px;}
 .agrid.cols-3 .aval{font-size:11px;}
 .agrid.cols-3 .acat .tag{font-size:9px;padding:1px 5px;}
-@media(max-width:680px){.agrid{grid-template-columns:repeat(2,1fr);}.agrid:not(.cols-1) .aphoto{height:88px;font-size:22px;}.agrid:not(.cols-1) .abody{padding:6px 7px;}.agrid:not(.cols-1) .aname{font-size:12px;margin-bottom:2px;}.agrid:not(.cols-1) .aar{font-size:10px;margin-bottom:2px;}}
+@media(max-width:680px),(orientation:landscape) and (max-height:500px) and (max-width:1000px){.agrid{grid-template-columns:repeat(2,1fr);}.agrid:not(.cols-1) .aphoto{height:88px;font-size:22px;}.agrid:not(.cols-1) .abody{padding:6px 7px;}.agrid:not(.cols-1) .aname{font-size:12px;margin-bottom:2px;}.agrid:not(.cols-1) .aar{font-size:10px;margin-bottom:2px;}}
 .acard{background:var(--s);border:1px solid var(--b);border-radius:var(--r);overflow:hidden;cursor:pointer;}
 .acard:hover{box-shadow:0 3px 12px rgba(0,0,0,.08);transform:translateY(-1px);}
 .acard.isart{border-top:3px solid var(--ar);}
@@ -381,13 +381,13 @@ html[data-theme="dark"] .tbl th{background:linear-gradient(180deg,rgba(255,255,2
 #TB .brand .brand-nm{display:none!important;}
 .tbown{flex:1;min-width:0;text-align:center;font-family:Georgia,"Times New Roman",serif;font-size:17px;font-weight:700;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 10px;text-shadow:0 1px 0 var(--hl);}
 .tbown .unset{font-family:var(--sa);font-size:12px;font-weight:400;font-style:italic;color:var(--mu);cursor:pointer;text-decoration:underline dotted;text-shadow:none;}
-@media(max-width:680px){.tbown{font-size:14px;padding:0 4px;}}
+@media(max-width:680px),(orientation:landscape) and (max-height:500px) and (max-width:1000px){.tbown{font-size:14px;padding:0 4px;}}
 .brand{display:flex;align-items:center;gap:8px;cursor:pointer;padding-right:10px;margin-right:4px;border-right:1px solid var(--b);box-shadow:1px 0 0 var(--hl);flex-shrink:0;user-select:none;}
 .brand-ic{width:30px;height:30px;border-radius:7px;display:block;box-shadow:2px 3px 4px var(--shd),0 0 0 1px rgba(156,133,91,.55);}
 .brand-nm{font-family:var(--se,Georgia,"Times New Roman",serif);font-size:15px;font-weight:700;letter-spacing:.02em;white-space:nowrap;color:var(--tx);text-shadow:0 1px 0 var(--hl);}
 .brand-nm em{font-style:italic;font-weight:700;font-size:13px;margin-left:2px;background:linear-gradient(180deg,#e9c873 0%,#b8862e 55%,#8a5a18 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;}
 html[data-theme="dark"] .brand-nm em{background:linear-gradient(180deg,#fbe7a6 0%,#dcb15a 55%,#a97a2a 100%);-webkit-background-clip:text;background-clip:text;}
-@media(max-width:680px){.brand-ic{width:26px;height:26px;border-radius:6px;}.brand-nm{font-size:13px;}.brand-nm em{font-size:11.5px;}.brand{padding-right:7px;gap:6px;}}
+@media(max-width:680px),(orientation:landscape) and (max-height:500px) and (max-width:1000px){.brand-ic{width:26px;height:26px;border-radius:6px;}.brand-nm{font-size:13px;}.brand-nm em{font-size:11.5px;}.brand{padding-right:7px;gap:6px;}}
 @media(max-width:380px){.brand-nm{font-size:12px;}}
 .iob{display:inline-flex;flex-direction:column;align-items:stretch;gap:4px;}
 .iolast{font-family:var(--mo);font-size:10px;color:var(--mu);line-height:1.35;padding-left:2px;}
@@ -505,7 +505,7 @@ html.licro #bAdd,html.licro #bNew,html.licro .actbtn,html.licro .bd{opacity:.4;}
 #SCRB{position:fixed;right:16px;bottom:86px;z-index:4400;display:flex;flex-direction:column;gap:8px;opacity:0;pointer-events:none;transition:opacity .35s;}
 #SCRB.on{opacity:1;pointer-events:auto;}
 #SCRB button{width:44px;height:44px;border-radius:50%;border:1px solid var(--b);background:var(--s);color:var(--tx);font-size:17px;box-shadow:2px 3px 6px var(--shd);cursor:pointer;}
-@media(max-width:680px){
+@media(max-width:680px),(orientation:landscape) and (max-height:500px) and (max-width:1000px){
  #bMore{display:inline-flex;}
  .tbr1{position:relative;}
  .tbr1 .tbown{position:absolute;left:76px;right:76px;top:50%;transform:translateY(-50%);padding:0;pointer-events:auto;}
@@ -595,7 +595,7 @@ body.app-locked .shell * { pointer-events: none !important; }
       <h2 id="pgTit">Dashboard</h2>
       <div class="sp tbown" id="tbOwn"></div>
       <span class="tbapp no-print">
-      <button class="btn bg no-print" id="bScan"   style="display:none" onclick="openScanner()"><svg class="scanico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><rect x="7" y="7" width="4" height="4" rx=".5"/><rect x="13" y="7" width="4" height="4" rx=".5"/><rect x="7" y="13" width="4" height="4" rx=".5"/><path d="M14 14h3v3M14 17h.01"/></svg><span class="tlb"> Scan</span></button>
+      <button class="btn bg no-print" id="bScan" onclick="openScanner()"><svg class="scanico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><rect x="7" y="7" width="4" height="4" rx=".5"/><rect x="13" y="7" width="4" height="4" rx=".5"/><rect x="7" y="13" width="4" height="4" rx=".5"/><path d="M14 14h3v3M14 17h.01"/></svg><span class="tlb"> Scan</span></button>
       <button class="btn bok no-print" id="bSaveNow" onclick="saveAll();toast('Saved ✓')">💾<span class="tlb"> Save</span></button>
       <button class="btn bg no-print" id="bTheme" onclick="toggleTheme()" title="Night mode">🌙</button>
       <button class="btn bg no-print" id="bCalc" onclick="toggleCalc()" title="Calculator">🧮</button>
@@ -3788,7 +3788,7 @@ async function _bpRun(){
     +"\n\nNext:\n1. Make a 💾 JSON Backup.\n2. Public QR pages: “Export only new / changed” and upload the ZIP to jk-verify, so the scans show the sharper photos.");
 }
 // Phone header (session 10/11, Jim): row 1 = ☰ + icon + owner name centred + Scan; row 2 (#TBT) = page/list name + search + 💾 Save + ＋ + ⋯ (session 11)
-var _tbMQ=window.matchMedia?window.matchMedia("(max-width:680px)"):null;
+var _tbMQ=window.matchMedia?window.matchMedia("(max-width:680px),(orientation:landscape) and (max-height:500px) and (max-width:1000px)"):null;
 function _tbPlace(){
   var ph=_tbMQ&&_tbMQ.matches,t=G("pgTit"),sw=G("srchWrap"),tbt=G("TBT"),lb=G("LB");if(!t||!sw||!tbt||!lb)return;
   var sv=G("bSaveNow"),bn=G("bNew"),bm=G("bMore"),r1=document.querySelector(".tbr1"),ap=document.querySelector(".tbr1 .tbapp");
