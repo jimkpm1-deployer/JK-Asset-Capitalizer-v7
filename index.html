@@ -459,6 +459,7 @@ html[data-theme="dark"] img.ph,html[data-theme="dark"] .bcs img{background:#fff;
 .topbar{flex-direction:column;align-items:stretch;gap:6px;}
 .tbr{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
 .tbapp{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;}
+.tbapp #bTheme,.tbapp #bCalc,.tbapp #bDiag{display:none!important;}
 #bMore{display:inline-flex;}
 .tbr2 .srch{max-width:260px;}
 .tbn{display:inline-block;min-width:16px;padding:0 5px;border-radius:9px;background:var(--gold);color:#1d1b16;font-size:10px;line-height:15px;text-align:center;font-family:var(--mo);}
@@ -505,9 +506,13 @@ html.licro #bAdd,html.licro #bNew,html.licro .actbtn,html.licro .bd{opacity:.4;}
 #SCRB.on{opacity:1;pointer-events:auto;}
 #SCRB button{width:44px;height:44px;border-radius:50%;border:1px solid var(--b);background:var(--s);color:var(--tx);font-size:17px;box-shadow:2px 3px 6px var(--shd);cursor:pointer;}
 @media(max-width:680px){
- .tbapp #bTheme,.tbapp #bCalc,.tbapp #bDiag{display:none;}
  #bMore{display:inline-flex;}
- .tbr1 .tlb,.tbr2 .tlb{display:none;}
+ .tbr1{position:relative;}
+ .tbr1 .tbown{position:absolute;left:76px;right:76px;top:50%;transform:translateY(-50%);padding:0;pointer-events:auto;}
+ .tbr1 .tbapp{margin-left:auto;}
+ #TBT .tbmv{flex:0 0 auto;}
+ #TBT .tbsp{flex:1 1 auto;}
+ .tbr1 .tlb,.tbr2 .tlb,#TBT .tlb{display:none;}
  .tbapp{flex-wrap:nowrap;}
  .tbr1,.tbr1 .tbapp{gap:4px;}
  .tbr1 .btn{padding-left:6px;padding-right:6px;}
@@ -516,8 +521,8 @@ html.licro #bAdd,html.licro #bNew,html.licro .actbtn,html.licro .bd{opacity:.4;}
  .tbr .btn{padding-left:8px;padding-right:8px;}
  .tbr1{flex-wrap:nowrap;}
  #TBT{display:flex!important;flex-wrap:nowrap;}
- #TBT h2{flex:0 1 auto;max-width:48%;overflow:hidden;text-overflow:ellipsis;min-width:0;margin:0;}
- #TBT .srch{flex:1 1 auto;min-width:0;max-width:none;}
+ #TBT h2{flex:0 0 auto;max-width:46%;overflow:hidden;text-overflow:ellipsis;min-width:0;margin:0;}
+ #TBT .srch{flex:1 1 auto;min-width:70px;max-width:none;}
  .tbr1 .brand{border-right:none;}
  .fpanel .sel{flex:1 1 44%;min-width:0;}
 }
@@ -3782,12 +3787,17 @@ async function _bpRun(){
   alert("✓ "+ok+" photo"+(ok===1?"":"s")+" replaced."+(bad.length?"\n\n"+bad.length+" file(s) could not be read (e.g. HEIC):\n"+bad.slice(0,10).join("\n")+(bad.length>10?"\n…":""):"")
     +"\n\nNext:\n1. Make a 💾 JSON Backup.\n2. Public QR pages: “Export only new / changed” and upload the ZIP to jk-verify, so the scans show the sharper photos.");
 }
-// Phone header (session 10, Jim): row 1 = icon + "Asset Capitalizer by JK" + Scan/Save/⋯; row 2 (#TBT) = page/list name + search bar
+// Phone header (session 10/11, Jim): row 1 = ☰ + icon + owner name centred + Scan; row 2 (#TBT) = page/list name + search + 💾 Save + ＋ + ⋯ (session 11)
 var _tbMQ=window.matchMedia?window.matchMedia("(max-width:680px)"):null;
 function _tbPlace(){
   var ph=_tbMQ&&_tbMQ.matches,t=G("pgTit"),sw=G("srchWrap"),tbt=G("TBT"),lb=G("LB");if(!t||!sw||!tbt||!lb)return;
-  if(ph){if(t.parentNode!==tbt){tbt.appendChild(t);tbt.appendChild(sw);}}
-  else if(t.parentNode===tbt){var br=document.querySelector(".tbr1 .brand");br.parentNode.insertBefore(t,br.nextSibling);lb.insertBefore(sw,lb.firstChild);}
+  var sv=G("bSaveNow"),bn=G("bNew"),bm=G("bMore"),r1=document.querySelector(".tbr1"),ap=document.querySelector(".tbr1 .tbapp");
+  var sp=G("tbSp");if(!sp){sp=document.createElement("span");sp.id="tbSp";sp.className="tbsp";}
+  if(ph){if(t.parentNode!==tbt){tbt.appendChild(t);tbt.appendChild(sw);tbt.appendChild(sp);[sv,bn,bm].forEach(function(b){if(b){b.classList.add("tbmv");tbt.appendChild(b);}});}}
+  else if(t.parentNode===tbt){var br=document.querySelector(".tbr1 .brand");br.parentNode.insertBefore(t,br.nextSibling);lb.insertBefore(sw,lb.firstChild);
+    if(sp.parentNode)sp.parentNode.removeChild(sp);
+    [sv,bn,bm].forEach(function(b){if(b)b.classList.remove("tbmv");});
+    if(sv&&ap)ap.insertBefore(sv,G("bTheme")||null);if(bn&&r1)r1.appendChild(bn);if(bm&&r1)r1.appendChild(bm);}
 }
 if(_tbMQ){if(_tbMQ.addEventListener)_tbMQ.addEventListener("change",_tbPlace);else if(_tbMQ.addListener)_tbMQ.addListener(_tbPlace);}
 // ---- Toolbar regroup (session 10, Jim): app tools in row 1; list bar = Search · Filters (n) · Marked (n) · Sort · Print & QR ▾ · View ▾ · ＋ Add;
