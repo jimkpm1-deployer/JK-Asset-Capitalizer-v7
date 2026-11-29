@@ -508,7 +508,7 @@ html.licro #bAdd,html.licro #bNew,html.licro .actbtn,html.licro .bd{opacity:.4;}
 @media(max-width:680px),(orientation:landscape) and (max-height:500px) and (max-width:1000px){
  #bMore{display:inline-flex;}
  .tbr1{position:relative;}
- .tbr1 .tbown{position:absolute;left:76px;right:76px;top:50%;transform:translateY(-50%);padding:0;pointer-events:auto;}
+ .tbr1 .tbown{position:absolute;left:66px;right:66px;top:50%;transform:translateY(-50%);padding:0;pointer-events:auto;}
  .tbr1 .tbapp{margin-left:auto;}
  #TBT .tbmv{flex:0 0 auto;}
  #TBT .tbsp{flex:1 1 auto;}
@@ -1709,7 +1709,23 @@ function ownerEdit(){
   document.body.appendChild(m);var i=G("ownIn");i.value=ownerName();setTimeout(function(){i.focus();i.select();},50);
 }
 function ownerSave(){var v=(G("ownIn").value||"").trim();appName=v||"Asset Capitalizer";saveAll();_docTitle();G("OWN").remove();render();toast(v?"Owner name saved":"Owner name cleared","s");}
-function _ownBar(){var t=G("tbOwn");if(!t)return;var o=ownerName();t.innerHTML=o?esc(o):'<span class="unset" onclick="ownerEdit()">Owner name — tap to set it</span>';t.title=o||"";}
+function _ownBar(){var t=G("tbOwn");if(!t)return;var o=ownerName();t.innerHTML=o?esc(o):'<span class="unset" onclick="ownerEdit()">Owner name — tap to set it</span>';t.title=o||"";_ownFit();setTimeout(_ownFit,0);}
+// Phone (session 11, Jim): the owner name uses all the room between the app icon and the Scan icon and its font shrinks (min 9px) until the full name fits
+function _ownFit(){
+  var t=G("tbOwn"),r1=document.querySelector(".tbr1");if(!t||!r1)return;
+  t.style.fontSize="";t.style.left="";t.style.right="";
+  if(!(_tbMQ&&_tbMQ.matches))return;
+  var rb=r1.getBoundingClientRect(),br=document.querySelector(".tbr1 .brand"),sc=G("bScan"),L=66,R=10;
+  if(br){var b=br.getBoundingClientRect();if(b.width)L=Math.round(b.right-rb.left)+4;}
+  if(sc&&getComputedStyle(sc).display!=="none"){var c=sc.getBoundingClientRect();if(c.width)R=Math.round(rb.right-c.left)+4;}
+  // keep the name centred on the screen when that fits, otherwise use the whole gap
+  var M=Math.max(L,R);t.style.left=M+"px";t.style.right=M+"px";
+  var fs=parseFloat(getComputedStyle(t).fontSize)||14;
+  if(t.scrollWidth>t.clientWidth+1){t.style.left=L+"px";t.style.right=R+"px";}
+  while(t.scrollWidth>t.clientWidth+1&&fs>9){fs-=0.5;t.style.fontSize=fs+"px";}
+}
+window.addEventListener("resize",function(){clearTimeout(window._ofT);window._ofT=setTimeout(_ownFit,80);});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){_ownFit();});
 function _namePlate(){
   var ct=G("CT");if(!ct||LIST_VIEWS.indexOf(view)<0||ct.querySelector(".nplate"))return;
   var o=ownerName(),ic=(document.querySelector(".brand-ic")||{}).src||"",n=0;try{n=view==="list"?_allItems().length:_listArr(view).length;}catch(e){}
