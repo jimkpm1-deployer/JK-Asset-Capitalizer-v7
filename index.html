@@ -58,6 +58,7 @@ body{background:var(--bg);font-family:var(--sa);color:var(--tx);height:100vh;ove
 .sblogo{padding:13px;border-bottom:1px solid #2e2b23;display:flex;align-items:center;gap:8px;}
 .sblogo h1{font-family:var(--mo);font-size:11px;letter-spacing:.1em;line-height:1.5;flex:1;}
 .sblogo h1 span{color:var(--ac);}
+.sbposn{font-weight:400;}.sbposn b{color:var(--gold,#c8961e);font-weight:700;}
 .sb-ic{width:34px;height:34px;border-radius:7px;border:1px solid #7f6a45;box-shadow:2px 3px 4px rgba(0,0,0,.45);flex:none;}
 .sblogo h1.sb-nm{font-family:Georgia,"Times New Roman",serif;font-size:14px;letter-spacing:0;line-height:1.2;font-weight:700;color:#ece7d9;}
 .sblogo h1.sb-nm i{font-size:12px;font-weight:600;color:#d8b65a;}
@@ -555,7 +556,7 @@ body.app-locked .shell * { pointer-events: none !important; }
       <button class="sblk" onclick="doLogout()">🔒</button>
     </div>
     <div class="sbst">
-      <div class="sbposh">Items in Possession:</div>
+      <div class="sbposh">Items in Possession <span id="sPosN" class="sbposn"></span></div>
       <div id="sPos"></div>
       <div id="sSave" style="font-size:9px;color:#44432e;margin-top:2px;"></div>
     </div>
@@ -1359,6 +1360,7 @@ function updSidebar(){
   // Items in possession (Inventory + Consignment + Framing), per category (session 6, Jim)
   if(spos){var _pc={};assets.concat(consignAssets,framingAssets).forEach(function(a){var c=a.category||"Other";_pc[c]=(_pc[c]||0)+1;});
     var _pk=Object.keys(_pc).sort(function(x,y){return _pc[y]-_pc[x]||x.localeCompare(y);});
+    var _pn=G("sPosN"),_pt=assets.length+consignAssets.length+framingAssets.length;if(_pn)_pn.innerHTML='| <b>'+_pt+'</b>';
     spos.innerHTML=_pk.length?_pk.map(function(c){return '<div class="sbposi">\u2022 '+esc(c)+' = <b>'+_pc[c]+'</b></div>';}).join(""):'<div class="sbposi">\u2022 none</div>';}
   if(scat)scat.innerHTML=CATS.map(c=>{
     const n=assets.filter(a=>a.category===c).length;
