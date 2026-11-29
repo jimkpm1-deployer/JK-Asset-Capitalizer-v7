@@ -2883,7 +2883,7 @@ function doPrint(){
     +'<style>'
     +'*{box-sizing:border-box;}'
     +'body{font-family:-apple-system,Arial,sans-serif;margin:0;padding:4px;color:#222;}'
-    +'@page{size:'+sz+';margin:6mm;@bottom-right{content:counter(page) " / " counter(pages);font-size:8pt;font-family:Arial,sans-serif;color:#666;}}'
+    +'@page{size:'+sz+';margin:6mm 6mm 10mm 6mm;@bottom-right{content:"Page " counter(page) " of " counter(pages);font-size:8pt;font-family:Arial,sans-serif;color:#666;}}'
     +'.hdr{display:flex;justify-content:space-between;align-items:baseline;font-weight:600;font-size:12px;border-bottom:1.5px solid #111;padding-bottom:3px;margin-bottom:4px;}'
     +'.hdr .meta{font-size:10px;color:#888;font-weight:400;}'
     +'table{width:100%;border-collapse:collapse;font-size:'+fs+';table-layout:auto;}'
@@ -4627,6 +4627,7 @@ function printAllLists(){
     +makeTable(wishAssets,"Wish List","#4f7a3a",wishCols)
     +makeTable(coaAssets,"Private COAs (not owned \u2014 COA)","#6e4a86",coaCols);
   _pwFix(w);w.document.write('<!DOCTYPE html><html><head><title>All Lists</title><style>'
+    +'@page{margin:8mm 8mm 12mm 8mm;@bottom-right{content:"Page " counter(page) " of " counter(pages);font-size:8pt;font-family:Arial,sans-serif;color:#666;}}'
     +'body{font-family:Arial,sans-serif;font-size:9pt;padding:10px;}'
     +'table{width:100%;border-collapse:collapse;margin-bottom:20px;}'
     +'th,td{border:1px solid #ccc;padding:3px 5px;text-align:left;font-size:8pt;vertical-align:middle;}'
