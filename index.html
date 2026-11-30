@@ -414,6 +414,7 @@ html[data-theme="dark"] .brand-nm em{background:linear-gradient(180deg,#fbe7a6 0
 /* Price mask (session 8) */
 .pmtog{cursor:pointer;user-select:none;border-radius:6px;padding:1px 4px;transition:background .15s;}
 .pmtog:hover{background:rgba(200,150,30,.14);}
+.dtot .pmrow{cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;}.dtot:has(.pmrow:hover) .pmrow,.dtot:has(.pmrow:focus-visible) .pmrow{background:rgba(200,150,30,.14);}.dtot .pmrow.dl{border-radius:6px 0 0 6px;}.dtot .pmrow.dv{border-radius:0 6px 6px 0;}.dtot .pmeye{font-size:13px;}
 .pmeye{font-size:13px;opacity:.75;margin-left:2px;}
 /* Column resize + Excel-like wrap (session 8) */
 .tbl{table-layout:fixed;}
@@ -491,6 +492,9 @@ html[data-theme="dark"] img.ph,html[data-theme="dark"] .bcs img{background:#fff;
 .tbmenu>button.tbum{border-top:1px solid var(--b);border-radius:0 0 7px 7px;margin-top:4px;color:var(--ac);}
 .tbmenu>button.tbmk{padding-left:26px;font-size:12px;color:var(--mu);}
 .tbmx{display:flex;align-items:center;gap:8px;padding:9px 11px;border-top:1px solid var(--b);margin-top:4px;font-size:12px;color:var(--mu);font-family:var(--mo);}
+.tbmenu .tbdfh{display:flex;align-items:center;gap:5px;}.tbmenu .tbdfh b{font-weight:700;color:var(--ac);}.tbmenu .tbdfa{margin-left:auto;padding-left:10px;color:var(--mu);transition:transform .15s;}
+.tbmenu .tbdfl{display:none;flex-direction:column;margin:0 0 3px 14px;border-left:2px solid var(--b);padding-left:4px;}.tbmenu.dfopen .tbdfl{display:flex;}.tbmenu.dfopen .tbdfa{transform:rotate(90deg);}
+#TBMbk{position:fixed;inset:0;z-index:4590;background:transparent;}.tbmenu .tbdfl .tbdf{text-align:left;justify-content:flex-start;}
 .tbmh{padding:4px 11px 7px;font-size:11px;color:var(--mu);line-height:1.5;white-space:normal;max-width:260px;}
 /* Session 11 (Jim): one look for every Actions button (lists + detail view): sky blue, "⇄ Actions" */
 .btn.actbtn,html[data-theme="dark"] .btn.actbtn{background:#87ceeb!important;color:#0b2a3a!important;font-weight:700;border-color:#5aa9c9;}
@@ -1904,7 +1908,7 @@ async function licBoot(){
   if(_lic.state==="warn"||_lic.state==="ro"){var d=_licToday();if(LS.get("acap_lic_popup","")!==d){LS.set("acap_lic_popup",d);setTimeout(function(){alert((_lic.state==="ro"?"🔒 ":"⚠ ")+_lic.msg);},900);}}
 }
 function _afterRender(){try{_ownBar();var si=G("sbIc"),bi=document.querySelector(".brand-ic");if(si&&bi&&!si.src)si.src=bi.src;}catch(e){}if(view!=="form")_formSnap=null;else if(_formSnap===null)setTimeout(function(){if(view==="form"&&_formSnap===null)_formSnap=_formSer();},150);try{document.documentElement.style.setProperty("--rowh",rowH+"px");_initColResize();}catch(e){}try{_tbSync();_scrN=_scrCount();_scrUpd(false);}catch(e){}}
-function togglePriceMask(ev){if(ev)ev.stopPropagation();_pmask=!_pmask;document.documentElement.classList.toggle("pmask",_pmask);render();toast(_pmask?"Prices hidden":"Prices shown until the app is closed \u2014 click the amount to hide them again","i",4500);}
+function togglePriceMask(ev){if(ev)ev.stopPropagation();_pmask=!_pmask;document.documentElement.classList.toggle("pmask",_pmask);render();toast(_pmask?"Prices hidden":"Prices shown until the app is closed \u2014 click In Possession to hide them again","i",4500);}
 function render(){
   updSidebar();
   const ct=G("CT");if(!ct)return;
@@ -2446,7 +2450,8 @@ function rDash(){
   var grandVal=inPossessionVal+soldFaceVal;
   var _T=_totals();
   h+='<div class="sc sc3d d-info" style="grid-column:span 2;border-left:5px solid var(--ac);"><div class="dtot">'
-    +'<div class="dl"><b>In Possession</b> (Inv+Cons+Fram)</div><div class="dn">'+_T.pos.n+' items</div><div class="dv big pmtog" onclick="togglePriceMask(event)" title="'+(_pmask?'Click to show all prices':'Click to hide all prices')+'">'+_money(_T.pos.v)+' <span class="pmeye">'+(_pmask?'\uD83D\uDE48':'\uD83D\uDC41')+'</span></div>'
+    +(function(){var t=_pmask?'Show all prices':'Hide all prices',a=' class="%C pmrow" role="button" tabindex="0" onclick="togglePriceMask(event)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();togglePriceMask(event)}" title="'+t+'"';
+      return '<div'+a.replace('%C','dl')+'><b>In Possession</b> <span class="pmeye">'+(_pmask?'\uD83D\uDE48':'\uD83D\uDC41')+'</span> (Inv+Cons+Fram)</div><div'+a.replace('%C','dn')+'>'+_T.pos.n+' items</div><div'+a.replace('%C','dv big')+'>'+_money(_T.pos.v)+'</div>';})()
     +'<div class="dl"><b>Tracked</b> (Poss+Sold)</div><div class="dn">'+_T.trk.n+' items</div><div class="dv">'+_money(_T.trk.v)+'</div>'
     +'<div class="dl"><b>All Items</b> (Track+Wish+COAs)</div><div class="dn">'+_T.all.n+' items</div><div class="dv">'+_money(_T.all.v)+'</div>'
     +'</div></div>';
@@ -4011,12 +4016,33 @@ function tbAdd(){
   var v=view;
   if(v==="consign")newConsignAsset();else if(v==="framing")newFramingAsset();else if(v==="wish")newWishAsset();else if(v==="coa")newCOAAsset();else newAsset();
 }
-function _tbCloseMenu(){var m=G("TBM");if(m)m.remove();document.removeEventListener("pointerdown",_tbOut,true);}
+// ---- Phone Back button (session 11, Jim): Back first closes the open menu / window / side menu; if nothing is open it asks before leaving the app.
+// Armed on the first touch (browsers ignore history entries added without a user gesture); touch devices only.
+var _bkArmed=false;
+function _bkIsTouch(){try{return window.matchMedia("(pointer:coarse)").matches;}catch(e){return false;}}
+function _bkArm(){if(_bkArmed||!_bkIsTouch())return;try{history.replaceState({acap:0},"");history.pushState({acap:1},"");_bkArmed=true;}catch(e){}}
+function _bkCloseTop(){
+  if(G("TBM")){_tbCloseMenu();return true;}
+  var ids=["OWN","LEGPW"];for(var i=0;i<ids.length;i++){var o=G(ids[i]);if(o){o.remove();return true;}}
+  var ms=document.querySelectorAll(".mbg");for(var j=ms.length-1;j>=0;j--){if(getComputedStyle(ms[j]).display!=="none"){ms[j].style.display="none";return true;}}
+  var sb=G("SB");if(sb&&sb.classList.contains("open")){closeSB();return true;}
+  var fp=G("FP");if(fp&&fp.style.display!=="none"&&getComputedStyle(fp).display!=="none"){fp.style.display="none";if(typeof _tbSync==="function")_tbSync();return true;}
+  return false;
+}
+window.addEventListener("popstate",function(){
+  if(!_bkArmed)return;
+  if(_bkCloseTop()){history.pushState({acap:1},"");return;}
+  if(confirm("Leave Asset Capitalizer?\n\nYour data stays saved on this device.")){_bkArmed=false;history.back();}
+  else history.pushState({acap:1},"");
+});
+document.addEventListener("pointerdown",_bkArm,true);
+document.addEventListener("touchstart",_bkArm,{capture:true,passive:true});
+function _tbCloseMenu(){var m=G("TBM");if(m)m.remove();var k=G("TBMbk");if(k)k.remove();document.removeEventListener("pointerdown",_tbOut,true);}
 function _tbOut(e){var m=G("TBM");if(m&&!m.contains(e.target)&&!(e.target.closest&&e.target.closest("[data-tbm]")))_tbCloseMenu();}
 function _tbRun(i){var f=(window._tbItems||[])[i];_tbCloseMenu();if(f)setTimeout(f,0);}
 function tbMenu(btn,kind){
   var open=G("TBM");if(open){var same=open.dataset.kind===kind;_tbCloseMenu();if(same)return;}
-  var v=view,lk=_tbLK(v),it=[],extra="";
+  var v=view,lk=_tbLK(v),it=[],extra="",extraAt=-1;
   if(kind==="pq"||kind==="pqd"){
     var one=kind==="pqd"?_findAsset(_tbDetailId):null;
     if(kind==="pqd"){
@@ -4051,23 +4077,29 @@ function tbMenu(btn,kind){
     _detailMoves(_srcList(ma.id),ma).forEach(function(x){it.push(['<span class="mvdot" style="background:'+x[2]+'"></span>'+x[0],new Function(x[1])]);});
   }else if(kind==="more"){
     var dk=document.documentElement.getAttribute("data-theme")==="dark";
+    // Order (session 11, Jim): identity · licence · day/night · date format (choices fold inside) · calculator · storage · help
+    it.push(["👤 Owner identity",function(){ownerIdEdit();}]);
+    it.push(["🔑 Licence",function(){licOpen();}]);
     it.push([dk?"☀️ Day mode":"🌙 Night mode",function(){toggleTheme();}]);
     it.push(["🧮 Calculator",function(){toggleCalc();}]);
     it.push(["🗄 Storage",function(){showStorageDiag();}]);
-    it.push(["👤 Owner identity",function(){ownerIdEdit();}]);
-    it.push(["🔑 Licence",function(){licOpen();}]);
     it.push(["❓ Help & Guide",function(){goTo("help");}]);
-    extra='<div class="tbmh" style="margin-top:4px;">📅 Date format</div>'+DATE_FMTS.map(function(f){return '<button class="tbdf'+(f===_dfmt?' on':'')+'" onclick="setDateFmt(\''+f+'\')">'+(f===_dfmt?'✓ ':'<span style="visibility:hidden">✓ </span>')+f+' <span class="nodf" style="opacity:.6;font-size:10px;">('+_fmtDsample(f)+')</span></button>';}).join("");
+    extraAt=3;
+    extra='<button class="tbdfh" onclick="event.stopPropagation();G(\'TBM\').classList.toggle(\'dfopen\')">📅 Date format: <b class="nodf">'+_dfmt+'</b><span class="tbdfa">▸</span></button><div class="tbdfl">'+DATE_FMTS.map(function(f){return '<button class="tbdf'+(f===_dfmt?' on':'')+'" onclick="setDateFmt(\''+f+'\')">'+(f===_dfmt?'✓ ':'<span style="visibility:hidden">✓ </span>')+f+' <span class="nodf" style="opacity:.6;font-size:10px;">('+_fmtDsample(f)+')</span></button>';}).join("")+'</div>';
   }
   window._tbItems=it.map(function(x){return x[1];});
   var m=document.createElement("div");m.id="TBM";m.className="tbmenu no-print";m.dataset.kind=kind;
-  m.innerHTML=it.map(function(x,i){return '<button onclick="_tbRun('+i+')">'+x[0]+'</button>';}).join("")+extra;
-  m.querySelectorAll("button:not(.tbdf)").forEach(function(b){if(/★ marked/.test(b.textContent))b.classList.add("tbmk");if(/Unmark all/.test(b.textContent))b.classList.add("tbum");});
+  var bt=it.map(function(x,i){return '<button onclick="_tbRun('+i+')">'+x[0]+'</button>';});
+  if(extraAt>=0){bt.splice(extraAt,0,extra);m.innerHTML=bt.join("");}else m.innerHTML=bt.join("")+extra;
+  m.querySelectorAll("button:not(.tbdf):not(.tbdfh)").forEach(function(b){if(/★ marked/.test(b.textContent))b.classList.add("tbmk");if(/Unmark all/.test(b.textContent))b.classList.add("tbum");});
   document.body.appendChild(m);
   var r=btn.getBoundingClientRect(),w=m.offsetWidth,left=Math.min(r.left,window.innerWidth-w-8);
   m.style.left=Math.max(8,left)+"px";m.style.top=(r.bottom+4)+"px";
   btn.setAttribute("data-tbm","1");
-  setTimeout(function(){document.addEventListener("pointerdown",_tbOut,true);},0);
+  // Session 11 (Jim): an invisible layer behind the menu catches any touch / click outside it and only closes the menu (nothing underneath is pressed)
+  var bk=document.createElement("div");bk.id="TBMbk";bk.className="no-print";bk.onclick=function(e){e.preventDefault();e.stopPropagation();_tbCloseMenu();};
+  bk.addEventListener("touchmove",function(e){e.preventDefault();_tbCloseMenu();},{passive:false});
+  document.body.insertBefore(bk,m);
 }
 // ---- Floating ▲ / ▼ for long lists (session 10, Jim): lists with more than 50 items; shows while scrolling, fades after 2.5 s
 var _scrN=0,_scrT=null;
@@ -4107,18 +4139,18 @@ function resetMoves(){if(!confirm("Allow all moves again?"))return;_mvCfg={};Obj
 function _syncMoveWin(){[["mvSold","sold"],["mvCons","consign"],["mvFram","framing"]].forEach(function(x){var b=G(x[0]);if(b)b.style.display=_mvOK("inventory",x[1])?"":"none";});}
 function openMoveWin(id){confirmId=id;_syncMoveWin();var m=G("mConfirm");if(m)m.style.display="flex";}
 // ---- Help & Guide (session 11, Jim). RULE: update HELP_SECTIONS (and HELP_UPDATED) in the same delivery as any change to buttons or functions.
-var HELP_UPDATED="30 Nov 2026";
+var HELP_UPDATED="30 Nov 2026 (evening)";
 var HELP_SECTIONS=[
 ["🚀","Getting started",
  "<p>Asset Capitalizer keeps your collection in <b>six lists</b>: Inventory, Consignment, Framing / Restoration, Sold, Wish List and Private COAs. Use the <b>☰ menu</b> (left) to open a list or page, and the <b>⋯ menu</b> (top right) for app settings.</p>"
-+"<ul><li>Your data is saved <b>on this device only</b>, inside the browser. Nothing is sent to the internet.</li><li>To use the same data on another device, make a <b>💾 JSON backup</b> and open it there (see <i>Backups</i>).</li><li>The app works <b>offline</b> once it has been opened online one time.</li></ul>"],
++"<ul><li>Your data is saved <b>on this device only</b>, inside the browser. Nothing is sent to the internet.</li><li>To use the same data on another device, make a <b>💾 JSON backup</b> and open it there (see <i>Backups</i>).</li><li>The app works <b>offline</b> once it has been opened online one time.</li><li>On a phone, <b>Back</b> first closes an open menu or window; otherwise the app asks before closing.</li></ul>"],
 ["🧭","The header (top bar)",
- "<ul><li><b>☰</b> opens the left menu (pages and lists).</li><li><b>Emblem</b> (top left), <b>owner name</b> or <b>full logo</b> (centre): click any of them to go to the <b>Dashboard</b>.</li><li><b>Scan</b>: scan a QR sticker with the camera to open its item.</li><li><b>💾 Save</b>: saves now (the app also saves by itself).</li><li><b>＋</b>: add a new item (on pages that are not lists).</li><li><b>⋯</b>: Night / Day mode, Calculator, Storage, Owner identity, Licence, Help and the Date format.</li></ul>"
+ "<ul><li><b>☰</b> opens the left menu (pages and lists).</li><li><b>Emblem</b> (top left), <b>owner name</b> or <b>full logo</b> (centre): click any of them to go to the <b>Dashboard</b>.</li><li><b>Scan</b>: scan a QR sticker with the camera to open its item.</li><li><b>💾 Save</b>: saves now (the app also saves by itself).</li><li><b>＋</b>: add a new item (on pages that are not lists).</li><li><b>⋯</b>: Owner identity, Licence, Night / Day mode, Date format (tap it to see the choices), Calculator, Storage and Help. Touch anywhere outside the menu to close it.</li></ul>"
 +"<p>On a phone the page name, Save, ＋ and ⋯ sit on the second line.</p>"],
 ["👤","Owner identity (emblem, name, full logo)",
  "<p>⋯ → <b>Owner identity</b>.</p><ul><li><b>Emblem</b> (optional): a small square picture at the top left.</li><li><b>Centre</b>: choose <b>one</b>: your <b>owner name</b> as text, or a <b>full logo</b> (a picture that already contains your name).</li><li>Pictures: <b>JPEG, PNG or TIFF</b>. PNG and TIFF keep a transparent background. Upload large TIFF files on a PC.</li><li>The name is still used for the browser tab title even when the full logo is shown.</li><li>All of this is kept in your JSON backups.</li></ul>"],
 ["📋","Lists and the Dashboard",
- "<ul><li><b>Dashboard</b>: totals per list, <b>In Possession</b> (Inventory + Consignment + Framing), Tracked and All Items. Prices are <b>hidden ($*****)</b> each time the app opens: click the In Possession amount (👁) to show them.</li><li><b>All Assets</b>: every list together, as cards; use the chips to show In Possession or Tracked only.</li><li>The left menu shows <b>Items in Possession | N</b> and the count per category.</li></ul>"],
+ "<ul><li><b>Dashboard</b>: totals per list, <b>In Possession</b> (Inventory + Consignment + Framing), Tracked and All Items. Prices are <b>hidden ($*****)</b> each time the app opens: click the <b>In Possession</b> line (👁 / 🙈) to show or hide them.</li><li><b>All Assets</b>: every list together, as cards; use the chips to show In Possession or Tracked only.</li><li>The left menu shows <b>Items in Possession | N</b> and the count per category.</li></ul>"],
 ["➕","Adding and editing items",
  "<ul><li><b>＋ Add</b> in a list opens the form for that list. Fill the fields, add up to <b>two photos</b>, then Save.</li><li><b>Cancel</b> asks before throwing away what you typed.</li><li>Click an item’s <b>ID</b> (or its card in All Assets) to open the <b>Asset Detail</b> page.</li><li>Click a cell in a table to <b>edit it in place</b>.</li><li>The order of the fields in the form: ☰ → <b>Field Order</b> (one order per list).</li></ul>"],
 ["⇄","Actions and moves between lists",
@@ -4138,7 +4170,7 @@ var HELP_SECTIONS=[
 ["⚖️","Legal Info",
  "<ul><li>Each list has a <b>Legal Info</b> note, <b>always hidden</b> when the app opens.</li><li><b>🔓 Show</b> asks for your login password or PIN. While hidden it is also left out of printing.</li></ul>"],
 ["📅","Date format, night mode, calculator",
- "<ul><li>⋯ → <b>Date format</b>: dd-mm-yyyy, dd/mm/yyyy, mm/dd/yyyy, yyyy-mm-dd or dd MMM yyyy.</li><li>⋯ → <b>Night mode / Day mode</b>.</li><li>⋯ → <b>Calculator</b> (drag it by its title bar) and <b>Storage</b> (how much space your data uses).</li></ul>"],
+ "<ul><li>⋯ → <b>Date format</b> (tap it to open the choices): dd-mm-yyyy, dd/mm/yyyy, mm/dd/yyyy, yyyy-mm-dd or dd MMM yyyy.</li><li>⋯ → <b>Night mode / Day mode</b>.</li><li>⋯ → <b>Calculator</b> (drag it by its title bar) and <b>Storage</b> (how much space your data uses).</li></ul>"],
 ["🔐","Security and licence",
  "<ul><li>☰ → <b>Security</b>: your login password and PIN.</li><li>⋯ → <b>🔑 Licence</b>: shows your licence and this device’s code. A key works on one device only. When a licence ends the app becomes <b>read-only</b> (you can still view, search, print and export).</li></ul>"],
 ["📲","Install and offline use",
