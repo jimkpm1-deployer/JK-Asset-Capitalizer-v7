@@ -264,7 +264,7 @@ body{background:var(--bg);font-family:var(--sa);color:var(--tx);height:100vh;ove
  .dash>.d-info{grid-area:info!important}.dash>.d-inv{grid-area:inv!important}.dash>.d-cons{grid-area:cons!important}.dash>.d-coa{grid-area:coa!important}.dash>.d-fram{grid-area:fram!important}.dash>.d-sold{grid-area:sold!important}.dash>.d-wish{grid-area:wish!important}
  .dash .d-sold>div{flex-direction:column!important;align-items:flex-start!important;gap:4px!important}.dash .d-sold>div>div:last-child{align-items:flex-start!important}
  .dash .d-coa>div{flex-direction:column!important;align-items:flex-start!important;gap:3px}.dash .d-coa .sl span{display:block;margin-top:1px}.dash .d-coa>div>.sv:last-child{text-align:left!important;display:flex;gap:6px;align-items:baseline}
- .dash .d-info .dtot{grid-template-columns:1fr auto!important;gap:1px 10px!important}.dash .d-info .dtot .dl{grid-column:1/-1;margin-top:5px}.dash .d-info .dtot .dl:first-child{margin-top:0}
+ .dash .d-info .dtot{grid-template-columns:auto auto 1fr!important;gap:1px 14px!important}.dash .d-info .dtot .dn,.dash .d-info .dtot .dv{text-align:left!important}.dash .d-info .dtot .dn{padding-left:12px}.dash .d-info .dtot .dl{grid-column:1/-1;margin-top:5px}.dash .d-info .dtot .dl:first-child{margin-top:0}
 }
 @media (orientation:landscape) and (max-height:500px) and (max-width:1000px){.dash{grid-template-columns:minmax(230px,1.05fr) repeat(2,minmax(0,1fr));grid-template-areas:"info inv cons" "info fram sold" "coa wish wish";}
  .dash>.d-info{grid-area:info!important}.dash>.d-inv{grid-area:inv!important}.dash>.d-cons{grid-area:cons!important}.dash>.d-coa{grid-area:coa!important}.dash>.d-fram{grid-area:fram!important}.dash>.d-sold{grid-area:sold!important}.dash>.d-wish{grid-area:wish!important}
