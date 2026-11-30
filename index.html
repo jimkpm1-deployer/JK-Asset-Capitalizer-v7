@@ -4016,27 +4016,61 @@ function tbAdd(){
   var v=view;
   if(v==="consign")newConsignAsset();else if(v==="framing")newFramingAsset();else if(v==="wish")newWishAsset();else if(v==="coa")newCOAAsset();else newAsset();
 }
-// ---- Phone Back button (session 11, Jim): Back first closes the open menu / window / side menu; if nothing is open it asks before leaving the app.
-// Armed on the first touch (browsers ignore history entries added without a user gesture); touch devices only.
-var _bkArmed=false;
+// ---- Phone Back button (session 11, Jim): Back first closes the open menu / window / side menu; if nothing is open it asks "Leave Asset Capitalizer?" (Cancel / Leave).
+// v2: uses CloseWatcher (Chrome 120+, Android Back) so no extra history entries are added: Leave can then close the installed app (window.close). Older browsers: history fallback.
+// Touch devices only (on PC, Esc would trigger the CloseWatcher).
+var _bkArmed=false,_bkCW=null,_bkLeaving=false;
 function _bkIsTouch(){try{return window.matchMedia("(pointer:coarse)").matches;}catch(e){return false;}}
-function _bkArm(){if(_bkArmed||!_bkIsTouch())return;try{history.replaceState({acap:0},"");history.pushState({acap:1},"");_bkArmed=true;}catch(e){}}
+function _bkNewCW(){
+  try{if(_bkCW)_bkCW.destroy();}catch(e){}
+  _bkCW=new CloseWatcher();
+  _bkCW.oncancel=function(ev){if(_bkLeaving||!ev.cancelable)return;ev.preventDefault();_bkHandle();};
+  _bkCW.onclose=function(){if(_bkLeaving)return;_bkCW=null;_bkHandle();setTimeout(_bkNewCW,0);};
+}
+function _bkArm(){
+  if(_bkArmed||!_bkIsTouch())return;
+  if(typeof CloseWatcher==="function"){try{_bkNewCW();_bkArmed=true;return;}catch(e){}}
+  try{history.replaceState({acap:0},"");history.pushState({acap:1},"");_bkArmed=true;}catch(e){}
+}
 function _bkCloseTop(){
   if(G("TBM")){_tbCloseMenu();return true;}
-  var ids=["OWN","LEGPW"];for(var i=0;i<ids.length;i++){var o=G(ids[i]);if(o){o.remove();return true;}}
+  var ids=["mLeave","OWN","LEGPW"];for(var i=0;i<ids.length;i++){var o=G(ids[i]);if(o){o.remove();return true;}}
   var ms=document.querySelectorAll(".mbg");for(var j=ms.length-1;j>=0;j--){if(getComputedStyle(ms[j]).display!=="none"){ms[j].style.display="none";return true;}}
   var sb=G("SB");if(sb&&sb.classList.contains("open")){closeSB();return true;}
   var fp=G("FP");if(fp&&fp.style.display!=="none"&&getComputedStyle(fp).display!=="none"){fp.style.display="none";if(typeof _tbSync==="function")_tbSync();return true;}
   return false;
 }
+function _bkHandle(){if(!_bkCloseTop())_bkAskLeave();}
+function _bkAskLeave(){
+  if(G("mLeave"))return;
+  var bg=document.createElement("div");bg.className="mbg";bg.id="mLeave";bg.style.zIndex="6000";bg.style.display="flex";
+  bg.innerHTML='<div class="mdl" style="max-width:340px;"><div class="mhd"><h3>Leave Asset Capitalizer?</h3><button class="mcls" data-a="0">✕</button></div>'
+    +'<div class="mbd"><div style="font-size:13px;line-height:1.55;">Your data stays saved on this device.</div></div>'
+    +'<div class="mft"><button class="btn bg" data-a="0">Cancel</button><button class="btn bok" data-a="1">Leave</button></div></div>';
+  bg.addEventListener("click",function(e){var t=e.target.closest("[data-a]");if(t){bg.remove();if(t.getAttribute("data-a")==="1")_bkLeave();}else if(e.target===bg)bg.remove();});
+  document.body.appendChild(bg);
+}
+function _bkLeave(){
+  _bkLeaving=true;try{if(_bkCW)_bkCW.destroy();}catch(e){}_bkCW=null;_bkArmed=false;
+  try{window.close();}catch(e){}
+  // Still open (normal browser tab): go back out of the app; else tell the user
+  setTimeout(function(){
+    if(document.visibilityState==="hidden")return;
+    try{history.go(-(history.length-1)||-1);}catch(e){}
+    setTimeout(function(){if(document.visibilityState==="hidden")return;_bkLeaving=false;toast("Press Back once more to close the app","",3000);},500);
+  },300);
+}
 window.addEventListener("popstate",function(){
-  if(!_bkArmed)return;
-  if(_bkCloseTop()){history.pushState({acap:1},"");return;}
-  if(confirm("Leave Asset Capitalizer?\n\nYour data stays saved on this device.")){_bkArmed=false;history.back();}
-  else history.pushState({acap:1},"");
+  if(!_bkArmed||_bkCW||_bkLeaving)return;
+  history.pushState({acap:1},"");_bkHandle();
 });
 document.addEventListener("pointerdown",_bkArm,true);
 document.addEventListener("touchstart",_bkArm,{capture:true,passive:true});
+if(document.readyState!=="loading")_bkArm();else document.addEventListener("DOMContentLoaded",_bkArm);
+// Outside tap closing the ⋯ / Print / View menu must not press what is underneath: swallow the click that follows (Jim, session 11)
+var _tbSwallowUntil=0;
+document.addEventListener("pointerdown",function(){_tbSwallowUntil=0;},true);
+document.addEventListener("click",function(e){if(Date.now()<_tbSwallowUntil){e.preventDefault();e.stopPropagation();_tbSwallowUntil=0;}},true);
 function _tbCloseMenu(){var m=G("TBM");if(m)m.remove();var k=G("TBMbk");if(k)k.remove();document.removeEventListener("pointerdown",_tbOut,true);}
 function _tbOut(e){var m=G("TBM");if(m&&!m.contains(e.target)&&!(e.target.closest&&e.target.closest("[data-tbm]")))_tbCloseMenu();}
 function _tbRun(i){var f=(window._tbItems||[])[i];_tbCloseMenu();if(f)setTimeout(f,0);}
@@ -4097,8 +4131,10 @@ function tbMenu(btn,kind){
   m.style.left=Math.max(8,left)+"px";m.style.top=(r.bottom+4)+"px";
   btn.setAttribute("data-tbm","1");
   // Session 11 (Jim): an invisible layer behind the menu catches any touch / click outside it and only closes the menu (nothing underneath is pressed)
-  var bk=document.createElement("div");bk.id="TBMbk";bk.className="no-print";bk.onclick=function(e){e.preventDefault();e.stopPropagation();_tbCloseMenu();};
-  bk.addEventListener("touchmove",function(e){e.preventDefault();_tbCloseMenu();},{passive:false});
+  var bk=document.createElement("div");bk.id="TBMbk";bk.className="no-print";
+  bk.addEventListener("pointerdown",function(e){e.preventDefault();e.stopPropagation();_tbSwallowUntil=Date.now()+700;_tbCloseMenu();},true);
+  bk.addEventListener("touchstart",function(e){_tbSwallowUntil=Date.now()+700;},{passive:true});
+  bk.onclick=function(e){e.preventDefault();e.stopPropagation();_tbCloseMenu();};
   document.body.insertBefore(bk,m);
 }
 // ---- Floating ▲ / ▼ for long lists (session 10, Jim): lists with more than 50 items; shows while scrolling, fades after 2.5 s
@@ -4139,13 +4175,13 @@ function resetMoves(){if(!confirm("Allow all moves again?"))return;_mvCfg={};Obj
 function _syncMoveWin(){[["mvSold","sold"],["mvCons","consign"],["mvFram","framing"]].forEach(function(x){var b=G(x[0]);if(b)b.style.display=_mvOK("inventory",x[1])?"":"none";});}
 function openMoveWin(id){confirmId=id;_syncMoveWin();var m=G("mConfirm");if(m)m.style.display="flex";}
 // ---- Help & Guide (session 11, Jim). RULE: update HELP_SECTIONS (and HELP_UPDATED) in the same delivery as any change to buttons or functions.
-var HELP_UPDATED="30 Nov 2026 (evening)";
+var HELP_UPDATED="30 Nov 2026 (night)";
 var HELP_SECTIONS=[
 ["🚀","Getting started",
  "<p>Asset Capitalizer keeps your collection in <b>six lists</b>: Inventory, Consignment, Framing / Restoration, Sold, Wish List and Private COAs. Use the <b>☰ menu</b> (left) to open a list or page, and the <b>⋯ menu</b> (top right) for app settings.</p>"
-+"<ul><li>Your data is saved <b>on this device only</b>, inside the browser. Nothing is sent to the internet.</li><li>To use the same data on another device, make a <b>💾 JSON backup</b> and open it there (see <i>Backups</i>).</li><li>The app works <b>offline</b> once it has been opened online one time.</li><li>On a phone, <b>Back</b> first closes an open menu or window; otherwise the app asks before closing.</li></ul>"],
++"<ul><li>Your data is saved <b>on this device only</b>, inside the browser. Nothing is sent to the internet.</li><li>To use the same data on another device, make a <b>💾 JSON backup</b> and open it there (see <i>Backups</i>).</li><li>The app works <b>offline</b> once it has been opened online one time.</li><li>On a phone, <b>Back</b> first closes an open menu or window; otherwise the app asks <i>Leave Asset Capitalizer?</i>: <b>Leave</b> closes the app, <b>Cancel</b> stays.</li></ul>"],
 ["🧭","The header (top bar)",
- "<ul><li><b>☰</b> opens the left menu (pages and lists).</li><li><b>Emblem</b> (top left), <b>owner name</b> or <b>full logo</b> (centre): click any of them to go to the <b>Dashboard</b>.</li><li><b>Scan</b>: scan a QR sticker with the camera to open its item.</li><li><b>💾 Save</b>: saves now (the app also saves by itself).</li><li><b>＋</b>: add a new item (on pages that are not lists).</li><li><b>⋯</b>: Owner identity, Licence, Night / Day mode, Date format (tap it to see the choices), Calculator, Storage and Help. Touch anywhere outside the menu to close it.</li></ul>"
+ "<ul><li><b>☰</b> opens the left menu (pages and lists).</li><li><b>Emblem</b> (top left), <b>owner name</b> or <b>full logo</b> (centre): click any of them to go to the <b>Dashboard</b>.</li><li><b>Scan</b>: scan a QR sticker with the camera to open its item.</li><li><b>💾 Save</b>: saves now (the app also saves by itself).</li><li><b>＋</b>: add a new item (on pages that are not lists).</li><li><b>⋯</b>: Owner identity, Licence, Night / Day mode, Date format (tap it to see the choices), Calculator, Storage and Help. Touch anywhere outside the menu to close it (that touch only closes the menu; it doesn't press anything underneath).</li></ul>"
 +"<p>On a phone the page name, Save, ＋ and ⋯ sit on the second line.</p>"],
 ["👤","Owner identity (emblem, name, full logo)",
  "<p>⋯ → <b>Owner identity</b>.</p><ul><li><b>Emblem</b> (optional): a small square picture at the top left.</li><li><b>Centre</b>: choose <b>one</b>: your <b>owner name</b> as text, or a <b>full logo</b> (a picture that already contains your name).</li><li>Pictures: <b>JPEG, PNG or TIFF</b>. PNG and TIFF keep a transparent background. Upload large TIFF files on a PC.</li><li>The name is still used for the browser tab title even when the full logo is shown.</li><li>All of this is kept in your JSON backups.</li></ul>"],
