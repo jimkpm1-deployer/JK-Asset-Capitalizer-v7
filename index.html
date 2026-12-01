@@ -3437,8 +3437,39 @@ async function exportPublicPages(mode){
     await new Promise(function(r){setTimeout(r,900);});
   }
   entries.forEach(function(e){if(e.retire)delete done[e.tok];else done[e.tok]=e.sig;});LS.set("acap_pub_exp_v1",done);
+  // Photos left in the repo (uploads can't delete): remember them until Jim deletes them on GitHub (session 12, Jim)
+  var pd=_phDelGet(),now=new Date().toISOString().slice(0,10);
+  entries.forEach(function(e){
+    if(e.retire){var it=_allItems().filter(function(x){return x.qrToken===e.tok;})[0];pd[e.tok]={id:it?it.id:"(deleted item)",name:it?(it.name||""):"",t:now};}
+    else if(pd[e.tok])delete pd[e.tok];
+  });
+  _phDelSet(pd);
   _ioStamp(mode==="new"?"pubnew":"puball");
   toast("Exported "+(entries.length-retire.length)+(mode==="new"?" new/changed":"")+" item(s)"+(retire.length?" + "+retire.length+" page(s) to hide":"")+" in "+parts.length+" ZIP file(s)"+(noPhoto?" ("+noPhoto+" without photo)":""),"s",8000);
+  if(retire.length)setTimeout(function(){render();phDelOpen(true);},600);else if(Object.keys(pd).length)render();
+}
+// ===== Photos to delete from the jk-verify repo (session 12, Jim) =====
+// A public item that becomes private gets a blank page in the next export, but its photo stays in the repo
+// (GitHub uploads add/replace, never delete) and can be seen by anyone browsing the public repo.
+function _phDelGet(){var o=LS.get("acap_pub_del_v1",{});return o&&typeof o==="object"?o:{};}
+function _phDelSet(o){LS.set("acap_pub_del_v1",o);}
+function phDelDone(tok){var o=_phDelGet();if(tok==="*"){if(!confirm("Mark all "+Object.keys(o).length+" photo(s) as deleted from the repo?\n\nDo this only after you deleted them on GitHub."))return;o={};}else delete o[tok];_phDelSet(o);if(G("mPhDel"))G("mPhDel").remove();if(Object.keys(o).length)phDelOpen();else toast("Photo list cleared","s");render();}
+function phDelCopy(){var o=_phDelGet(),s=Object.keys(o).map(function(k){return "photos/"+k+".jpg";}).join("\n");
+  function ok(){toast("Copied "+Object.keys(o).length+" file name(s)","s");}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(s).then(ok,function(){prompt("Copy the file names:",s);});else prompt("Copy the file names:",s);}
+function phDelOpen(afterExport){
+  var o=_phDelGet(),ks=Object.keys(o);if(G("mPhDel"))G("mPhDel").remove();
+  if(!ks.length){toast("No photos to delete from the repo","i");return;}
+  var rows=ks.map(function(k){var r=o[k];return '<div style="display:flex;align-items:center;gap:8px;padding:7px 9px;border-bottom:1px solid var(--b);"><div style="flex:1;min-width:0;"><div style="font-family:var(--mo);font-size:12px;user-select:all;word-break:break-all;">photos/'+esc(k)+'.jpg</div><div style="font-size:11.5px;color:var(--mu);margin-top:2px;"><b style="color:var(--tx);">'+esc(r.id)+'</b> '+esc(r.name||"")+(r.t?' · '+esc(r.t):'')+'</div></div><button class="btn bs" style="padding:4px 9px;font-size:11px;flex-shrink:0;" onclick="phDelDone(\''+k+'\')" title="I deleted it on GitHub">✓ Deleted</button></div>';}).join("");
+  var bg=document.createElement("div");bg.className="mbg";bg.id="mPhDel";bg.style.display="flex";bg.style.zIndex="5200";
+  bg.innerHTML='<div class="mdl" style="max-width:620px;"><div class="mhd"><h3>🗑 Photos to delete from the repo ('+ks.length+')</h3><button class="mcls" onclick="G(\'mPhDel\').remove()">✕</button></div><div class="mbd">'
+   +(afterExport?'<div style="font-size:12.5px;margin-bottom:8px;"><b>Upload the ZIP first</b> (it blanks these pages, so a scan shows the private message).</div>':'')
+   +'<div style="font-size:12px;color:var(--mu);line-height:1.55;margin-bottom:9px;">These items are no longer public, but their photos are still in the <b>jk-verify</b> repo: the scan page won\'t show them, yet anyone browsing the repo on GitHub can. Uploads can\'t delete files, so delete them on GitHub: open the repo → <b>photos</b> → click the file → <b>⋯ → Delete file</b> → <b>Commit changes</b>. Many files: press <b>.</b> in the repo (github.dev), select them in <b>photos</b>, Delete, then Source Control → <b>Commit &amp; Push</b>. Then tick ✓ here.</div>'
+   +'<div class="phdl" style="max-height:46vh;overflow:auto;border:1px solid var(--b);border-radius:6px;">'+rows+'</div>'
+   +'<div style="font-size:11px;color:var(--mu);margin-top:7px;">If an item becomes public again, the next export puts its photo back and removes it from this list. A file GitHub can\'t find was never uploaded: just tick it.</div></div>'
+   +'<div class="mft"><button class="btn bg" onclick="phDelCopy()">⧉ Copy file names</button><button class="btn bg" onclick="phDelDone(\'*\')">✓ All deleted</button><button class="btn bok" onclick="G(\'mPhDel\').remove()">Close</button></div></div>';
+  bg.addEventListener("click",function(e){if(e.target===bg)bg.remove();});
+  document.body.appendChild(bg);
 }
 // All items' QR codes as one CSV (private file) - to match the "QR code" dimension in Google Analytics
 function exportAllQRCodesCSV(){
@@ -4175,7 +4206,7 @@ function resetMoves(){if(!confirm("Allow all moves again?"))return;_mvCfg={};Obj
 function _syncMoveWin(){[["mvSold","sold"],["mvCons","consign"],["mvFram","framing"]].forEach(function(x){var b=G(x[0]);if(b)b.style.display=_mvOK("inventory",x[1])?"":"none";});}
 function openMoveWin(id){confirmId=id;_syncMoveWin();var m=G("mConfirm");if(m)m.style.display="flex";}
 // ---- Help & Guide (session 11, Jim). RULE: update HELP_SECTIONS (and HELP_UPDATED) in the same delivery as any change to buttons or functions.
-var HELP_UPDATED="30 Nov 2026 (night)";
+var HELP_UPDATED="1 Dec 2026";
 var HELP_SECTIONS=[
 ["🚀","Getting started",
  "<p>Asset Capitalizer keeps your collection in <b>six lists</b>: Inventory, Consignment, Framing / Restoration, Sold, Wish List and Private COAs. Use the <b>☰ menu</b> (left) to open a list or page, and the <b>⋯ menu</b> (top right) for app settings.</p>"
@@ -4198,7 +4229,7 @@ var HELP_SECTIONS=[
 ["🖨","Printing",
  "<p><b>🖨 Print &amp; QR</b> menu of each list:</p><ul><li><b>Print list</b>: paper size, font, photos, and two remembered ticks: <b>Print the emblem</b> and <b>Print the owner name / full logo</b>. Pages are numbered <i>Page x of y</i>.</li><li><b>Label Stickers</b>: photo, title, size and medium.</li><li><b>QR Stickers</b>: 4 × 11 QR codes per A4 sheet.</li><li><b>QR Verify</b>: QR stickers with “VERIFY YOUR QR”.</li><li><b>QR letter</b>: the bilingual letter for owners (★ marked items).</li><li>All Assets also has <b>Print all lists</b>.</li></ul><p>Tip: in the browser print window, switch off its own <i>Headers and footers</i>.</p>"],
 ["🔳","QR codes and public pages",
- "<ul><li>Each item has its own QR code; it never changes, even when the item moves to another list.</li><li>The Asset Detail page can save the QR as PNG / JPG and print the QR letter.</li><li>Import / Export → <b>Public QR pages</b>: choose which lists are public, then <b>Export only new / changed</b> and upload the ZIP to the verify site. A public item moved to Inventory or Framing becomes private automatically.</li><li>The <b>All QR codes list (CSV)</b> and <b>_private_index</b> files are private: never upload them.</li></ul><p class=\"hlpnote\">In buyer copies this part shows samples only.</p>"],
+ "<ul><li>Each item has its own QR code; it never changes, even when the item moves to another list.</li><li>The Asset Detail page can save the QR as PNG / JPG and print the QR letter.</li><li>Import / Export → <b>Public QR pages</b>: choose which lists are public, then <b>Export only new / changed</b> and upload the ZIP to the verify site. A public item moved to Inventory or Framing becomes private automatically; after the next export and upload its scan shows the private message.</li><li>Its photo stays in the repo (uploads can\'t delete files). The export then opens <b>🗑 Photos to delete from the repo</b> (also a button in the Public QR pages box until done): delete those files on GitHub and tick ✓ Deleted.</li><li>The <b>All QR codes list (CSV)</b> and <b>_private_index</b> files are private: never upload them.</li></ul><p class=\"hlpnote\">In buyer copies this part shows samples only.</p>"],
 ["🖼","Photos",
  "<ul><li>Two photos per item; choose which one is the default (used on stickers and public pages).</li><li>Import / Export → <b>🖼 Photos</b>: replace many photos at once from files named like <i>007 Title 1977, oil on canvas, 50x50cm.jpg</i> (007 = item AST-007).</li></ul>"],
 ["💾","Backups, Import and Export",
@@ -4311,6 +4342,7 @@ function rIO(){
   PUB_LISTS.forEach(function(p){h+='<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--b);font-size:12px;"><span style="flex:1;">'+p[1]+'</span><label class="tog"><input type="checkbox" '+(_pc[p[0]]?"checked":"")+' onchange="togPub(\''+p[0]+'\',this.checked)"/><span class="tsl"></span></label></div>';});
   h+='<div style="font-size:12px;margin:9px 0;">Public items now: <b>'+_pn+'</b></div>';
   h+='<div style="display:flex;gap:7px;flex-wrap:wrap;">'+_ioBtn('<button class="btn bp" onclick="exportPublicPages(\'new\')">\u2B07 Export only new / changed</button>','pubnew')+_ioBtn('<button class="btn bg" onclick="exportPublicPages(\'all\')">\u2B07 Export everything</button>','puball')+'</div>';
+  var _pdn=Object.keys(_phDelGet()).length;if(_pdn)h+='<div style="margin-top:9px;"><button class="btn bd" onclick="phDelOpen()">🗑 Photos to delete from the repo ('+_pdn+')</button></div>';
   h+='<div style="font-size:11px;color:var(--mu);margin-top:6px;line-height:1.5;">Large exports are split into several ZIPs of at most 90 files (GitHub accepts 100 per upload). "New / changed" skips items already exported before.</div>';
   h+='<div style="margin-top:10px;">'+_ioBtn('<button class="btn bs" onclick="exportAllQRCodesCSV()">⬇ All QR codes list (CSV)</button>','qrcsv')+'</div>';
   h+='<div style="font-size:11px;color:var(--mu);margin-top:6px;line-height:1.5;">One row per item in all six lists (QR code, ID, title, list, Public/Private) to put names on the scans in Google Analytics. Keep this file private and don\'t upload it to GitHub.</div>';
