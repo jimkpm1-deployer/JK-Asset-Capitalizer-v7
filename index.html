@@ -211,6 +211,15 @@ body{background:var(--bg);font-family:var(--sa);color:var(--tx);height:100vh;ove
 .tog input:checked+.tsl{background:var(--ac);}
 .tog input:checked+.tsl:before{transform:translateX(14px);}
 .mbg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;display:flex;align-items:center;justify-content:center;padding:12px;}
+.acdlg{z-index:7000!important;}
+.acdlg .mdl{max-width:430px;}
+.achttl{display:flex;align-items:center;gap:9px;font-size:12.5px!important;}
+.achttl img{width:24px;height:24px;border-radius:5px;box-shadow:1px 2px 3px var(--shd);}
+.acdlg .achd{font-weight:700;font-size:14px;line-height:1.45;margin-bottom:8px;color:var(--tx);}
+.acdlg .acmsg{font-size:13px;line-height:1.55;color:var(--tx);}
+.acdlg .acin{width:100%;margin-top:10px;}
+.acdlg .mft .btn{min-width:84px;}
+.btn.acdanger{background:linear-gradient(180deg,#c9372a 0%,#9e1f15 100%)!important;color:#fff!important;border-color:#7d170f!important;text-shadow:0 1px 0 rgba(0,0,0,.35);}
 .mdl{background:var(--s);border-radius:8px;max-width:410px;width:100%;max-height:90vh;overflow-y:auto;}
 .mhd{padding:11px 15px;border-bottom:1px solid var(--b);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--s);}
 .mhd h3{font-family:var(--mo);font-size:12px;letter-spacing:.06em;}
@@ -1905,7 +1914,7 @@ async function licBoot(){
   await licCompute();_licBanner();
   if(_lic.state==="none"){licOpen();return;}
   // pre-warning popup once a day during the warning period (banner stays visible)
-  if(_lic.state==="warn"||_lic.state==="ro"){var d=_licToday();if(LS.get("acap_lic_popup","")!==d){LS.set("acap_lic_popup",d);setTimeout(function(){alert((_lic.state==="ro"?"🔒 ":"⚠ ")+_lic.msg);},900);}}
+  if(_lic.state==="warn"||_lic.state==="ro"){var d=_licToday();if(LS.get("acap_lic_popup","")!==d){LS.set("acap_lic_popup",d);setTimeout(function(){acAlert((_lic.state==="ro"?"🔒 ":"⚠ ")+_lic.msg);},900);}}
 }
 function _afterRender(){try{_ownBar();var si=G("sbIc"),bi=document.querySelector(".brand-ic");if(si&&bi&&!si.src)si.src=bi.src;}catch(e){}if(view!=="form")_formSnap=null;else if(_formSnap===null)setTimeout(function(){if(view==="form"&&_formSnap===null)_formSnap=_formSer();},150);try{document.documentElement.style.setProperty("--rowh",rowH+"px");_initColResize();}catch(e){}try{_tbSync();_scrN=_scrCount();_scrUpd(false);}catch(e){}}
 function togglePriceMask(ev){if(ev)ev.stopPropagation();_pmask=!_pmask;document.documentElement.classList.toggle("pmask",_pmask);render();toast(_pmask?"Prices hidden":"Prices shown until the app is closed \u2014 click In Possession to hide them again","i",4500);}
@@ -2082,8 +2091,8 @@ function newCOAAsset(){
   editId=null;editMode="coa";window._newAssetModeSet=true;newAsset();
 }
 function restoreFramingToInventory(id){restoreToInventory(id);}
-function delFramingAsset(id){
-  if(!confirm("Delete this framing/restoration entry?"))return;
+async function delFramingAsset(id){
+  if(!(await acConfirm("Delete this framing/restoration entry?","Delete",true)))return;
   framingAssets=framingAssets.filter(function(x){return x.id!==id;});
   deletePhoto(id);deletePhoto2(id);saveAll();
   if(view==="detail")backFromDetail();else render();
@@ -2098,8 +2107,8 @@ function exportFramingCSV(){
 }
 function confirmFraming(){moveToFraming(confirmId);}
 // Wish List actions
-function delWishAsset(id){
-  if(!confirm("Delete this wish list item?"))return;
+async function delWishAsset(id){
+  if(!(await acConfirm("Delete this wish list item?","Delete",true)))return;
   wishAssets=wishAssets.filter(function(x){return x.id!==id;});
   deletePhoto(id);deletePhoto2(id);saveAll();
   if(view==="detail")backFromDetail();else render();
@@ -2112,12 +2121,12 @@ function exportWishCSV(){
   var rows=wishAssets.map(function(a){return[a.id].concat(cols.map(function(k){return'"'+(a[k]||"").toString().replace(/"/g,"''")+'"';})).join(",");});
   dl(hdr+"\n"+rows.join("\n"),"text/csv","wishlist.csv");toast("Exported");
 }
-function buyWishAsset(id,dest){
+async function buyWishAsset(id,dest){
   dest=dest||"inventory";var _dn={inventory:"Inventory",consign:"Consignment",framing:"Framing"}[dest];
   var a=wishAssets.find(function(x){return x.id===id;});if(!a)return;if(!_mvGuard("wish",dest))return;
-  var price=prompt("Buy price for \""+(a.name||a.id)+"\":",a.buyPrice||a.currentValue||"");
+  var price=(await acPrompt("Buy price for \""+(a.name||a.id)+"\":",a.buyPrice||a.currentValue||"","Next"));
   if(price===null)return;
-  if(!confirm("Move \""+(a.name||a.id)+"\" from Wish List to "+_dn+"?\n\nIt will get a new Inventory ID."))return;
+  if(!(await acConfirm("Move \""+(a.name||a.id)+"\" from Wish List to "+_dn+"?\n\nIt will get a new Inventory ID.","Move")))return;
   _openActionModal(dest==="inventory"?"BUY \u2192 ADD TO INVENTORY":"BUY \u2192 SEND TO "+_dn.toUpperCase(),false,a.location||"",function(loc){
   var moved=Object.assign({},a);var _mp=_applyMovePrivacy(moved,dest,isPublicItem(a));
   moved.location=loc||a.location||"";
@@ -2150,9 +2159,9 @@ function buyWishAsset(id,dest){
   _privMoveToast("Purchased \u2192 "+moved.id+" added to "+_dn+" \u2713",_mp);
   },false,"",undefined,dest==="inventory"?INV_LOCS:undefined);
 }
-function sellConsignAsset(id){
+async function sellConsignAsset(id){
   var a=consignAssets.find(function(x){return x.id===id;});if(!a)return;
-  var sp=prompt("Sold at price ($):\n(Leave blank to skip)","");
+  var sp=(await acPrompt("Sold at price ($):\n(Leave blank to skip)","","Continue"));
   var sold=Object.assign({},a);
   sold.soldDate=today();sold.status="sold";sold.source="inventory";sold.source="consignment";
   if(sp!==null&&sp.trim()!=="")sold.soldAt=sp.trim().replace(/[^0-9.]/g,"");
@@ -2161,8 +2170,8 @@ function sellConsignAsset(id){
   filtered=filtered.filter(function(x){return x.id!==id;});
   saveAll();render();toast("Moved to Sold Assets ✓","s");
 }
-function delConsignAsset(id){
-  if(!confirm("Delete this consignment asset?"))return;
+async function delConsignAsset(id){
+  if(!(await acConfirm("Delete this consignment asset?","Delete",true)))return;
   consignAssets=consignAssets.filter(function(x){return x.id!==id;});
   deletePhoto(id);deletePhoto2(id);saveAll();
   if(view==="detail")backFromDetail();else render();
@@ -2242,8 +2251,8 @@ function rCOA(){
   h+='</div><div style="height:200px;" class="no-print"></div>';
   return h;
 }
-function delCOAAsset(id){
-  if(!confirm("Delete this authentication record?"))return;
+async function delCOAAsset(id){
+  if(!(await acConfirm("Delete this authentication record?","Delete",true)))return;
   coaAssets=coaAssets.filter(function(x){return x.id!==id;});
   deletePhoto(id);deletePhoto2(id);saveAll();
   if(view==="detail")backFromDetail();else render();
@@ -2368,9 +2377,9 @@ function restoreAsset(btn){
     saveAll();render();_privMoveToast("Restored to Inventory \u2713",_mp);
   }
 }
-function deleteSold(btn){
+async function deleteSold(btn){
   var id=btn.getAttribute('data-id');
-  if(!confirm("Permanently delete this sold asset?"))return;
+  if(!(await acConfirm("Permanently delete this sold asset?","Delete",true)))return;
   soldAssets=soldAssets.filter(function(x){return x.id!==id;});
   deletePhoto(id);deletePhoto2(id);saveAll();render();toast("Deleted","i");
 }
@@ -2410,7 +2419,7 @@ function showStorageDiag(){
   try{localStorage.setItem('acap_test','test');localStorage.removeItem('acap_test');txt+='Write test: OK\n';}
   catch(e){txt+='Write test: FAILED - '+e.message+'\n';}
   // Show in-app
-  alert(txt);
+  acAlert(txt);
 }
 function rDash(){
   try {
@@ -2927,9 +2936,9 @@ function editCellPhoto(aid){
       var f=this.files[0];if(!f)return;
       var r=new FileReader();
       r.onload=function(ev){
-        compressPhoto(ev.target.result).then(function(compressed){
+        compressPhoto(ev.target.result).then(async function(compressed){
           var a=assets.find(function(x){return x.id===cellPhotoId;});if(!a)return;
-          if((a.photo||_photoCache[a.id])&&!confirm("Replace the existing photo with the new one?"))return;
+          if((a.photo||_photoCache[a.id])&&!(await acConfirm("Replace the existing photo with the new one?","Replace")))return;
           var old=a.photo||"";pushUndo("cell",{id:cellPhotoId,k:"photo",old:old},"Photo change");
           a.photo=compressed;a.updatedAt=today();savePhoto(a.id,compressed);saveAll();
           var w=G("TW");var sx=w?w.scrollLeft:0,sy=w?w.scrollTop:0;
@@ -2942,11 +2951,11 @@ function editCellPhoto(aid){
 }
 
 // Hide/Unhide cols (independent per list)
-function hideCol(key,listName){listName=listName||_viewList(view);
+async function hideCol(key,listName){listName=listName||_viewList(view);
   // Session 11 (Jim): confirm before hiding a column (all lists, present and future, use hideCol)
   var _rn=LS.get("acap_renames_v3",{})||{},_fd=(allFDs().find(function(f){return f.k===key;})||{}),_cl=_rn[key]||_fd.lbl||(key==="photo"?"Photo":key);
   var _ln=(MV_NAMES[listName==="table"?"inventory":listName]||LIST_LABELS&&LIST_LABELS[listName]||listName);
-  if(!confirm("Hide the column \""+_cl+"\" in "+_ln+"?\n\nNo data is deleted. To show it again: View ▾ → Unhide columns."))return;var cols=getListCols(listName).filter(function(k){return k!==key;});setListCols(listName,cols);saveAll();render();toast("Hidden — tap 👁 Unhide to restore","i",10000);}
+  if(!(await acConfirm("Hide the column \""+_cl+"\" in "+_ln+"?\n\nNo data is deleted. To show it again: View ▾ → Unhide columns.","Hide column")))return;var cols=getListCols(listName).filter(function(k){return k!==key;});setListCols(listName,cols);saveAll();render();toast("Hidden — tap 👁 Unhide to restore","i",10000);}
 function showUnhide(){
   var listName=_viewList(view);
   var allFds2=[{k:"photo",lbl:"Photo",sec:""}].concat(listName==="sold"?[{k:"soldAt",lbl:SOLD_NET_LBL,sec:""},{k:"soldGross",lbl:SOLD_GROSS_LBL,sec:""},{k:"soldDate",lbl:"Sold Date",sec:""}]:[]).concat(allFDs());
@@ -3178,8 +3187,8 @@ function rForm(){
 var _formSnap=null;
 function _formSer(){var ct=G("CT");if(!ct)return "";return [].map.call(ct.querySelectorAll("input,select,textarea"),function(e){if(e.type==="file"||e.type==="button")return "";return (e.id||e.name||"")+"="+((e.type==="checkbox"||e.type==="radio")?e.checked:e.value);}).join("\u0001");}
 function _formDirty(){return _formSnap!==null&&_formSer()!==_formSnap;}
-function cancelForm(){
-  if(_formDirty()&&!confirm("Discard your changes?\n\nWhat you typed in this form will be lost."))return;
+async function cancelForm(){
+  if(_formDirty()&&!(await acConfirm("Discard your changes?\n\nWhat you typed in this form will be lost.","Discard",true)))return;
   _formSnap=null;
   if(editId){var id0=editId;editId=null;editMode="inventory";if(_formFrom==="list"){_formFrom=null;backFromDetail();}else{_formFrom=null;viewDetail(id0);}return;}
   editId=null;goTo(assets.length?"list":"dash");
@@ -3282,11 +3291,11 @@ var PUBLIC_BASE="https://verify.jeankhalife.com/";
 var PUB_LISTS=[["table","Inventory"],["consign","Consignment"],["framing","Framing"],["sold","Sold"],["wish","Wish List"],["coa","Private COAs"]];
 var _TOK_ALPHA="abcdefghjkmnpqrstuvwxyz23456789";
 function pubCfg(){var c=LS.get("acap_pub_v3",null);return (c&&typeof c==="object")?c:{coa:true};}
-function togPub(key,on){var c=pubCfg();
+async function togPub(key,on){var c=pubCfg();
   // Session 11 (Jim): confirm before a whole list turns public / private
   var _nm=(PUB_LISTS.find(function(p){return p[0]===key;})||[0,key])[1],_n=_listArr(key==="table"?"inventory":key).filter(function(a){return !a.pubOverride;}).length;
-  if(!confirm(on?"Make the "+_nm+" list PUBLIC?\n\n"+_n+" item(s) will show their photo and details to anyone who scans their QR, after your next \"Export only new / changed\" and upload.\nItems set to \"Force private\" stay private."
-               :"Make the "+_nm+" list PRIVATE?\n\n"+_n+" item(s) will show the \"cannot be verified\" message to anyone who scans their QR, after your next \"Export only new / changed\" and upload.\nItems set to \"Force public\" stay public.")){render();return;}c[key]=!!on;LS.set("acap_pub_v3",c);render();}
+  if(!(await acConfirm(on?"Make the "+_nm+" list PUBLIC?\n\n"+_n+" item(s) will show their photo and details to anyone who scans their QR, after your next \"Export only new / changed\" and upload.\nItems set to \"Force private\" stay private."
+               :"Make the "+_nm+" list PRIVATE?\n\n"+_n+" item(s) will show the \"cannot be verified\" message to anyone who scans their QR, after your next \"Export only new / changed\" and upload.\nItems set to \"Force public\" stay public.",on?"Make public":"Make private"))){render();return;}c[key]=!!on;LS.set("acap_pub_v3",c);render();}
 function _allItems(){return [].concat(assets,consignAssets,framingAssets,soldAssets,coaAssets,wishAssets);}
 function _randTok(){
   var out="",n=8,i,buf;
@@ -3311,13 +3320,13 @@ function isPublicItem(a){
   if(a.pubOverride==="off")return false;
   return !!pubCfg()[_viewOfItem(a.id)];
 }
-function setPubOverride(id,val){
+async function setPubOverride(id,val){
   var a=_findAsset(id);if(!a)return;
   // Session 11 (Jim): confirm before changing an item's public page setting
   var _was=isPublicItem(a),_t=Object.assign({},a);delete _t.pubAuto;if(val)_t.pubOverride=val;else delete _t.pubOverride;var _will=isPublicItem(_t);
   var _q=(val==="on"?"Force PUBLIC":val==="off"?"Force PRIVATE":"Follow the list setting")+" for \""+(a.name||a.id)+"\"?\n\n"
     +(_was===_will?"Its public page stays "+(_will?"PUBLIC":"Private")+".":"Its public page will change from "+(_was?"PUBLIC":"Private")+" to "+(_will?"PUBLIC (photo and details visible to anyone who scans the QR)":"Private (\"cannot be verified\" message)")+", after your next \"Export only new / changed\" and upload.");
-  if(!confirm(_q)){render();return;}
+  if(!(await acConfirm(_q,"Change"))){render();return;}
   delete a.pubAuto;
   if(val)a.pubOverride=val;else delete a.pubOverride;
   saveAll();render();
@@ -3448,15 +3457,43 @@ async function exportPublicPages(mode){
   toast("Exported "+(entries.length-retire.length)+(mode==="new"?" new/changed":"")+" item(s)"+(retire.length?" + "+retire.length+" page(s) to hide":"")+" in "+parts.length+" ZIP file(s)"+(noPhoto?" ("+noPhoto+" without photo)":""),"s",8000);
   if(retire.length)setTimeout(function(){render();phDelOpen(true);},600);else if(Object.keys(pd).length)render();
 }
+// ===== App's own dialogs (session 12, Jim) =====
+// Browser pop-ups (confirm/alert/prompt) always carry the title "<site> says" and it can't be changed,
+// so the app uses its own window: app icon + "Asset Capitalizer", the action named on the main button.
+// acDialog({msg, ok, cancel(null = no Cancel), danger, input:{value}}) → Promise: true/false, or the typed text / null.
+function acDialog(o){
+  return new Promise(function(res){
+    var ic=(document.querySelector(".brand-ic")||{}).src||"";
+    var parts=String(o.msg==null?"":o.msg).split("\n\n"),head=parts.length>1?parts.shift():"";
+    var body=(head?'<div class="achd">'+esc(head).replace(/\n/g,"<br>")+'</div>':'')+'<div class="acmsg">'+esc(parts.join("\n\n")).replace(/\n/g,"<br>")+'</div>';
+    var bg=document.createElement("div");bg.className="mbg acdlg";bg.style.display="flex";
+    bg.innerHTML='<div class="mdl" role="dialog" aria-modal="true"><div class="mhd"><h3 class="achttl">'+(ic?'<img src="'+ic+'" alt="">':'')+'Asset Capitalizer</h3></div>'
+      +'<div class="mbd">'+body+(o.input?'<input class="fi acin" type="text">':'')+'</div>'
+      +'<div class="mft">'+(o.cancel===null?'':'<button class="btn bg" data-a="0">'+esc(o.cancel||"Cancel")+'</button>')
+      +'<button class="btn '+(o.danger?'acdanger':'bok')+'" data-a="1">'+esc(o.ok||"OK")+'</button></div></div>';
+    var inp=bg.querySelector(".acin");if(inp)inp.value=o.input.value==null?"":String(o.input.value);
+    var done=false;
+    function close(v){if(done)return;done=true;document.removeEventListener("keydown",kd,true);bg.remove();res(v?(inp?inp.value:true):(inp?null:false));}
+    function kd(e){if(e.key==="Escape"){e.preventDefault();e.stopImmediatePropagation();close(false);}else if(e.key==="Enter"&&(!e.target||e.target.tagName!=="TEXTAREA")){e.preventDefault();e.stopImmediatePropagation();close(true);}}
+    bg._close=close;
+    bg.addEventListener("click",function(e){var b=e.target.closest("[data-a]");if(b)close(b.getAttribute("data-a")==="1");});
+    document.addEventListener("keydown",kd,true);
+    document.body.appendChild(bg);
+    setTimeout(function(){if(inp){inp.focus();inp.select();}else{var f=bg.querySelector('[data-a="1"]');if(f)f.focus();}},30);
+  });
+}
+function acConfirm(msg,ok,danger){return acDialog({msg:msg,ok:ok||"OK",danger:!!danger});}
+function acAlert(msg){return acDialog({msg:msg,ok:"OK",cancel:null});}
+function acPrompt(msg,val,ok){return acDialog({msg:msg,input:{value:val},ok:ok||"OK"});}
 // ===== Photos to delete from the jk-verify repo (session 12, Jim) =====
 // A public item that becomes private gets a blank page in the next export, but its photo stays in the repo
 // (GitHub uploads add/replace, never delete) and can be seen by anyone browsing the public repo.
 function _phDelGet(){var o=LS.get("acap_pub_del_v1",{});return o&&typeof o==="object"?o:{};}
 function _phDelSet(o){LS.set("acap_pub_del_v1",o);}
-function phDelDone(tok){var o=_phDelGet();if(tok==="*"){if(!confirm("Mark all "+Object.keys(o).length+" photo(s) as deleted from the repo?\n\nDo this only after you deleted them on GitHub."))return;o={};}else delete o[tok];_phDelSet(o);if(G("mPhDel"))G("mPhDel").remove();if(Object.keys(o).length)phDelOpen();else toast("Photo list cleared","s");render();}
+async function phDelDone(tok){var o=_phDelGet();if(tok==="*"){if(!(await acConfirm("Mark all "+Object.keys(o).length+" photo(s) as deleted from the repo?\n\nDo this only after you deleted them on GitHub.","Mark as deleted")))return;o={};}else delete o[tok];_phDelSet(o);if(G("mPhDel"))G("mPhDel").remove();if(Object.keys(o).length)phDelOpen();else toast("Photo list cleared","s");render();}
 function phDelCopy(){var o=_phDelGet(),s=Object.keys(o).map(function(k){return "photos/"+k+".jpg";}).join("\n");
   function ok(){toast("Copied "+Object.keys(o).length+" file name(s)","s");}
-  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(s).then(ok,function(){prompt("Copy the file names:",s);});else prompt("Copy the file names:",s);}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(s).then(ok,function(){acPrompt("Copy the file names:",s,"Done");});else acPrompt("Copy the file names:",s,"Done");}
 function phDelOpen(afterExport){
   var o=_phDelGet(),ks=Object.keys(o);if(G("mPhDel"))G("mPhDel").remove();
   if(!ks.length){toast("No photos to delete from the repo","i");return;}
@@ -3664,7 +3701,7 @@ function fdDrop(i){var o=_fo(_foList).o;if(fdDragIdx===null||fdDragIdx===i)retur
 function nudgeF(i,d){var o=_fo(_foList).o;var t=i+d;if(t<0||t>=o.length)return;var tmp=o[i];o[i]=o[t];o[t]=tmp;saveAll();render();}
 function togFV(key,show){var F=_fo(_foList);if(show)F.h=F.h.filter(function(k){return k!==key;});else if(!F.h.includes(key))F.h.push(key);saveAll();render();}
 function resetFO(){var F=_fo(_foList);F.o=DORDER.slice();F.h=[];_foNormalize();saveAll();render();toast("Reset (this list only)","i");}
-function copyFOAll(){var F=_fo(_foList),n=(FO_TABS.find(function(t){return t[0]===_foList;})||["",""])[1];if(!confirm("Copy the "+n+" field order and visibility to ALL other lists?\n\nTheir current settings will be replaced."))return;FO_LISTS.forEach(function(l){if(l!==_foList)foL[l]={o:F.o.slice(),h:F.h.slice()};});saveAll();render();toast("Copied to all lists \u2713","s");}
+async function copyFOAll(){var F=_fo(_foList),n=(FO_TABS.find(function(t){return t[0]===_foList;})||["",""])[1];if(!(await acConfirm("Copy the "+n+" field order and visibility to ALL other lists?\n\nTheir current settings will be replaced.","Copy to all")))return;FO_LISTS.forEach(function(l){if(l!==_foList)foL[l]={o:F.o.slice(),h:F.h.slice()};});saveAll();render();toast("Copied to all lists \u2713","s");}
 
 // Manage Columns
 let _colsSettingsList="inventory";
@@ -3708,7 +3745,7 @@ function rCols(){
     h+='<div style="display:flex;align-items:center;gap:8px;padding:7px 12px;border-bottom:1px solid var(--b);">';
     h+='<input type="text" value="'+esc(fd.label)+'" onblur="renCC(\''+fd.key+'\',this.value)" style="flex:1;border:1px solid var(--b);border-radius:4px;padding:4px 7px;font-size:12px;font-family:var(--sa);outline:none;color:var(--tx);"/>';
     h+='<span style="font-size:10px;color:var(--mu);font-family:var(--mo);width:76px;">Custom</span>';
-    h+='<button class="btn bd" style="font-size:10px;" title="Delete from ALL lists" onclick="if(confirm(\'Delete this custom column from ALL lists (and its data)?\'))delCC(\''+fd.key+'\')">✕</button></div>';
+    h+='<button class="btn bd" style="font-size:10px;" title="Delete from ALL lists" onclick="acConfirm(\'Delete this custom column from ALL lists (and its data)?\',\'Delete column\',true).then(function(y){if(y)delCC(\''+fd.key+'\')})">✕</button></div>';
   });
   h+='</div>';
   // Customize dropdown lists
@@ -3742,7 +3779,7 @@ function togListCol(listName,key,show){var cols=getListCols(listName).slice();if
 function resetListColsUI(listName){resetListCols(listName);saveAll();render();toast("Reset to default \u2713","i");}
 function renCC(key,lbl){var cc=customCols.find(function(c){return c.key===key;});if(cc)cc.label=lbl;saveAll();}
 function delCC(key){customCols=customCols.filter(function(c){return c.key!==key;});Object.keys(LIST_COLS_KEYS).forEach(function(ln){setListCols(ln,getListCols(ln).filter(function(k){return k!==key;}));});saveAll();render();toast("Removed","i");}
-function saveListEdit(btn){
+async function saveListEdit(btn){
   var row=btn.parentElement;while(row&&!row.querySelector("textarea"))row=row.parentElement;
   var ta=row?row.querySelector("textarea"):null;if(!ta)return;
   var keyMap={"dle_cats":"acap_user_cats","dle_conds":"acap_user_conds","dle_meds":"acap_user_meds","dle_framed":"acap_user_framed"};
@@ -3753,7 +3790,7 @@ function saveListEdit(btn){
   var _fk={"acap_user_cats":["category",CATS],"acap_user_conds":["condition",CONDS],"acap_user_meds":["medium",MEDS],"acap_user_framed":["framed",["Yes","Old","No","N/A"]]}[sk];
   var _old=LS.get(sk,null)||_fk[1],_gone=_old.filter(function(v){return vals.indexOf(v)<0;}),_use=[];
   _gone.forEach(function(v){var n=_allItems().filter(function(a){return a[_fk[0]]===v;}).length;if(n)_use.push("\u2022 "+v+" ("+n+" item"+(n>1?"s":"")+")");});
-  if(_use.length&&!confirm("These values are no longer in the list but are still used by items:\n\n"+_use.join("\n")+"\n\nThe items keep their value; it just won't be offered in the pull-down any more. Save anyway?"))return;
+  if(_use.length&&!(await acConfirm("These values are no longer in the list but are still used by items:\n\n"+_use.join("\n")+"\n\nThe items keep their value; it just won't be offered in the pull-down any more. Save anyway?","Save anyway")))return;
   LS.set(sk,vals);saveAll();render();toast("List saved ✓");
 }
 function resetListDef(btn){
@@ -3954,7 +3991,7 @@ function _bpShow(){
 function _bpRead(f){return new Promise(function(res){var r=new FileReader();r.onload=function(e){res(e.target.result);};r.onerror=function(){res(null);};r.readAsDataURL(f);});}
 async function _bpRun(){
   var todo=_bp.files.filter(function(r){return r.on&&r.hit.length;});if(!todo.length)return;
-  if(!confirm("Replace photo 1 of "+todo.length+" item"+(todo.length===1?"":"s")+"?\nPhoto 2 is not touched. This can't be undone (except by restoring a JSON backup)."))return;
+  if(!(await acConfirm("Replace photo 1 of "+todo.length+" item"+(todo.length===1?"":"s")+"?\nPhoto 2 is not touched. This can't be undone (except by restoring a JSON backup).","Replace photos")))return;
   var btn=G("bpGo"),ok=0,bad=[];
   for(var i=0;i<todo.length;i++){
     var r=todo[i];if(btn){btn.disabled=true;btn.textContent="Working… "+(i+1)+" / "+todo.length;}
@@ -3966,7 +4003,7 @@ async function _bpRun(){
     ok++;
   }
   saveAll();_ioStamp("photos");_bpClose();render();
-  alert("✓ "+ok+" photo"+(ok===1?"":"s")+" replaced."+(bad.length?"\n\n"+bad.length+" file(s) could not be read (e.g. HEIC):\n"+bad.slice(0,10).join("\n")+(bad.length>10?"\n…":""):"")
+  acAlert("✓ "+ok+" photo"+(ok===1?"":"s")+" replaced."+(bad.length?"\n\n"+bad.length+" file(s) could not be read (e.g. HEIC):\n"+bad.slice(0,10).join("\n")+(bad.length>10?"\n…":""):"")
     +"\n\nNext:\n1. Make a 💾 JSON Backup.\n2. Public QR pages: “Export only new / changed” and upload the ZIP to jk-verify, so the scans show the sharper photos.");
 }
 // Phone header (session 10/11, Jim): row 1 = ☰ + icon + owner name centred + Scan; row 2 (#TBT) = page/list name + search + 💾 Save + ＋ + ⋯ (session 11)
@@ -4028,11 +4065,11 @@ function _markedOfView(){
   return (arr||[]).filter(function(a){if(!a||!a.marked||seen[a.id])return false;seen[a.id]=1;return true;});
 }
 // ☆ Unmark all (session 10, Jim chose "both": Filtered line when Marked-only is on + bottom of Print & QR)
-function unmarkAll(){
+async function unmarkAll(){
   var arr=_markedOfView();
   if(!arr.length){toast("No ★ marked items in this list","i");return;}
   var lbl=view==="list"?"all lists":(LIST_LABELS[view]||"this list");
-  if(!confirm("Remove the ★ from "+arr.length+" item"+(arr.length===1?"":"s")+" in "+lbl+"?"))return;
+  if(!(await acConfirm("Remove the ★ from "+arr.length+" item"+(arr.length===1?"":"s")+" in "+lbl+"?","Remove marks")))return;
   arr.forEach(function(a){delete a.marked;});
   markedOnly=false;saveAll();render();toast("☆ "+arr.length+" item"+(arr.length===1?"":"s")+" unmarked","i");
 }
@@ -4064,6 +4101,7 @@ function _bkArm(){
   try{history.replaceState({acap:0},"");history.pushState({acap:1},"");_bkArmed=true;}catch(e){}
 }
 function _bkCloseTop(){
+  var _ad=document.querySelector(".acdlg");if(_ad&&_ad._close){_ad._close(false);return true;}
   if(G("TBM")){_tbCloseMenu();return true;}
   var ids=["mLeave","OWN","LEGPW"];for(var i=0;i<ids.length;i++){var o=G(ids[i]);if(o){o.remove();return true;}}
   var ms=document.querySelectorAll(".mbg");for(var j=ms.length-1;j>=0;j--){if(getComputedStyle(ms[j]).display!=="none"){ms[j].style.display="none";return true;}}
@@ -4202,15 +4240,15 @@ function _mvOK(f,t){var k=f+">"+t;if(k in _mvCfg)return _mvCfg[k]!==false;return
 function _srcList(id){var v=_viewOfItem(id);return v==="table"?"inventory":v;}
 function _mvGuard(f,t){if(_mvOK(f,t))return true;toast("⛔ "+(MV_NAMES[f]||f)+" → "+(MV_NAMES[t]||t)+" is switched off (Allowed Moves)","e",6000);return false;}
 function setMove(f,t,on){var k=f+">"+t;if(on){if(MV_DEF_OFF[k])_mvCfg[k]=true;else delete _mvCfg[k];}else _mvCfg[k]=false;LS.set("acap_moves_v1",_mvCfg);render();toast((MV_NAMES[f])+" → "+(MV_NAMES[t])+(on?" allowed":" switched off"),on?"s":"i");}
-function resetMoves(){if(!confirm("Allow all moves again?"))return;_mvCfg={};Object.keys(MV_DEF_OFF).forEach(function(k){_mvCfg[k]=true;});LS.set("acap_moves_v1",_mvCfg);render();toast("All moves allowed ✓","s");}
+async function resetMoves(){if(!(await acConfirm("Allow all moves again?","Allow all")))return;_mvCfg={};Object.keys(MV_DEF_OFF).forEach(function(k){_mvCfg[k]=true;});LS.set("acap_moves_v1",_mvCfg);render();toast("All moves allowed ✓","s");}
 function _syncMoveWin(){[["mvSold","sold"],["mvCons","consign"],["mvFram","framing"]].forEach(function(x){var b=G(x[0]);if(b)b.style.display=_mvOK("inventory",x[1])?"":"none";});}
 function openMoveWin(id){confirmId=id;_syncMoveWin();var m=G("mConfirm");if(m)m.style.display="flex";}
 // ---- Help & Guide (session 11, Jim). RULE: update HELP_SECTIONS (and HELP_UPDATED) in the same delivery as any change to buttons or functions.
-var HELP_UPDATED="1 Dec 2026";
+var HELP_UPDATED="2 Dec 2026";
 var HELP_SECTIONS=[
 ["🚀","Getting started",
  "<p>Asset Capitalizer keeps your collection in <b>six lists</b>: Inventory, Consignment, Framing / Restoration, Sold, Wish List and Private COAs. Use the <b>☰ menu</b> (left) to open a list or page, and the <b>⋯ menu</b> (top right) for app settings.</p>"
-+"<ul><li>Your data is saved <b>on this device only</b>, inside the browser. Nothing is sent to the internet.</li><li>To use the same data on another device, make a <b>💾 JSON backup</b> and open it there (see <i>Backups</i>).</li><li>The app works <b>offline</b> once it has been opened online one time.</li><li>On a phone, <b>Back</b> first closes an open menu or window; otherwise the app asks <i>Leave Asset Capitalizer?</i>: <b>Leave</b> closes the app, <b>Cancel</b> stays.</li></ul>"],
++"<ul><li>Your data is saved <b>on this device only</b>, inside the browser. Nothing is sent to the internet.</li><li>To use the same data on another device, make a <b>💾 JSON backup</b> and open it there (see <i>Backups</i>).</li><li>The app works <b>offline</b> once it has been opened online one time.</li><li>On a phone, <b>Back</b> first closes an open menu or window; otherwise the app asks <i>Leave Asset Capitalizer?</i>: <b>Leave</b> closes the app, <b>Cancel</b> stays.</li><li>Questions before an action (delete, hide a column, remove marks…) open in the app\'s own <b>Asset Capitalizer</b> window: the right button names the action (red = deleting), <b>Cancel</b> changes nothing. <b>Enter</b> = the action, <b>Esc</b> or phone <b>Back</b> = Cancel.</li></ul>"],
 ["🧭","The header (top bar)",
  "<ul><li><b>☰</b> opens the left menu (pages and lists).</li><li><b>Emblem</b> (top left), <b>owner name</b> or <b>full logo</b> (centre): click any of them to go to the <b>Dashboard</b>.</li><li><b>Scan</b>: scan a QR sticker with the camera to open its item.</li><li><b>💾 Save</b>: saves now (the app also saves by itself).</li><li><b>＋</b>: add a new item (on pages that are not lists).</li><li><b>⋯</b>: Owner identity, Licence, Night / Day mode, Date format (tap it to see the choices), Calculator, Storage and Help. Touch anywhere outside the menu to close it (that touch only closes the menu; it doesn't press anything underneath).</li></ul>"
 +"<p>On a phone the page name, Save, ＋ and ⋯ sit on the second line.</p>"],
@@ -4573,17 +4611,17 @@ function swapPhotos(){
   [["pprev",p1],["pprev2",p2]].forEach(function(x){var el=G(x[0]);if(el)el.innerHTML=x[1].value?'<img src="'+x[1].value+'" alt=""/>':"📷";});
   toast("Photos swapped — tap Update to save");
 }
-function _applyNewPhoto(slot,data,msg){
+async function _applyNewPhoto(slot,data,msg){
   var pd=G(slot===2?"pdata2":"pdata"),pp=G(slot===2?"pprev2":"pprev");
-  if(pd&&pd.value&&!confirm("Replace the existing "+(slot===2?"second ":"")+"photo with the new one?")){toast("Kept the existing photo","i");return;}
+  if(pd&&pd.value&&!(await acConfirm("Replace the existing "+(slot===2?"second ":"")+"photo with the new one?","Replace"))){toast("Kept the existing photo","i");return;}
   if(pd)pd.value=data;
   if(pp)pp.innerHTML='<img src="'+data+'" alt=""/>';
   toast(msg+" — tap Update to save");
 }
-function clearPhoto(slot){
+async function clearPhoto(slot){
   slot=slot||1;var pd=G(slot===2?"pdata2":"pdata");
   if(!pd||!pd.value){toast("No photo to remove","i");return;}
-  if(!confirm("Remove this "+(slot===2?"second ":"")+"photo?"))return;
+  if(!(await acConfirm("Remove this "+(slot===2?"second ":"")+"photo?","Remove",true)))return;
   pd.value="";var pp=G(slot===2?"pprev2":"pprev");if(pp)pp.innerHTML="📷";
   toast("Photo removed — tap Update to save");
 }
@@ -4871,13 +4909,13 @@ function _openStickerWindow(arr,title,single){
 function printBC(id){var a=_findAsset(id);if(!a)return;_openStickerWindow([a],"Label Sticker "+a.id,true);}
 function stickersPDF(){toast("In print dialog → choose Save as PDF","i",6000);setTimeout(printStickers,400);}
 function printStickers(){_openStickerWindow(assets,"Label Stickers",false);}
-function printCurrentListStickers(){
+async function printCurrentListStickers(){
   var arr=_listArr(view);
   if(hasFilter())arr=viewItems(view);
   if(!arr.length){toast("No assets to print","e");return;}
-  var from=prompt("Label Stickers FROM # (1-"+arr.length+"):","1");
+  var from=(await acPrompt("Label Stickers FROM # (1-"+arr.length+"):","1","Next"));
   if(from===null)return;
-  var to=prompt("TO # (1-"+arr.length+"):",""+arr.length);
+  var to=(await acPrompt("TO # (1-"+arr.length+"):",""+arr.length,"Print"));
   if(to===null)return;
   var f=Math.max(1,parseInt(from)||1),t=Math.min(arr.length,parseInt(to)||arr.length);
   if(f>t){toast("Invalid range","e");return;}
@@ -5046,10 +5084,10 @@ function startEditInList(td,aid,key,listName){
   inp.onblur=save;
   inp.onkeydown=function(e){if(e.key==="Enter"&&fd.t!=="ta")save();if(e.key==="Escape"){e.preventDefault();render();}};
 }
-function changeAssetId(oldId){
+async function changeAssetId(oldId){
   var a=assets.find(function(x){return x.id===oldId;});
   if(!a){toast("Asset not found","e");return;}
-  var newId=prompt("Change asset ID\n\nCurrent: "+oldId+"\nEnter new ID (e.g. AST-045):",oldId);
+  var newId=(await acPrompt("Change asset ID\n\nCurrent: "+oldId+"\nEnter new ID (e.g. AST-045):",oldId,"Next"));
   if(newId===null)return;
   newId=newId.trim().toUpperCase();
   if(!newId){toast("ID cannot be empty","e");return;}
@@ -5058,7 +5096,7 @@ function changeAssetId(oldId){
   // Check for collision across all lists
   var clash=assets.concat(consignAssets).concat(soldAssets).concat(coaAssets).find(function(x){return x.id===newId;});
   if(clash){toast("ID "+newId+" is already in use","e");return;}
-  if(!confirm("Change ID from "+oldId+" to "+newId+"?\n\nThis cannot be undone automatically.")) return;
+  if(!(await acConfirm("Change ID from "+oldId+" to "+newId+"?\n\nThis cannot be undone automatically.","Change ID"))) return;
   // Move photo in IndexedDB to new ID
   (async function(){
     try{
@@ -5265,12 +5303,12 @@ function showListAction(listType){
   body.appendChild(wrap);
   document.getElementById("mListAction").style.display="flex";
 }
-function safeDelete(listType, btn){
+async function safeDelete(listType, btn){
   var id=btn?btn.getAttribute("data-id"):confirmId;
   var a=_findAsset(id);
   var name=a?(a.name||id):id;
-  if(!confirm("Delete \""+name+"\" permanently?\n\nThis cannot be undone."))return;
-  if(!confirm("Are you REALLY sure you want to permanently delete \""+name+"\"?\n\nClick OK only if you are certain."))return;
+  if(!(await acConfirm("Delete \""+name+"\" permanently?\n\nThis cannot be undone.","Delete",true)))return;
+  if(!(await acConfirm("Are you REALLY sure you want to permanently delete \""+name+"\"?\n\nClick \"Yes, delete permanently\" only if you are certain.","Yes, delete permanently",true)))return;
   closeM("mListAction");closeM("mConfirm");
   if(listType==="inv"||listType==="inventory"){confirmId=id;confirmDel();}
   else if(listType==="consign"){delConsignAsset(id);}
