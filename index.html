@@ -215,6 +215,20 @@ body{background:var(--bg);font-family:var(--sa);color:var(--tx);height:100vh;ove
 .tog input:checked+.tsl:before{transform:translateX(14px);}
 .mbg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;display:flex;align-items:center;justify-content:center;padding:12px;}
 .acdlg{z-index:7000!important;}
+#CT table.tbl tr.coaflag td:first-child{position:relative;overflow:hidden}
+#CT table.tbl tr.coaflag td:first-child .tdin{padding-left:28px;padding-top:16px;flex-wrap:nowrap;white-space:nowrap}
+#CT table.tbl tr.coaflag td:first-child::before{content:attr(data-rib);position:absolute;left:-27px;top:9px;width:92px;transform:rotate(-40deg);background:#c0281c;color:#fff;font:700 7px/1.2 system-ui,sans-serif;letter-spacing:.04em;text-align:center;padding:2px 0;box-shadow:0 1px 2px rgba(0,0,0,.45);z-index:2;white-space:pre;pointer-events:none}
+#CT table.tbl tr.coaflag.nodate td:first-child::before{background:#d99a16;color:#3b2500}
+.coastk{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;background:#c0281c;color:#fff;font-weight:800;letter-spacing:.06em;font-size:13px;padding:8px 14px;border-radius:6px;margin:0 0 10px;box-shadow:2px 3px 5px var(--shd);transform:rotate(-.6deg);}
+.coastk span{font-weight:500;letter-spacing:0;font-size:12px;opacity:.95}
+.coastk.nodate{background:#d99a16;color:#3b2500}
+.fr.frwarn-a input{outline:2px solid #d99a16;outline-offset:1px}
+.fr.frwarn-r input{outline:2px solid #c0281c;outline-offset:1px}
+.frhint{font-size:11px;font-weight:600;margin-top:3px;color:#a06a00}
+.fr.frwarn-r .frhint{color:#c0281c}
+.coadash{display:inline-block;margin-top:4px;margin-right:6px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;cursor:pointer}
+.coadash.r{background:#c0281c;color:#fff}
+.coadash.a{background:#d99a16;color:#3b2500}
 #bUndo.undo-off{opacity:.45;}
 .acdlg .mdl{max-width:430px;}
 .achttl{display:flex;align-items:center;gap:9px;font-size:12.5px!important;}
@@ -691,6 +705,7 @@ body.app-locked .shell * { pointer-events: none !important; }
       <select class="sel" id="fMed" onchange="doFilter()" style="display:none"><option value="">All Mediums</option></select>
       <select class="sel" id="fYear" onchange="doFilter()" style="display:none"><option value="">All Years</option></select>
       <select class="sel" id="fOwner" onchange="doFilter()" style="display:none"><option value="">All Owners</option></select>
+      <select class="sel" id="fRet" onchange="doFilter()" style="display:none"><option value="">All retrieval states</option><option value="notret">⏰ Not retrieved (over 7 days)</option><option value="nodate">⚠ No issue date</option></select>
       <select class="sel" id="fFrame" onchange="doFilter()" style="display:none"><option value="">All Frame Status</option></select>
       <button class="btn bg" id="bFClr" onclick="clearFilters()">✕ Clear all</button>
       </div>
@@ -891,6 +906,7 @@ const CFIELDS=[
   {k:"coaIssued",lbl:"COA Issued?",sec:"Authentication",t:"sel",opts:["No","Yes"],coaOnly:true},
   {k:"coaNumber",lbl:"COA Number",sec:"Authentication",t:"text",coaOnly:true},
   {k:"coaDate",lbl:"COA Issue Date",sec:"Authentication",t:"date",coaOnly:true},
+  {k:"coaRetrieved",lbl:"COA Retrieved On",sec:"Authentication",t:"date",coaOnly:true},
   {k:"fee",lbl:"Authentication Fee ($)",sec:"Authentication",t:"num",coaOnly:true}
 ];
 const DORDER=CFIELDS.map(f=>f.k);
@@ -1024,7 +1040,7 @@ var FO_LISTS=["inventory","consign","framing","wish","sold","coa"];
 let foL=LS.get("acap_fo_lists_v1",null);
 if(!foL||typeof foL!=="object"){foL={};FO_LISTS.forEach(function(l){foL[l]={o:fOrder.slice(),h:hiddenFlds.slice()};});}
 function _fo(l){l=FO_LISTS.indexOf(l)>=0?l:"inventory";if(!foL[l]||!Array.isArray(foL[l].o))foL[l]={o:(foL.inventory&&foL.inventory.o?foL.inventory.o:DORDER).slice(),h:(foL.inventory&&foL.inventory.h?foL.inventory.h:[]).slice()};return foL[l];}
-function _foNormalize(){FO_LISTS.forEach(function(l){var F=_fo(l);DORDER.forEach(function(k){if(F.o.indexOf(k)<0)F.o.push(k);});F.o=F.o.filter(function(k){return DORDER.includes(k)||customCols.find(function(c){return c.key===k;});});if(!Array.isArray(F.h))F.h=[];});}
+function _foNormalize(){var _crm=!LS.get("acap_coaret_fo_v1",false);FO_LISTS.forEach(function(l){var F=_fo(l);if(_crm&&F.o.indexOf("coaRetrieved")<0){var _ix=F.o.indexOf("coaDate");if(_ix>=0)F.o.splice(_ix+1,0,"coaRetrieved");}DORDER.forEach(function(k){if(F.o.indexOf(k)<0)F.o.push(k);});F.o=F.o.filter(function(k){return DORDER.includes(k)||customCols.find(function(c){return c.key===k;});});if(!Array.isArray(F.h))F.h=[];});if(_crm)LS.set("acap_coaret_fo_v1",true);}
 let _foList="inventory";
 let customCols=LS.get("acap_custom_v3",[]);
 // Sold-price columns: soldAt = my net share, soldGross = full price incl. auction/gallery fees & commissions (>= net)
@@ -1038,7 +1054,7 @@ let _listCols={};
 let _colsOff=LS.get("acap_tcols_off_v1",{})||{};
 function _defaultListCols(listName){
   if(listName==="sold")return["photo","category","artist","serialNumber","name","yearCreated","medium","dimensions","condition","framed","authenticCert","currentValue","soldAt","soldGross","soldDate","location","assignedTo","notes"];
-  if(listName==="coa")return["photo","artist","name","yearCreated","medium","dimensions","condition","ownerName","ownerContact","dateSubmitted","authResult","coaIssued","coaNumber","coaDate","fee","notes"];
+  if(listName==="coa")return["photo","artist","name","yearCreated","medium","dimensions","condition","ownerName","ownerContact","dateSubmitted","authResult","coaIssued","coaNumber","coaDate","coaRetrieved","fee","notes"];
   return LIST_DEFAULT16.slice();
 }
 function _viewList(v){return(v==="table"||v==="list")?"inventory":(LIST_COLS_KEYS[v]?v:"inventory");}
@@ -1049,6 +1065,10 @@ function getListCols(listName){
     if(listName==="sold"&&stored&&stored.length&&!LS.get("acap_soldgross_v1",false)){
       if(stored.indexOf("soldGross")<0){var _ix=stored.indexOf("soldAt");stored.splice(_ix>=0?_ix+1:stored.length,0,"soldGross");LS.set(LIST_COLS_KEYS[listName],stored);}
       LS.set("acap_soldgross_v1",true);
+    }
+    if(listName==="coa"&&stored&&stored.length&&!LS.get("acap_coaret_col_v1",false)){
+      if(stored.indexOf("coaRetrieved")<0){var _ic=stored.indexOf("coaDate");stored.splice(_ic>=0?_ic+1:stored.length,0,"coaRetrieved");LS.set(LIST_COLS_KEYS[listName],stored);}
+      LS.set("acap_coaret_col_v1",true);
     }
     _listCols[listName]=(stored&&stored.length)?stored.slice():_defaultListCols(listName);
   }
@@ -1375,7 +1395,7 @@ function _applyViewChrome(v){
   const isL=v==="list"||v==="table"||v==="sold"||v==="consign"||v==="framing"||v==="wish"||v==="coa";
   ["srchWrap","fCat","fCond","fLoc","fAsgn","fSort","fMed","fYear"].forEach(id=>{const el=G(id);if(el)el.style.display=isL?"":"none";});
   var flEl=G("fList");if(flEl)flEl.style.display=v==="list"?"":"none";
-  var foEl=G("fOwner");if(foEl)foEl.style.display=v==="coa"?"":"none";
+  var foEl=G("fOwner");if(foEl)foEl.style.display=v==="coa"?"":"none";var frEl=G("fRet");if(frEl)frEl.style.display=v==="coa"?"":"none";
   var flcEl=G("fLoc");if(flcEl&&v==="coa")flcEl.style.display="none"; // Owner replaces Location in Private COAs
   var ffEl=G("fFrame");if(ffEl)ffEl.style.display=v==="table"?"":"none";
   var bMk=G("bMarked");if(bMk){bMk.style.display=LIST_VIEWS.indexOf(v)>=0?"":"none";}
@@ -1473,10 +1493,10 @@ function getFS(v){
   v=v||_fview();
   function g(id){const el=G(id);return el?el.value:"";}
   return{q:(g("srchIn")||"").trim(),cat:g("fCat"),cond:g("fCond"),loc:v==="coa"?"":g("fLoc"),asgn:g("fAsgn"),med:g("fMed"),year:g("fYear"),
-    owner:v==="coa"?g("fOwner"):"",frame:v==="table"?g("fFrame"):"",
+    owner:v==="coa"?g("fOwner"):"",ret:v==="coa"?g("fRet"):"",frame:v==="table"?g("fFrame"):"",
     marked:!!(markedOnly&&LIST_VIEWS.indexOf(v)>=0),list:v==="list"?g("fList"):"",sort:g("fSort")||"name"};
 }
-function _anyFilter(f){return !!(f.q||f.cat||f.cond||f.loc||f.asgn||f.med||f.year||f.owner||f.frame||f.marked);}
+function _anyFilter(f){return !!(f.q||f.cat||f.cond||f.loc||f.asgn||f.med||f.year||f.owner||f.ret||f.frame||f.marked);}
 function hasFilter(){return _anyFilter(getFS());}
 // Search text = every stored field value of the item (incl. all COA columns), minus photos/internal flags
 function _searchText(a){
@@ -1494,7 +1514,7 @@ function _searchTerms(q){return(q||"").toLowerCase().split(/\s+/).filter(Boolean
 function _passes(a,f,terms){
   if(terms.length){var t=_searchText(a);for(var i=0;i<terms.length;i++){if(t.indexOf(terms[i])<0)return false;}}
   function eq(x,y){return !y||String(x==null?"":x).trim()===y;}
-  return eq(a.category,f.cat)&&eq(a.condition,f.cond)&&eq(a.location,f.loc)&&eq(a.assignedTo,f.asgn)&&eq(a.medium,f.med)&&eq(a.yearCreated,f.year)&&eq(a.ownerName,f.owner)&&eq(a.framed,f.frame)&&(!f.marked||!!a.marked);
+  return eq(a.category,f.cat)&&eq(a.condition,f.cond)&&eq(a.location,f.loc)&&eq(a.assignedTo,f.asgn)&&eq(a.medium,f.med)&&eq(a.yearCreated,f.year)&&eq(a.ownerName,f.owner)&&eq(a.framed,f.frame)&&(!f.marked||!!a.marked)&&(!f.ret||_coaFlag(a)===f.ret);
 }
 function viewItems(v){
   v=v||_fview();
@@ -1955,7 +1975,7 @@ function render(){
   _applyListTint(ct);
   _afterRender();
 
-  ["fCat","fCond","fLoc","fAsgn","fMed","fYear","fOwner","fFrame","fList"].forEach(function(id){var el=G(id);if(el)el.classList.toggle("active-filter",!!(el.value));});var _si=G("srchIn");if(_si)_si.classList.toggle("active-filter",!!_si.value);}
+  ["fCat","fCond","fLoc","fAsgn","fMed","fYear","fOwner","fRet","fFrame","fList"].forEach(function(id){var el=G(id);if(el)el.classList.toggle("active-filter",!!(el.value));});var _si=G("srchIn");if(_si)_si.classList.toggle("active-filter",!!_si.value);}
 
 // Consignment
 function rConsign(){
@@ -2214,7 +2234,7 @@ function rCOA(){
   }
   if(!list.length){h+='<div class="empty">No items match filter.</div>';return h+'</div>';}
   h+='<div class="twrap"><table class="tbl" id="COATB" style="width:'+totalW+'px;">';
-  h+='<thead><tr><th style="width:70px;position:sticky;top:0;z-index:3;background:var(--s2);"><div class="thin"><span class="thlbl">ID</span></div></th>';
+  h+='<thead><tr><th style="width:104px;position:sticky;top:0;z-index:3;background:var(--s2);"><div class="thin"><span class="thlbl">ID</span></div></th>';
   cols.forEach(function(key,i){
     if(key==="photo"){h+='<th style="width:'+cw(key)+'px;position:sticky;top:0;z-index:3;background:var(--s2);" draggable="true" ondragstart="cdS(event,'+i+',\'coa\')" ondragover="event.preventDefault();cdO(event,'+i+')" ondrop="cdD(event,'+i+',\'coa\')" ondragend="cdE()"><div class="thin"><span class="thlbl">📷</span></div></th>';return;}
     var fd=fds.find(function(f){return f.k===key;})||{lbl:key};
@@ -2228,7 +2248,7 @@ function rCOA(){
   h+='</tr></thead><tbody>';
   list.forEach(function(a){
     var ph=a.photo||_photoCache[a.id]||"";
-    h+='<tr class="'+(isArt(a.category)?"artrow":"")+'"'+markRowAttr(a)+'><td><div class="tdin" style="display:flex;align-items:center;gap:3px;">'+markStar(a)+'<span style="cursor:pointer;font-family:var(--mo);font-size:10px;color:var(--mu);" onclick="viewDetail(\''+esc(a.id)+'\')">'+esc(a.id)+'</span></div></td>';
+    h+='<tr class="'+(isArt(a.category)?"artrow":"")+_coaRowCls(a)+'"'+markRowAttr(a)+'><td'+_coaRibAttr(a)+'><div class="tdin" style="display:flex;align-items:center;gap:3px;">'+markStar(a)+'<span style="cursor:pointer;font-family:var(--mo);font-size:10px;color:var(--mu);" onclick="viewDetail(\''+esc(a.id)+'\')">'+esc(a.id)+'</span></div></td>';
     cols.forEach(function(key){
       if(key==="photo"){
         var sz=Math.min(rowH-4,40),hsz=sz;
@@ -2285,7 +2305,7 @@ function addCOAToWish(id){
     copy.status="wish";
     copy.location=loc||ownerLoc;
     delete copy.ownerName;delete copy.ownerContact;delete copy.dateSubmitted;delete copy.examDate;
-    delete copy.authResult;delete copy.coaIssued;delete copy.coaDate;delete copy.fee; // coaNumber is kept on the copy
+    delete copy.authResult;delete copy.coaIssued;delete copy.coaDate;delete copy.coaRetrieved;delete copy.fee; // coaNumber is kept on the copy
     var photoData=a.photo||_photoCache[a.id]||"";
     if(photoData){copy.photo=photoData;await savePhoto(copy.id,photoData);}
     var photoData2=a.photo2||_photoCache2[a.id]||"";
@@ -2475,7 +2495,7 @@ function rDash(){
   h+='<div class="sc sc3d d-fram" style="cursor:pointer;border-left:5px solid var(--l-fram);" onclick="goTo(\'framing\')" title="Framing"><div class="sl" style="color:var(--t-fram)">Framing ('+framTotal+')</div><div class="sv" style="color:var(--t-fram)">$'+framVal.toLocaleString(undefined,{maximumFractionDigits:0})+_pctPos(framVal)+'</div></div>';
   h+='<div class="sc sc3d d-wish" style="cursor:pointer;border-left:5px solid var(--l-wish);" onclick="goTo(\'wish\')" title="Wish List"><div class="sl" style="color:var(--t-wish)">Wish List ('+wishTotal+')</div><div class="sv" style="color:var(--t-wish)">$'+wishValD.toLocaleString(undefined,{maximumFractionDigits:0})+'</div></div>';
   h+='<div class="sc sc3d d-sold" style="grid-column:span 2;cursor:pointer;border-left:5px solid var(--l-sold);" onclick="goTo(\'sold\')" title="Ratios = sale amount \u00f7 face value of the sold items that have a price"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;"><div><div class="sl" style="color:var(--t-sold)">Sold ('+soldTotal+')</div><div class="sv" style="color:var(--t-sold);opacity:.65;font-size:11px;">$'+soldFaceVal.toLocaleString(undefined,{maximumFractionDigits:0})+' face</div></div><div style="display:flex;flex-direction:column;gap:3px;align-items:flex-end;"><span class="sv" style="color:var(--t-sold);font-size:13px;">'+SOLD_NET_LBL+' $'+soldVal.toLocaleString(undefined,{maximumFractionDigits:0})+' <span style="font-size:11px;opacity:.85;">\u00b7 '+soldRatio+'</span></span><span class="sv" style="color:var(--t-sold);font-size:13px;">'+SOLD_GROSS_LBL+' $'+soldGrossVal.toLocaleString(undefined,{maximumFractionDigits:0})+' <span style="font-size:11px;opacity:.85;">\u00b7 '+soldGrossRatio+'</span></span></div></div></div>';
-  h+='<div class="sc sc3d d-coa" style="grid-column:span 2;cursor:pointer;border-left:5px solid var(--l-coa);" onclick="goTo(\'coa\')" title="Private COAs"><div style="display:flex;justify-content:space-between;align-items:center;"><div><div class="sl" style="color:var(--t-coa)">Private COAs <span style="font-size:10px;color:var(--mu);">(not owned \u2014 COA)</span></div><div class="sv" style="font-size:13px;color:var(--t-coa);">'+coaTotal+' pieces</div></div><div class="sv" style="color:var(--t-coa);font-size:14px;text-align:right;">'+_money(_T.coa.v)+'<div style="font-size:10px;font-weight:500;opacity:.75;">authentication fees</div></div></div></div>';
+  h+='<div class="sc sc3d d-coa" style="grid-column:span 2;cursor:pointer;border-left:5px solid var(--l-coa);" onclick="goTo(\'coa\')" title="Private COAs"><div style="display:flex;justify-content:space-between;align-items:center;"><div><div class="sl" style="color:var(--t-coa)">Private COAs <span style="font-size:10px;color:var(--mu);">(not owned \u2014 COA)</span></div><div class="sv" style="font-size:13px;color:var(--t-coa);">'+coaTotal+' pieces</div>'+(function(){var c=_coaCounts(),s="";if(c.notret)s+='<div class="coadash r" onclick="_coaGoFilter(\'notret\',event)" title="Show them">⏰ '+c.notret+' not retrieved</div>';if(c.nodate)s+='<div class="coadash a" onclick="_coaGoFilter(\'nodate\',event)" title="Show them">⚠ '+c.nodate+' no issue date</div>';return s;})()+'</div><div class="sv" style="color:var(--t-coa);font-size:14px;text-align:right;">'+_money(_T.coa.v)+'<div style="font-size:10px;font-weight:500;opacity:.75;">authentication fees</div></div></div></div>';
   h+='</div><div class="dpanel" style="border:1px solid var(--b);border-radius:var(--r);padding:13px;margin-bottom:11px;">';
   h+='<div style="font-family:var(--mo);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin-bottom:8px;font-weight:600;">Assets by Category</div><div class="cbar">';
   // All lists - inventory, consignment, sold, etc.
@@ -2669,7 +2689,7 @@ function defW(k){
     department:86, manufacturer:86, model:86, appraiser:86,
     purchaseDate:78, soldDate:78,
     ownerName:100, ownerContact:110, dateSubmitted:88, examDate:88,
-    authResult:110, coaIssued:82, coaNumber:90, coaDate:88, fee:76
+    authResult:110, coaIssued:82, coaNumber:90, coaDate:88, coaRetrieved:92, fee:76
   };
   return W[k]||88;
 }
@@ -3029,7 +3049,8 @@ function doPrint(){
   // Build body rows
   var tbody='';
   arr.forEach(function(a){
-    tbody+='<tr><td class="idc">'+esc(a.id)+'</td>';
+    var _pf=view==="coa"?_coaFlag(a):"";
+    tbody+='<tr><td class="idc">'+esc(a.id)+(_pf?'<div style="margin-top:2px;font-size:7px;font-weight:700;line-height:1.15;color:'+(_pf==="nodate"?'#8a5a00':'#c0281c')+';border:1px solid currentColor;padding:1px 2px;text-align:center;white-space:normal;">'+(_pf==="nodate"?'NO ISSUE DATE':'NOT RETRIEVED<br>'+_coaDays(a)+' days')+'</div>':'')+'</td>';
     cols.forEach(function(key){
       if(key==="photo"){
         var ph=a.photo||_photoCache[a.id]||'';
@@ -3144,7 +3165,8 @@ function rForm(){
     else if(fd.k==="name"){inp='<input type="text" name="'+fd.k+'" value="'+esc(val)+'" oninput="this.value=this.value.toUpperCase()" style="text-transform:uppercase;" autocomplete="off"/>';}
     else if(AUTOFILL.includes(fd.k)){inp='<input type="text" name="'+fd.k+'" value="'+esc(val)+'" list="dl_'+fd.k+'" autocomplete="off"/>';}
     else{inp='<input type="'+(fd.t==="num"?"number":fd.t==="date"?"date":"text")+'" name="'+fd.k+'" value="'+esc(val)+'"/>';}
-    return'<div class="fr'+(full?" full":"")+'"><label>'+esc(fd.lbl)+(fd.req?" *":"")+'</label>'+inp+'</div>';
+    var _cw="",_ch="";if(editMode==="coa"){var _cf=_coaFlag(a);if(fd.k==="coaDate"&&_cf==="nodate"){_cw=" frwarn-a";_ch='<div class="frhint">⚠ Fill the COA issue date.</div>';}else if(fd.k==="coaRetrieved"&&_cf==="notret"){_cw=" frwarn-r";_ch='<div class="frhint">⏰ Not retrieved — issued '+_coaDays(a)+' days ago.</div>';}}
+    return'<div class="fr'+(full?" full":"")+_cw+'"><label>'+esc(fd.lbl)+(fd.req?" *":"")+'</label>'+inp+_ch+'</div>';
   }
   var datalists=AUTOFILL.map(function(key){
     var vals=[...new Set(assets.map(function(a2){return a2[key];}).filter(function(v){return v&&v.trim();}))].sort();
@@ -3162,6 +3184,7 @@ function rForm(){
   }
   h+='<div style="display:flex;gap:6px;"><button class="btn bg" onclick="cancelForm()">Cancel</button>';
   h+='<button class="btn '+(isArt(cat)?"ba":"bp")+'" onclick="submitForm()">💾 '+(editId?"Update":"Save")+'</button></div></div>';
+  if(editMode==="coa")h+=_coaSticker(a);
   h+='<div class="fs"><div class="fsh">Asset Photo</div><div class="pa">';
   h+='<div class="pp" id="pprev">'+(a.photo?'<img src="'+a.photo+'" alt=""/>':'📷')+'</div>';
   h+='<div style="display:flex;flex-direction:column;gap:5px;">';
@@ -3269,7 +3292,7 @@ function viewDetail(id){
   detailId=id;view="detail";_scrollReset=true;
   if(!window._detailList||!window._detailList.length)window._detailList=(hasFilter()?filtered:assets).map(function(a){return a.id;});
   var t=G("pgTit");if(t)t.textContent="Asset Detail";
-  ["srchWrap","fCat","fCond","fLoc","fAsgn","fSort","fMed","fYear","fOwner","fFrame","fList","bMarked","vtgl","vtCols","bPrint","bAddCol","bUnhide","bBC","bBCpdf","bScan","bStickerList","bBCList","bPrintAll"].forEach(function(id2){var el=G(id2);if(el)el.style.display="none";});
+  ["srchWrap","fCat","fCond","fLoc","fAsgn","fSort","fMed","fYear","fOwner","fRet","fFrame","fList","bMarked","vtgl","vtCols","bPrint","bAddCol","bUnhide","bBC","bBCpdf","bScan","bStickerList","bBCList","bPrintAll"].forEach(function(id2){var el=G(id2);if(el)el.style.display="none";});
   document.querySelectorAll(".sbi").forEach(function(el){el.classList.remove("on");});
   closeSB();render();
 }
@@ -3463,6 +3486,25 @@ async function exportPublicPages(mode){
   toast("Exported "+(entries.length-retire.length)+(mode==="new"?" new/changed":"")+" item(s)"+(retire.length?" + "+retire.length+" page(s) to hide":"")+" in "+parts.length+" ZIP file(s)"+(noPhoto?" ("+noPhoto+" without photo)":""),"s",8000);
   if(retire.length)setTimeout(function(){render();phDelOpen(true);},600);else if(Object.keys(pd).length)render();
 }
+// ===== COA retrieval reminder (session 12, Jim) =====
+// "COA Retrieved On" (coaRetrieved). Red ribbon NOT RETRIEVED: issue date set, no retrieval date, more than 7 days since issue.
+// Amber ribbon NO ISSUE DATE: every COA without an issue date. Shown on the list line, detail view, edit box, Print list; Dashboard count; filter fRet.
+var COA_RET_DAYS=7;
+function _coaDays(a){if(!a||!a.coaDate)return null;var d=new Date(a.coaDate+"T00:00:00"),n=new Date();n.setHours(0,0,0,0);if(isNaN(d))return null;return Math.round((n-d)/864e5);}
+function _coaFlag(a){if(!a)return "";if(!a.coaDate)return "nodate";if(!a.coaRetrieved){var d=_coaDays(a);if(d!=null&&d>COA_RET_DAYS)return "notret";}return "";}
+function _isCoaItem(a){return coaAssets.indexOf(a)>=0||coaAssets.some(function(x){return x.id===a.id;});}
+function _coaRibAttr(a){var f=_coaFlag(a);if(!f)return "";return f==="nodate"?' data-rib="NO ISSUE\nDATE"':' data-rib="NOT\nRETRIEVED"';}
+function _coaRowCls(a){var f=_coaFlag(a);return f?(" coaflag"+(f==="nodate"?" nodate":"")):"";}
+function _coaSticker(a){var f=_coaFlag(a);if(!f)return "";
+  if(f==="nodate")return '<div class="coastk nodate">⚠ NO ISSUE DATE <span>Fill the COA issue date.</span></div>';
+  return '<div class="coastk">⏰ NOT RETRIEVED <span>Issued '+_coaDays(a)+' days ago ('+fmtDate(a.coaDate)+'). Remind the owner, then fill "COA Retrieved On".</span></div>';}
+function _coaCounts(){var r={notret:0,nodate:0};coaAssets.forEach(function(a){var f=_coaFlag(a);if(f)r[f]++;});return r;}
+function _coaGoFilter(k,e){if(e)e.stopPropagation();goTo("coa");setTimeout(function(){var s=G("fRet");if(s){s.value=k;doFilter();}},50);}
+// one-time: existing COAs with an issue date count as retrieved on that date (Jim)
+(function(){try{if(LS.get("acap_coaret_mig_v1",false))return;var n=0;coaAssets.forEach(function(a){if(a.coaDate&&!a.coaRetrieved){a.coaRetrieved=a.coaDate;n++;}});
+  if(!n){LS.set("acap_coaret_mig_v1",true);return;}
+  (function trySave(){if(typeof isAuth!=="undefined"&&isAuth&&typeof saveAll==="function"){saveAll();if((localStorage.getItem("acap_coa_v3")||"").indexOf('"coaRetrieved"')>=0){LS.set("acap_coaret_mig_v1",true);console.log("COA retrieval dates set:",n);return;}}setTimeout(trySave,2000);})();
+}catch(e){console.warn("coaret mig",e);}})();
 // ===== App's own dialogs (session 12, Jim) =====
 // Browser pop-ups (confirm/alert/prompt) always carry the title "<site> says" and it can't be changed,
 // so the app uses its own window: app icon + "Asset Capitalizer", the action named on the main button.
@@ -3699,6 +3741,7 @@ function rDetail(){
   }
   var appUrl=location.origin+location.pathname+"?asset="+encodeURIComponent(a.id);
   var h='<div class="dw">';
+  if(_detailSrc==="coa")h+=_coaSticker(a);
   var _dl=window._detailList||[],_di=_dl.indexOf(a.id);
   h+='<div style="display:flex;gap:6px;margin-bottom:9px;align-items:center;flex-wrap:wrap;" class="no-print">';
   h+='<button class="btn bback" onclick="backFromDetail()">← Back</button>';
@@ -4107,7 +4150,7 @@ if(_tbMQ){if(_tbMQ.addEventListener)_tbMQ.addEventListener("change",_tbPlace);el
 // ---- Toolbar regroup (session 10, Jim): app tools in row 1; list bar = Search · Filters (n) · Marked (n) · Sort · Print & QR ▾ · View ▾ · ＋ Add;
 // filter pull-downs live in the Filters panel (#FP); active filters shown as chips (#FCH); phone: Night/Calculator/Storage under ⋯.
 var _fpOpen=false;
-var FILT_IDS=[["fCat","Category"],["fCond","Condition"],["fLoc","Location"],["fAsgn","Assigned"],["fList","List"],["fMed","Medium"],["fYear","Year"],["fOwner","Owner"],["fFrame","Frame"]];
+var FILT_IDS=[["fCat","Category"],["fCond","Condition"],["fLoc","Location"],["fAsgn","Assigned"],["fList","List"],["fMed","Medium"],["fYear","Year"],["fOwner","Owner"],["fRet","Retrieval"],["fFrame","Frame"]];
 function _tbLK(v){return v==="table"?"inventory":v;}
 function _tbVis(id){var el=G(id);return el&&el.style.display!=="none"?el:null;}
 function toggleFiltPanel(){_fpOpen=!_fpOpen;_tbSync();}
@@ -4329,7 +4372,7 @@ async function resetMoves(){if(!(await acConfirm("Allow all moves again?","Allow
 function _syncMoveWin(){[["mvSold","sold"],["mvCons","consign"],["mvFram","framing"]].forEach(function(x){var b=G(x[0]);if(b)b.style.display=_mvOK("inventory",x[1])?"":"none";});}
 function openMoveWin(id){confirmId=id;_syncMoveWin();var m=G("mConfirm");if(m)m.style.display="flex";}
 // ---- Help & Guide (session 11, Jim). RULE: update HELP_SECTIONS (and HELP_UPDATED) in the same delivery as any change to buttons or functions.
-var HELP_UPDATED="2 Dec 2026";
+var HELP_UPDATED="3 Dec 2026";
 var HELP_SECTIONS=[
 ["🚀","Getting started",
  "<p>Asset Capitalizer keeps your collection in <b>six lists</b>: Inventory, Consignment, Framing / Restoration, Sold, Wish List and Private COAs. Use the <b>☰ menu</b> (left) to open a list or page, and the <b>⋯ menu</b> (top right) for app settings.</p>"
@@ -4343,6 +4386,8 @@ var HELP_SECTIONS=[
  "<ul><li><b>Dashboard</b>: totals per list, <b>In Possession</b> (Inventory + Consignment + Framing), Tracked and All Items. Prices are <b>hidden ($*****)</b> each time the app opens: click the <b>In Possession</b> line (👁 / 🙈) to show or hide them.</li><li><b>All Assets</b>: every list together, as cards; use the chips to show In Possession or Tracked only.</li><li>The left menu shows <b>Items in Possession | N</b> and the count per category.</li></ul>"],
 ["➕","Adding and editing items",
  "<ul><li><b>＋ Add</b> in a list opens the form for that list. Fill the fields, add up to <b>two photos</b>, then Save.</li><li><b>Cancel</b> asks before throwing away what you typed.</li><li>Click an item’s <b>ID</b> (or its card in All Assets) to open the <b>Asset Detail</b> page.</li><li>Click a cell in a table to <b>edit it in place</b>.</li><li>The order of the fields in the form: ☰ → <b>Field Order</b> (one order per list).</li></ul>"],
+["📜","Private COAs: retrieval reminder",
+ "<ul><li><b>COA Retrieved On</b> = the date the owner collected the certificate (after COA Issue Date, in the form, the detail page and the list). New COAs start empty: fill it when the owner collects.</li><li>A red <b>NOT RETRIEVED</b> ribbon appears on the line, the detail page, the edit box and the printed list when the COA was issued <b>more than 7 days ago</b> and has no retrieval date. It disappears as soon as you fill the date.</li><li>An amber <b>NO ISSUE DATE</b> ribbon appears on every COA without an issue date.</li><li>The Dashboard Private COAs card shows how many are <b>not retrieved</b> / have <b>no issue date</b>: tap it to see them. In the list: Filters → <b>Retrieval</b>.</li></ul>"],
 ["⇄","Actions and moves between lists",
  "<ul><li>Every row has a sky-blue <b>⇄ Actions</b> button: move to Consignment / Framing, mark as Sold, restore, buy a Wish List item, add a COA to the Wish List…</li><li>The Asset Detail page has the same <b>⇄ Actions</b> button.</li><li>☰ → <b>Allowed Moves</b>: switch off moves you never want (they disappear from the menus). Wish List → Consignment / Framing start switched off.</li><li>🗑 deletes, always after a confirmation.</li></ul>"],
 ["🔎","Search, filters, sort and ★ marks",
