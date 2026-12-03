@@ -215,6 +215,8 @@ body{background:var(--bg);font-family:var(--sa);color:var(--tx);height:100vh;ove
 .tog input:checked+.tsl:before{transform:translateX(14px);}
 .mbg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;display:flex;align-items:center;justify-content:center;padding:12px;}
 .acdlg{z-index:7000!important;}
+.dcx{position:absolute;z-index:3;padding:0;margin:0;border:1px solid var(--b);border-radius:50%;background:var(--s2);color:var(--mu);font-size:11px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:1px 1px 2px var(--shd);cursor:pointer}
+.dcx:active{background:var(--danger);color:#fff}
 #CT table.tbl tr.coaflag td:first-child{position:relative;overflow:hidden}
 #CT table.tbl tr.coaflag td:first-child .tdin{padding-left:28px;padding-top:16px;flex-wrap:nowrap;white-space:nowrap}
 #CT table.tbl tr.coaflag td:first-child::before{content:attr(data-rib);position:absolute;left:-27px;top:9px;width:92px;transform:rotate(-40deg);background:#c0281c;color:#fff;font:700 7px/1.2 system-ui,sans-serif;letter-spacing:.04em;text-align:center;padding:2px 0;box-shadow:0 1px 2px rgba(0,0,0,.45);z-index:2;white-space:pre;pointer-events:none}
@@ -3486,6 +3488,33 @@ async function exportPublicPages(mode){
   toast("Exported "+(entries.length-retire.length)+(mode==="new"?" new/changed":"")+" item(s)"+(retire.length?" + "+retire.length+" page(s) to hide":"")+" in "+parts.length+" ZIP file(s)"+(noPhoto?" ("+noPhoto+" without photo)":""),"s",8000);
   if(retire.length)setTimeout(function(){render();phDelOpen(true);},600);else if(Object.keys(pd).length)render();
 }
+// ===== Clear button on date boxes, phones / tablets (session 12, Jim) =====
+// Phone date pickers have no "Clear" like the PC one: a small ✕ inside every date box empties it.
+// The input is never moved (moving it would blur the list-cell editor and save too early).
+function _dcIsTouch(){try{return window.matchMedia("(pointer:coarse)").matches;}catch(e){return false;}}
+function _dcAdd(inp){
+  if(!inp||inp._dc||inp.type!=="date"||inp.disabled||inp.readOnly)return;inp._dc=1;
+  var p=inp.parentNode;if(!p)return;
+  if(getComputedStyle(p).position==="static")p.style.position="relative";
+  var b=document.createElement("button");b.type="button";b.className="dcx no-print";b.textContent="✕";b.title="Clear the date";b.setAttribute("aria-label","Clear the date");
+  b.addEventListener("pointerdown",function(e){e.preventDefault();e.stopPropagation();});
+  b.addEventListener("mousedown",function(e){e.preventDefault();});
+  b.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();
+    inp.value="";inp.dispatchEvent(new Event("input",{bubbles:true}));inp.dispatchEvent(new Event("change",{bubbles:true}));
+    pos();if(typeof inp.onblur==="function")inp.blur();});
+  function pos(){if(!b.isConnected)return;var h=inp.offsetHeight||30,bh=Math.min(24,Math.max(18,h-8));
+    b.style.width=b.style.height=bh+"px";b.style.top=(inp.offsetTop+(h-bh)/2)+"px";
+    b.style.left=(inp.offsetLeft+inp.offsetWidth-bh-6)+"px";b.style.display=inp.value?"":"none";}
+  inp.addEventListener("input",pos);inp.addEventListener("change",pos);inp._dcPos=pos;
+  p.insertBefore(b,inp.nextSibling);requestAnimationFrame(pos);setTimeout(pos,300);
+}
+function _dcScan(root){if(!root||!root.querySelectorAll)return;if(root.tagName==="INPUT")_dcAdd(root);root.querySelectorAll('input[type="date"]').forEach(_dcAdd);}
+(function(){if(!_dcIsTouch())return;
+  var mo=new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType===1)_dcScan(n);});});});
+  function go(){mo.observe(document.body,{childList:true,subtree:true});_dcScan(document.body);}
+  if(document.body)go();else document.addEventListener("DOMContentLoaded",go);
+  window.addEventListener("resize",function(){document.querySelectorAll('input[type="date"]').forEach(function(i){if(i._dcPos)i._dcPos();});});
+})();
 // ===== COA retrieval reminder (session 12, Jim) =====
 // "COA Retrieved On" (coaRetrieved). Red ribbon NOT RETRIEVED: issue date set, no retrieval date, more than 7 days since issue.
 // Amber ribbon NO ISSUE DATE: every COA without an issue date. Shown on the list line, detail view, edit box, Print list; Dashboard count; filter fRet.
@@ -4376,7 +4405,7 @@ var HELP_UPDATED="3 Dec 2026";
 var HELP_SECTIONS=[
 ["🚀","Getting started",
  "<p>Asset Capitalizer keeps your collection in <b>six lists</b>: Inventory, Consignment, Framing / Restoration, Sold, Wish List and Private COAs. Use the <b>☰ menu</b> (left) to open a list or page, and the <b>⋯ menu</b> (top right) for app settings.</p>"
-+"<ul><li>Your data is saved <b>on this device only</b>, inside the browser. Nothing is sent to the internet.</li><li>To use the same data on another device, make a <b>💾 JSON backup</b> and open it there (see <i>Backups</i>).</li><li>The app works <b>offline</b> once it has been opened online one time.</li><li>On a phone, <b>Back</b> first closes an open menu or window; otherwise the app asks <i>Leave Asset Capitalizer?</i>: <b>Leave</b> closes the app, <b>Cancel</b> stays.</li><li><b>↶ Undo</b> (next to 💾 Save; <b>Ctrl+Z</b> on PC) reverses the <b>last action</b> that changed your data or settings — edits, deletes, moves, marks, photos, columns, field order, a restored backup… The app keeps the <b>last 10 actions</b> until it is closed. It asks first, then reloads with everything as it was before (prices hidden again). The button is grey when there is nothing to undo; hold the mouse over it to see what it would undo.</li><li>Questions before an action (delete, hide a column, remove marks…) open in the app\'s own <b>Asset Capitalizer</b> window: the right button names the action (red = deleting), <b>Cancel</b> changes nothing. <b>Enter</b> = the action, <b>Esc</b> or phone <b>Back</b> = Cancel.</li></ul>"],
++"<ul><li>Your data is saved <b>on this device only</b>, inside the browser. Nothing is sent to the internet.</li><li>To use the same data on another device, make a <b>💾 JSON backup</b> and open it there (see <i>Backups</i>).</li><li>The app works <b>offline</b> once it has been opened online one time.</li><li>On a phone, <b>Back</b> first closes an open menu or window; otherwise the app asks <i>Leave Asset Capitalizer?</i>: <b>Leave</b> closes the app, <b>Cancel</b> stays.</li><li><b>↶ Undo</b> (next to 💾 Save; <b>Ctrl+Z</b> on PC) reverses the <b>last action</b> that changed your data or settings — edits, deletes, moves, marks, photos, columns, field order, a restored backup… The app keeps the <b>last 10 actions</b> until it is closed. It asks first, then reloads with everything as it was before (prices hidden again). The button is grey when there is nothing to undo; hold the mouse over it to see what it would undo.</li><li>On a phone or tablet, every filled date box has a small <b>✕</b> inside it: tap it to clear the date (the PC date picker already has its own Clear).</li><li>Questions before an action (delete, hide a column, remove marks…) open in the app\'s own <b>Asset Capitalizer</b> window: the right button names the action (red = deleting), <b>Cancel</b> changes nothing. <b>Enter</b> = the action, <b>Esc</b> or phone <b>Back</b> = Cancel.</li></ul>"],
 ["🧭","The header (top bar)",
  "<ul><li><b>☰</b> opens the left menu (pages and lists).</li><li><b>Emblem</b> (top left), <b>owner name</b> or <b>full logo</b> (centre): click any of them to go to the <b>Dashboard</b>.</li><li><b>Scan</b>: scan a QR sticker with the camera to open its item.</li><li><b>💾 Save</b>: saves now (the app also saves by itself).</li><li><b>＋</b>: add a new item (on pages that are not lists).</li><li><b>⋯</b>: Owner identity, Licence, Night / Day mode, Date format (tap it to see the choices), Calculator, Storage and Help. Touch anywhere outside the menu to close it (that touch only closes the menu; it doesn't press anything underneath).</li></ul>"
 +"<p>On a phone the page name, Save, ＋ and ⋯ sit on the second line.</p>"],
