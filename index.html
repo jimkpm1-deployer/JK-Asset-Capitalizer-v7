@@ -221,16 +221,25 @@ body{background:var(--bg);font-family:var(--sa);color:var(--tx);height:100vh;ove
 #CT table.tbl tr.coaflag td:first-child .tdin{padding-left:28px;padding-top:16px;flex-wrap:nowrap;white-space:nowrap}
 #CT table.tbl tr.coaflag td:first-child::before{content:attr(data-rib);position:absolute;left:-27px;top:9px;width:92px;transform:rotate(-40deg);background:#c0281c;color:#fff;font:700 7px/1.2 system-ui,sans-serif;letter-spacing:.04em;text-align:center;padding:2px 0;box-shadow:0 1px 2px rgba(0,0,0,.45);z-index:2;white-space:pre;pointer-events:none}
 #CT table.tbl tr.coaflag.nodate td:first-child::before{background:#d99a16;color:#3b2500}
+#CT table.tbl tr.coaflag.ylw td:first-child::before{background:#f2cf1d;color:#3a3000}
 .coastk{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;background:#c0281c;color:#fff;font-weight:800;letter-spacing:.06em;font-size:13px;padding:8px 14px;border-radius:6px;margin:0 0 10px;box-shadow:2px 3px 5px var(--shd);transform:rotate(-.6deg);}
 .coastk span{font-weight:500;letter-spacing:0;font-size:12px;opacity:.95}
 .coastk.nodate{background:#d99a16;color:#3b2500}
+.coastk.ylw{background:#f2cf1d;color:#3a3000}
 .fr.frwarn-a input{outline:2px solid #d99a16;outline-offset:1px}
+.fr.frwarn-y input{outline:2px solid #f2cf1d;outline-offset:1px}.fr.frwarn-y .frhint{color:#7a6400}
 .fr.frwarn-r input{outline:2px solid #c0281c;outline-offset:1px}
 .frhint{font-size:11px;font-weight:600;margin-top:3px;color:#a06a00}
 .fr.frwarn-r .frhint{color:#c0281c}
 .coadash{display:inline-block;margin-top:4px;margin-right:6px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;cursor:pointer}
 .coadash.r{background:#c0281c;color:#fff}
 .coadash.a{background:#d99a16;color:#3b2500}
+.coadash.y{background:#f2cf1d;color:#3a3000}
+.fwarn{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 6px}.fwarn:empty{display:none}
+.fwarn .fwl{font-size:11px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.05em}
+.fwc{border:0;font:inherit;font-size:12px;font-weight:700;padding:4px 11px;border-radius:12px;cursor:pointer;box-shadow:1px 2px 3px var(--shd-soft)}
+.fwc.r{background:#c0281c;color:#fff}.fwc.a{background:#d99a16;color:#3b2500}.fwc.y{background:#f2cf1d;color:#3a3000}
+.fwc.on{outline:3px solid var(--tx);outline-offset:1px}
 .phist{border-collapse:collapse;font-size:11.5px;width:100%}.phist th,.phist td{border-bottom:1px solid var(--b);padding:4px 6px;text-align:left;white-space:nowrap}.phist th{font-size:10px;color:var(--mu);text-transform:uppercase;letter-spacing:.05em}
 #bUndo.undo-off{opacity:.45;}
 .acdlg .mdl{max-width:430px;}
@@ -700,6 +709,7 @@ body.app-locked .shell * { pointer-events: none !important; }
       <button class="btn bnew" id="bAdd" onclick="tbAdd()">＋<span class="tlb"> Add</span></button>
       </div>
       <div class="tbr fpanel no-print" id="FP" style="display:none">
+      <div class="fwarn" id="FWARN"></div>
       <select class="sel" id="fCat"  onchange="doFilter()" style="display:none"></select>
       <select class="sel" id="fCond" onchange="doFilter()" style="display:none"></select>
       <select class="sel" id="fLoc"  onchange="doFilter()" style="display:none"></select>
@@ -1956,7 +1966,7 @@ async function licBoot(){
   // pre-warning popup once a day during the warning period (banner stays visible)
   if(_lic.state==="warn"||_lic.state==="ro"){var d=_licToday();if(LS.get("acap_lic_popup","")!==d){LS.set("acap_lic_popup",d);setTimeout(function(){acAlert((_lic.state==="ro"?"🔒 ":"⚠ ")+_lic.msg);},900);}}
 }
-function _afterRender(){try{_ownBar();var si=G("sbIc"),bi=document.querySelector(".brand-ic");if(si&&bi&&!si.src)si.src=bi.src;}catch(e){}if(view!=="form")_formSnap=null;else if(_formSnap===null)setTimeout(function(){if(view==="form"&&_formSnap===null)_formSnap=_formSer();},150);try{document.documentElement.style.setProperty("--rowh",rowH+"px");_initColResize();}catch(e){}try{_tbSync();_scrN=_scrCount();_scrUpd(false);}catch(e){}}
+function _afterRender(){try{_fwUpd();}catch(e){}try{_ownBar();var si=G("sbIc"),bi=document.querySelector(".brand-ic");if(si&&bi&&!si.src)si.src=bi.src;}catch(e){}if(view!=="form")_formSnap=null;else if(_formSnap===null)setTimeout(function(){if(view==="form"&&_formSnap===null)_formSnap=_formSer();},150);try{document.documentElement.style.setProperty("--rowh",rowH+"px");_initColResize();}catch(e){}try{_tbSync();_scrN=_scrCount();_scrUpd(false);}catch(e){}}
 function togglePriceMask(ev){if(ev)ev.stopPropagation();_pmask=!_pmask;document.documentElement.classList.toggle("pmask",_pmask);render();toast(_pmask?"Prices hidden":"Prices shown until the app is closed \u2014 click In Possession to hide them again","i",4500);}
 function render(){
   updSidebar();
@@ -2509,7 +2519,7 @@ function rDash(){
   h+='<div class="sc sc3d d-fram" style="cursor:pointer;border-left:5px solid var(--l-fram);" onclick="goTo(\'framing\')" title="Framing"><div class="sl" style="color:var(--t-fram)">Framing ('+framTotal+')</div><div class="sv" style="color:var(--t-fram)">$'+framVal.toLocaleString(undefined,{maximumFractionDigits:0})+_pctPos(framVal)+'</div>'+_perDash('framing')+'</div>';
   h+='<div class="sc sc3d d-wish" style="cursor:pointer;border-left:5px solid var(--l-wish);" onclick="goTo(\'wish\')" title="Wish List"><div class="sl" style="color:var(--t-wish)">Wish List ('+wishTotal+')</div><div class="sv" style="color:var(--t-wish)">$'+wishValD.toLocaleString(undefined,{maximumFractionDigits:0})+'</div></div>';
   h+='<div class="sc sc3d d-sold" style="grid-column:span 2;cursor:pointer;border-left:5px solid var(--l-sold);" onclick="goTo(\'sold\')" title="Ratios = sale amount \u00f7 face value of the sold items that have a price"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;"><div><div class="sl" style="color:var(--t-sold)">Sold ('+soldTotal+')</div><div class="sv" style="color:var(--t-sold);opacity:.65;font-size:11px;">$'+soldFaceVal.toLocaleString(undefined,{maximumFractionDigits:0})+' face</div></div><div style="display:flex;flex-direction:column;gap:3px;align-items:flex-end;"><span class="sv" style="color:var(--t-sold);font-size:13px;">'+SOLD_NET_LBL+' $'+soldVal.toLocaleString(undefined,{maximumFractionDigits:0})+' <span style="font-size:11px;opacity:.85;">\u00b7 '+soldRatio+'</span></span><span class="sv" style="color:var(--t-sold);font-size:13px;">'+SOLD_GROSS_LBL+' $'+soldGrossVal.toLocaleString(undefined,{maximumFractionDigits:0})+' <span style="font-size:11px;opacity:.85;">\u00b7 '+soldGrossRatio+'</span></span></div></div></div>';
-  h+='<div class="sc sc3d d-coa" style="grid-column:span 2;cursor:pointer;border-left:5px solid var(--l-coa);" onclick="goTo(\'coa\')" title="Private COAs"><div style="display:flex;justify-content:space-between;align-items:center;"><div><div class="sl" style="color:var(--t-coa)">Private COAs <span style="font-size:10px;color:var(--mu);">(not owned \u2014 COA)</span></div><div class="sv" style="font-size:13px;color:var(--t-coa);">'+coaTotal+' pieces</div>'+(function(){var c=_coaCounts(),s="";if(c.notret)s+='<div class="coadash r" onclick="_coaGoFilter(\'notret\',event)" title="Show them">⏰ '+c.notret+' not retrieved</div>';if(c.nodate)s+='<div class="coadash a" onclick="_coaGoFilter(\'nodate\',event)" title="Show them">⚠ '+c.nodate+' no issue date</div>';return s;})()+'</div><div class="sv" style="color:var(--t-coa);font-size:14px;text-align:right;">'+_money(_T.coa.v)+'<div style="font-size:10px;font-weight:500;opacity:.75;">authentication fees</div></div></div></div>';
+  h+='<div class="sc sc3d d-coa" style="grid-column:span 2;cursor:pointer;border-left:5px solid var(--l-coa);" onclick="goTo(\'coa\')" title="Private COAs"><div style="display:flex;justify-content:space-between;align-items:center;"><div><div class="sl" style="color:var(--t-coa)">Private COAs <span style="font-size:10px;color:var(--mu);">(not owned \u2014 COA)</span></div><div class="sv" style="font-size:13px;color:var(--t-coa);">'+coaTotal+' pieces</div>'+(function(){var c=_coaCounts(),s="";if(c.notret)s+='<div class="coadash r" onclick="_coaGoFilter(\'notret\',event)" title="Show them">⏰ '+c.notret+' not retrieved</div>';if(c.nodate)s+='<div class="coadash y" onclick="_coaGoFilter(\'nodate\',event)" title="Show them">⚠ '+c.nodate+' no issue date</div>';return s;})()+'</div><div class="sv" style="color:var(--t-coa);font-size:14px;text-align:right;">'+_money(_T.coa.v)+'<div style="font-size:10px;font-weight:500;opacity:.75;">authentication fees</div></div></div></div>';
   h+='</div><div class="dpanel" style="border:1px solid var(--b);border-radius:var(--r);padding:13px;margin-bottom:11px;">';
   h+='<div style="font-family:var(--mo);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin-bottom:8px;font-weight:600;">Assets by Category</div><div class="cbar">';
   // All lists - inventory, consignment, sold, etc.
@@ -3182,9 +3192,9 @@ function rForm(){
     else if(AUTOFILL.includes(fd.k)){inp='<input type="text" name="'+fd.k+'" value="'+esc(val)+'" list="dl_'+fd.k+'" autocomplete="off"/>';}
     else{inp='<input type="'+(fd.t==="num"?"number":fd.t==="date"?"date":"text")+'" name="'+fd.k+'" value="'+esc(val)+'"/>';}
     var _cw="",_ch="";if(editMode==="consign"||editMode==="framing"){var _pc=PER_CFG[editMode],_pi=_perInfo(a,editMode);
-      if(fd.k===_pc.d&&_pi.flag==="nostart"){_cw=" frwarn-a";_ch='<div class="frhint">⚠ Fill the start date.</div>';}
+      if(fd.k===_pc.d&&_pi.flag==="nostart"){_cw=" frwarn-y";_ch='<div class="frhint">⚠ Fill the start date.</div>';}
       else if(fd.k===_pc.p){_ch='<div class="frhint" style="color:var(--mu);font-weight:500;">'+(_pi.pe?'':'Empty = default '+_pi.p+' days. ')+(_pi.e?_pc.endW+' '+fmtDate(_pi.e)+'.':'')+'</div>';if(_pi.flag==="over"){_cw=" frwarn-r";_ch='<div class="frhint">⏰ '+_pc.over+' — '+_pc.endW.toLowerCase()+' '+fmtDate(_pi.e)+'.</div>';}else if(_pi.flag==="soon"){_cw=" frwarn-a";_ch='<div class="frhint">⏳ '+_pc.endW+' '+fmtDate(_pi.e)+'.</div>';}}}
-    if(editMode==="coa"){var _cf=_coaFlag(a);if(fd.k==="coaDate"&&_cf==="nodate"){_cw=" frwarn-a";_ch='<div class="frhint">⚠ Fill the COA issue date.</div>';}else if(fd.k==="coaRetrieved"&&_cf==="notret"){_cw=" frwarn-r";_ch='<div class="frhint">⏰ Not retrieved — issued '+_coaDays(a)+' days ago.</div>';}}
+    if(editMode==="coa"){var _cf=_coaFlag(a);if(fd.k==="coaDate"&&_cf==="nodate"){_cw=" frwarn-y";_ch='<div class="frhint">⚠ Fill the COA issue date.</div>';}else if(fd.k==="coaRetrieved"&&_cf==="notret"){_cw=" frwarn-r";_ch='<div class="frhint">⏰ Not retrieved — issued '+_coaDays(a)+' days ago.</div>';}}
     return'<div class="fr'+(full?" full":"")+_cw+'"><label>'+esc(fd.lbl)+(fd.req?" *":"")+'</label>'+inp+_ch+'</div>';
   }
   var datalists=AUTOFILL.map(function(key){
@@ -3520,20 +3530,34 @@ function _perInfo(a,l){var C=PER_CFG[l];if(!C||!a)return null;var s=a[C.d]||"",p
   if(!s)return{l:l,s:"",p:p,pe:pe,e:"",left:null,flag:"nostart"};
   var e=_dAdd(s,p),left=_dDiff(today(),e),flag=left<0?"over":left<=C.warn?"soon":"";return{l:l,s:s,p:p,pe:pe,e:e,left:left,flag:flag};}
 function _perFlag(a,l){var i=_perInfo(a,l);return i?i.flag:"";}
-function _perRowCls(a,l){var f=_perFlag(a,l);return f?(" coaflag"+(f!=="over"?" nodate":"")):"";}
+function _perRowCls(a,l){var f=_perFlag(a,l);return f?(" coaflag"+(f!=="over"?" nodate":"")+(f==="nostart"?" ylw":"")):"";}
 function _perRibAttr(a,l){var f=_perFlag(a,l),C=PER_CFG[l];if(!f)return "";return ' data-rib="'+(f==="nostart"?"NO START\nDATE":f==="soon"?C.soon:C.over)+'"';}
 function _perCell(a,l){var i=_perInfo(a,l);if(!i)return "";var s=i.pe?i.pe+" d":'<span style="color:var(--mu)">'+i.p+' d (default)</span>';
   if(i.e)s+=' <span style="color:var(--mu)">→ '+esc(fmtDate(i.e))+'</span>';return s;}
 function _perSticker(a,l){var i=_perInfo(a,l),C=PER_CFG[l];if(!i||!i.flag)return "";
-  if(i.flag==="nostart")return '<div class="coastk nodate">⚠ NO START DATE <span>Fill the '+C.name.toLowerCase()+' start date'+(i.pe?'':' and the period')+'.</span></div>';
+  if(i.flag==="nostart")return '<div class="coastk ylw">⚠ NO START DATE <span>Fill the '+C.name.toLowerCase()+' start date'+(i.pe?'':' and the period')+'.</span></div>';
   if(i.flag==="soon")return '<div class="coastk nodate">⏳ '+C.soon.replace("\n"," ")+' <span>'+C.endW+' '+fmtDate(i.e)+' — '+(i.left===0?'today':i.left+' day'+(i.left>1?'s':'')+' left')+' ('+i.p+'-day period'+(i.pe?'':', default')+').</span></div>';
   return '<div class="coastk">⏰ '+C.over+' <span>'+C.endW+' '+fmtDate(i.e)+' — '+(-i.left)+' day'+(i.left<-1?'s':'')+' late ('+i.p+'-day period'+(i.pe?'':', default')+').</span></div>';}
 function _perCounts(l){var r={soon:0,over:0,nostart:0},arr=l==="consign"?consignAssets:framingAssets;arr.forEach(function(a){var f=_perFlag(a,l);if(f)r[f]++;});return r;}
 function _perDash(l){var c=_perCounts(l),C=PER_CFG[l],s="";
   if(c.over)s+='<div class="coadash r" onclick="_perGoFilter(\''+l+'\',\'over\',event)">⏰ '+c.over+' '+C.overW.toLowerCase()+'</div>';
   if(c.soon)s+='<div class="coadash a" onclick="_perGoFilter(\''+l+'\',\'soon\',event)">⏳ '+c.soon+' '+C.soonW.toLowerCase()+'</div>';
-  if(c.nostart)s+='<div class="coadash a" onclick="_perGoFilter(\''+l+'\',\'nostart\',event)">⚠ '+c.nostart+' no start date</div>';
+  if(c.nostart)s+='<div class="coadash y" onclick="_perGoFilter(\''+l+'\',\'nostart\',event)">⚠ '+c.nostart+' no start date</div>';
   return s?'<div>'+s+'</div>':"";}
+// Warning buttons at the top of the Filters panel (only the warnings that exist in this list, in their colours)
+function _fwItems(){
+  if(view==="coa"){var c=_coaCounts();return {sel:"fRet",it:[["notret","⏰ Not retrieved","r",c.notret],["nodate","⚠ No issue date","y",c.nodate]]};}
+  if(view==="consign"||view==="framing"){var p=_perCounts(view),C=PER_CFG[view];
+    return {sel:"fPer",it:[["over","⏰ "+C.overW,"r",p.over],["soon","⏳ "+C.soonW,"a",p.soon],["nostart","⚠ No start date","y",p.nostart]]};}
+  return null;}
+function _fwUpd(){var box=G("FWARN");if(!box)return;var d=_fwItems();if(!d){box.innerHTML="";return;}
+  var s=G(d.sel),cur=s?s.value:"",h="";
+  d.it.forEach(function(x){if(x[3]>0||cur===x[0])h+='<button class="fwc '+x[2]+(cur===x[0]?' on':'')+'" onclick="_fwSet(\''+d.sel+'\',\''+x[0]+'\')" title="'+(cur===x[0]?'Tap again to show all':'Show only these')+'">'+x[1]+' · '+x[3]+'</button>';});
+  box.innerHTML=h?'<span class="fwl">⚠ Warnings</span>'+h:"";
+  if(s){var col={r:["#c0281c","#fff"],a:["#d99a16","#3b2500"],y:["#f2cf1d","#3a3000"]};
+    d.it.forEach(function(x){var o=[].find.call(s.options,function(op){return op.value===x[0];});if(!o)return;
+      o.hidden=!(x[3]>0||cur===x[0]);o.style.background=col[x[2]][0];o.style.color=col[x[2]][1];o.text=x[1]+(x[3]>0?" ("+x[3]+")":"");});}}
+function _fwSet(id,v){var s=G(id);if(!s)return;s.value=s.value===v?"":v;doFilter();_fwUpd();}
 function _perGoFilter(l,k,e){if(e)e.stopPropagation();goTo(l);setTimeout(function(){var s=G("fPer");if(s){s.value=k;doFilter();}},50);}
 function _perDefBtn(l){var d=_perDefs()[l];return '<button class="btn bg no-print" style="font-size:10px;padding:2px 8px;margin-left:8px;" onclick="setPerDefault(\''+l+'\')" title="Used for items without their own period">⏱ Default period: '+d+' days ✎</button>';}
 async function setPerDefault(l){var d=_perDefs(),C=PER_CFG[l];
@@ -3594,9 +3618,9 @@ function _coaDays(a){if(!a||!a.coaDate)return null;var d=new Date(a.coaDate+"T00
 function _coaFlag(a){if(!a)return "";if(!a.coaDate)return "nodate";if(!a.coaRetrieved){var d=_coaDays(a);if(d!=null&&d>COA_RET_DAYS)return "notret";}return "";}
 function _isCoaItem(a){return coaAssets.indexOf(a)>=0||coaAssets.some(function(x){return x.id===a.id;});}
 function _coaRibAttr(a){var f=_coaFlag(a);if(!f)return "";return f==="nodate"?' data-rib="NO ISSUE\nDATE"':' data-rib="NOT\nRETRIEVED"';}
-function _coaRowCls(a){var f=_coaFlag(a);return f?(" coaflag"+(f==="nodate"?" nodate":"")):"";}
+function _coaRowCls(a){var f=_coaFlag(a);return f?(" coaflag"+(f==="nodate"?" nodate ylw":"")):"";}
 function _coaSticker(a){var f=_coaFlag(a);if(!f)return "";
-  if(f==="nodate")return '<div class="coastk nodate">⚠ NO ISSUE DATE <span>Fill the COA issue date.</span></div>';
+  if(f==="nodate")return '<div class="coastk ylw">⚠ NO ISSUE DATE <span>Fill the COA issue date.</span></div>';
   return '<div class="coastk">⏰ NOT RETRIEVED <span>Issued '+_coaDays(a)+' days ago ('+fmtDate(a.coaDate)+'). Remind the owner, then fill "COA Retrieved On".</span></div>';}
 function _coaCounts(){var r={notret:0,nodate:0};coaAssets.forEach(function(a){var f=_coaFlag(a);if(f)r[f]++;});return r;}
 function _coaGoFilter(k,e){if(e)e.stopPropagation();goTo("coa");setTimeout(function(){var s=G("fRet");if(s){s.value=k;doFilter();}},50);}
@@ -4492,9 +4516,9 @@ var HELP_SECTIONS=[
 ["➕","Adding and editing items",
  "<ul><li><b>＋ Add</b> in a list opens the form for that list. Fill the fields, add up to <b>two photos</b>, then Save.</li><li><b>Cancel</b> asks before throwing away what you typed.</li><li>Click an item’s <b>ID</b> (or its card in All Assets) to open the <b>Asset Detail</b> page.</li><li>Click a cell in a table to <b>edit it in place</b>.</li><li>The order of the fields in the form: ☰ → <b>Field Order</b> (one order per list).</li></ul>"],
 ["📜","Private COAs: retrieval reminder",
- "<ul><li><b>COA Retrieved On</b> = the date the owner collected the certificate (after COA Issue Date, in the form, the detail page and the list). New COAs start empty: fill it when the owner collects.</li><li>A red <b>NOT RETRIEVED</b> ribbon appears on the line, the detail page, the edit box and the printed list when the COA was issued <b>more than 7 days ago</b> and has no retrieval date. It disappears as soon as you fill the date.</li><li>An amber <b>NO ISSUE DATE</b> ribbon appears on every COA without an issue date.</li><li>The Dashboard Private COAs card shows how many are <b>not retrieved</b> / have <b>no issue date</b>: tap it to see them. In the list: Filters → <b>Retrieval</b>.</li></ul>"],
+ "<ul><li><b>COA Retrieved On</b> = the date the owner collected the certificate (after COA Issue Date, in the form, the detail page and the list). New COAs start empty: fill it when the owner collects.</li><li>A red <b>NOT RETRIEVED</b> ribbon appears on the line, the detail page, the edit box and the printed list when the COA was issued <b>more than 7 days ago</b> and has no retrieval date. It disappears as soon as you fill the date.</li><li>An yellow <b>NO ISSUE DATE</b> ribbon appears on every COA without an issue date.</li><li>The Dashboard Private COAs card shows how many are <b>not retrieved</b> / have <b>no issue date</b>: tap it to see them. In the list: Filters → <b>Retrieval</b>.</li></ul>"],
 ["⏱","Consignment and Framing: periods and history",
- "<ul><li><b>Consignment Start</b> + <b>Consignment Period (days)</b> → the item <b>ends on</b> start + period. <b>Framing Start</b> + <b>Expected Period (days)</b> → <b>expected back on</b>. The start date is filled automatically when an item is moved in; you can change it.</li><li>An empty period uses the list's <b>default</b> (Consignment 90 days, Framing 30 days): change it with the <b>⏱ Default period</b> button at the top of the list.</li><li>Ribbons on the line, the detail page, the edit box and the printed list: amber <b>ENDING SOON</b> (14 days before) / <b>DUE SOON</b> (7 days before), red <b>OVERDUE</b> / <b>LATE</b>, amber <b>NO START DATE</b>. The Dashboard cards count them (tap to see them); in the list: Filters → <b>Period</b>.</li><li>When the item leaves the list (to Inventory, Sold, Framing…) the period stops and is saved in its <b>⏱ Period history</b> (detail page): start, period, end, date it left, where it went, on time or days late. The history stays with the item for good and is in the backups, the printed list and the CSV backup.</li></ul>"],
+ "<ul><li><b>Consignment Start</b> + <b>Consignment Period (days)</b> → the item <b>ends on</b> start + period. <b>Framing Start</b> + <b>Expected Period (days)</b> → <b>expected back on</b>. The start date is filled automatically when an item is moved in; you can change it.</li><li>An empty period uses the list's <b>default</b> (Consignment 90 days, Framing 30 days): change it with the <b>⏱ Default period</b> button at the top of the list.</li><li>Ribbons on the line, the detail page, the edit box and the printed list: amber <b>ENDING SOON</b> (14 days before) / <b>DUE SOON</b> (7 days before), red <b>OVERDUE</b> / <b>LATE</b>, yellow <b>NO START DATE</b>. The Dashboard cards count them (tap to see them); in the list: <b>Filters ▾</b> shows the warnings that exist as coloured buttons with their count (tap one to see only those, tap again to show all), or use the <b>Period</b> pull-down.</li><li>When the item leaves the list (to Inventory, Sold, Framing…) the period stops and is saved in its <b>⏱ Period history</b> (detail page): start, period, end, date it left, where it went, on time or days late. The history stays with the item for good and is in the backups, the printed list and the CSV backup.</li></ul>"],
 ["⇄","Actions and moves between lists",
  "<ul><li>Every row has a sky-blue <b>⇄ Actions</b> button: move to Consignment / Framing, mark as Sold, restore, buy a Wish List item, add a COA to the Wish List…</li><li>The Asset Detail page has the same <b>⇄ Actions</b> button.</li><li>☰ → <b>Allowed Moves</b>: switch off moves you never want (they disappear from the menus). Wish List → Consignment / Framing start switched off.</li><li>🗑 deletes, always after a confirmation.</li></ul>"],
 ["🔎","Search, filters, sort and ★ marks",
