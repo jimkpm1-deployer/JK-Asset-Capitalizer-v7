@@ -234,6 +234,7 @@ body{background:var(--bg);font-family:var(--sa);color:var(--tx);height:100vh;ove
 .coadash{display:inline-block;margin-top:4px;margin-right:6px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;cursor:pointer}
 .coadash.r{background:#c0281c;color:#fff}
 .coadash.a{background:#d99a16;color:#3b2500}
+.nophtag{display:inline-block;background:#f2cf1d;color:#3a3000;font-size:8.5px;font-weight:800;letter-spacing:.04em;line-height:1.15;padding:2px 4px;border-radius:3px;text-align:center;box-shadow:1px 1px 2px var(--shd-soft)}
 .coadash.y{background:#f2cf1d;color:#3a3000}
 .fwarn{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 6px}.fwarn:empty{display:none}
 .fwarn .fwl{font-size:11px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.05em}
@@ -720,6 +721,7 @@ body.app-locked .shell * { pointer-events: none !important; }
       <select class="sel" id="fOwner" onchange="doFilter()" style="display:none"><option value="">All Owners</option></select>
       <select class="sel" id="fPer" onchange="doFilter()" style="display:none"><option value="">All periods</option><option value="soon">⏳ Ending soon</option><option value="over">⏰ Overdue</option><option value="nostart">⚠ No start date</option></select>
       <select class="sel" id="fRet" onchange="doFilter()" style="display:none"><option value="">All retrieval states</option><option value="notret">⏰ Not retrieved (over 7 days)</option><option value="nodate">⚠ No issue date</option></select>
+      <select class="sel" id="fPh" onchange="doFilter()" style="display:none"><option value="">All photo states</option><option value="none">📷 No photo</option></select>
       <select class="sel" id="fFrame" onchange="doFilter()" style="display:none"><option value="">All Frame Status</option></select>
       <button class="btn bg" id="bFClr" onclick="clearFilters()">✕ Clear all</button>
       </div>
@@ -1419,7 +1421,7 @@ function _applyViewChrome(v){
   const isL=v==="list"||v==="table"||v==="sold"||v==="consign"||v==="framing"||v==="wish"||v==="coa";
   ["srchWrap","fCat","fCond","fLoc","fAsgn","fSort","fMed","fYear"].forEach(id=>{const el=G(id);if(el)el.style.display=isL?"":"none";});
   var flEl=G("fList");if(flEl)flEl.style.display=v==="list"?"":"none";
-  var foEl=G("fOwner");if(foEl)foEl.style.display=v==="coa"?"":"none";var frEl=G("fRet");if(frEl)frEl.style.display=v==="coa"?"":"none";var fpEl=G("fPer");if(fpEl){var _pl=(v==="consign"||v==="framing");fpEl.style.display=_pl?"":"none";if(_pl){var _C=PER_CFG[v];fpEl.options[1].text="⏳ "+_C.soonW;fpEl.options[2].text="⏰ "+_C.overW;}}
+  var foEl=G("fOwner");if(foEl)foEl.style.display=v==="coa"?"":"none";var frEl=G("fRet");if(frEl)frEl.style.display=v==="coa"?"":"none";var fphEl=G("fPh");if(fphEl)fphEl.style.display=(LIST_VIEWS.indexOf(v)>=0&&v!=="list")?"":"none";var fpEl=G("fPer");if(fpEl){var _pl=(v==="consign"||v==="framing");fpEl.style.display=_pl?"":"none";if(_pl){var _C=PER_CFG[v];fpEl.options[1].text="⏳ "+_C.soonW;fpEl.options[2].text="⏰ "+_C.overW;}}
   var flcEl=G("fLoc");if(flcEl&&v==="coa")flcEl.style.display="none"; // Owner replaces Location in Private COAs
   var ffEl=G("fFrame");if(ffEl)ffEl.style.display=v==="table"?"":"none";
   var bMk=G("bMarked");if(bMk){bMk.style.display=LIST_VIEWS.indexOf(v)>=0?"":"none";}
@@ -1464,11 +1466,11 @@ function updSidebar(){
   // Items in possession (Inventory + Consignment + Framing), per category (session 6, Jim)
   if(spos){var _pc={};assets.concat(consignAssets,framingAssets).forEach(function(a){var c=a.category||"Other";_pc[c]=(_pc[c]||0)+1;});
     var _pk=Object.keys(_pc).sort(function(x,y){return _pc[y]-_pc[x]||x.localeCompare(y);});
-    var _pn=G("sPosN"),_pt=assets.length+consignAssets.length+framingAssets.length;if(_pn)_pn.innerHTML='| <b>'+_pt+'</b>';
-    spos.innerHTML=_pk.length?_pk.map(function(c){return '<div class="sbposi">\u2022 '+esc(c)+' = <b>'+_pc[c]+'</b></div>';}).join(""):'<div class="sbposi">\u2022 none</div>';}
+    var _pn=G("sPosN"),_pt=assets.length+consignAssets.length+framingAssets.length;if(_pn)_pn.innerHTML='| <b>'+_cn(_pt)+'</b>';
+    spos.innerHTML=_pk.length?_pk.map(function(c){return '<div class="sbposi">\u2022 '+esc(c)+' = <b>'+_cn(_pc[c])+'</b></div>';}).join(""):'<div class="sbposi">\u2022 none</div>';}
   if(scat)scat.innerHTML=CATS.map(c=>{
     const n=assets.filter(a=>a.category===c).length;
-    return '<div class="sbcat'+(c==="Artworks"?" art":"")+'" onclick="filterByCat(\''+esc(c)+'\')">'+(c==="Artworks"?"🖼 "+c:c)+'<span style="font-family:var(--mo);font-size:10px;">'+n+'</span></div>';
+    return '<div class="sbcat'+(c==="Artworks"?" art":"")+'" onclick="filterByCat(\''+esc(c)+'\')">'+(c==="Artworks"?"🖼 "+c:c)+'<span style="font-family:var(--mo);font-size:10px;">'+_cn(n)+'</span></div>';
   }).join("");
   const fc=G("fCat"),fd=G("fCond"),fl=G("fLoc"),fa=G("fAsgn");
   const _sv={cat:fc?fc.value:"",cond:fd?fd.value:"",loc:fl?fl.value:"",asgn:fa?fa.value:""};
@@ -1517,10 +1519,10 @@ function getFS(v){
   v=v||_fview();
   function g(id){const el=G(id);return el?el.value:"";}
   return{q:(g("srchIn")||"").trim(),cat:g("fCat"),cond:g("fCond"),loc:v==="coa"?"":g("fLoc"),asgn:g("fAsgn"),med:g("fMed"),year:g("fYear"),
-    owner:v==="coa"?g("fOwner"):"",ret:v==="coa"?g("fRet"):"",per:(v==="consign"||v==="framing")?g("fPer"):"",_v:v,frame:v==="table"?g("fFrame"):"",
+    owner:v==="coa"?g("fOwner"):"",ret:v==="coa"?g("fRet"):"",per:(v==="consign"||v==="framing")?g("fPer"):"",ph:(LIST_VIEWS.indexOf(v)>=0&&v!=="list")?g("fPh"):"",_v:v,frame:v==="table"?g("fFrame"):"",
     marked:!!(markedOnly&&LIST_VIEWS.indexOf(v)>=0),list:v==="list"?g("fList"):"",sort:g("fSort")||"name"};
 }
-function _anyFilter(f){return !!(f.q||f.cat||f.cond||f.loc||f.asgn||f.med||f.year||f.owner||f.ret||f.per||f.frame||f.marked);}
+function _anyFilter(f){return !!(f.q||f.cat||f.cond||f.loc||f.asgn||f.med||f.year||f.owner||f.ret||f.per||f.ph||f.frame||f.marked);}
 function hasFilter(){return _anyFilter(getFS());}
 // Search text = every stored field value of the item (incl. all COA columns), minus photos/internal flags
 function _searchText(a){
@@ -1538,7 +1540,7 @@ function _searchTerms(q){return(q||"").toLowerCase().split(/\s+/).filter(Boolean
 function _passes(a,f,terms){
   if(terms.length){var t=_searchText(a);for(var i=0;i<terms.length;i++){if(t.indexOf(terms[i])<0)return false;}}
   function eq(x,y){return !y||String(x==null?"":x).trim()===y;}
-  return eq(a.category,f.cat)&&eq(a.condition,f.cond)&&eq(a.location,f.loc)&&eq(a.assignedTo,f.asgn)&&eq(a.medium,f.med)&&eq(a.yearCreated,f.year)&&eq(a.ownerName,f.owner)&&eq(a.framed,f.frame)&&(!f.marked||!!a.marked)&&(!f.ret||_coaFlag(a)===f.ret)&&(!f.per||_perFlag(a,f._v)===f.per);
+  return eq(a.category,f.cat)&&eq(a.condition,f.cond)&&eq(a.location,f.loc)&&eq(a.assignedTo,f.asgn)&&eq(a.medium,f.med)&&eq(a.yearCreated,f.year)&&eq(a.ownerName,f.owner)&&eq(a.framed,f.frame)&&(!f.marked||!!a.marked)&&(!f.ph||_noPh(a))&&(!f.ret||_coaFlag(a)===f.ret)&&(!f.per||_perFlag(a,f._v)===f.per);
 }
 function viewItems(v){
   v=v||_fview();
@@ -1967,6 +1969,7 @@ async function licBoot(){
   if(_lic.state==="warn"||_lic.state==="ro"){var d=_licToday();if(LS.get("acap_lic_popup","")!==d){LS.set("acap_lic_popup",d);setTimeout(function(){acAlert((_lic.state==="ro"?"🔒 ":"⚠ ")+_lic.msg);},900);}}
 }
 function _afterRender(){try{_fwUpd();}catch(e){}try{_ownBar();var si=G("sbIc"),bi=document.querySelector(".brand-ic");if(si&&bi&&!si.src)si.src=bi.src;}catch(e){}if(view!=="form")_formSnap=null;else if(_formSnap===null)setTimeout(function(){if(view==="form"&&_formSnap===null)_formSnap=_formSer();},150);try{document.documentElement.style.setProperty("--rowh",rowH+"px");_initColResize();}catch(e){}try{_tbSync();_scrN=_scrCount();_scrUpd(false);}catch(e){}}
+function _cn(n){return _pmask?'<span class="pmc" title="Hidden with the prices">**</span>':n;}
 function togglePriceMask(ev){if(ev)ev.stopPropagation();_pmask=!_pmask;document.documentElement.classList.toggle("pmask",_pmask);render();toast(_pmask?"Prices hidden":"Prices shown until the app is closed \u2014 click In Possession to hide them again","i",4500);}
 function render(){
   updSidebar();
@@ -1999,7 +2002,7 @@ function render(){
   _applyListTint(ct);
   _afterRender();
 
-  ["fCat","fCond","fLoc","fAsgn","fMed","fYear","fOwner","fRet","fPer","fFrame","fList"].forEach(function(id){var el=G(id);if(el)el.classList.toggle("active-filter",!!(el.value));});var _si=G("srchIn");if(_si)_si.classList.toggle("active-filter",!!_si.value);}
+  ["fCat","fCond","fLoc","fAsgn","fMed","fYear","fOwner","fRet","fPer","fPh","fFrame","fList"].forEach(function(id){var el=G(id);if(el)el.classList.toggle("active-filter",!!(el.value));});var _si=G("srchIn");if(_si)_si.classList.toggle("active-filter",!!_si.value);}
 
 // Consignment
 function rConsign(){
@@ -2039,7 +2042,7 @@ function rConsign(){
     cols.forEach(function(key){
       if(key==="photo"){
         var sz=Math.min(rowH-4,40),hsz=sz;
-        h+='<td><div class="tdin">'+( ph?'<img src="'+ph+'" style="width:'+sz+'px;height:'+hsz+'px;object-fit:cover;border-radius:2px;cursor:zoom-in;" onclick="showPhoto(this.src,event)"/>':'<span style="font-size:16px;">'+(isArt(a.category)?"🖼":"📦")+'</span>')+'</div></td>';
+        h+='<td><div class="tdin">'+( ph?'<img src="'+ph+'" style="width:'+sz+'px;height:'+hsz+'px;object-fit:cover;border-radius:2px;cursor:zoom-in;" onclick="showPhoto(this.src,event)"/>':(_noPh(a)?_noPhTag():'<span style="font-size:16px;">'+(isArt(a.category)?"🖼":"📦")+'</span>'))+'</div></td>';
         return;
       }
       var fd=fds.find(function(f){return f.k===key;})||{t:"text"};
@@ -2103,7 +2106,7 @@ function rFraming(){
     cols.forEach(function(key){
       if(key==="photo"){
         var sz=Math.min(rowH-4,40),hsz=sz;
-        h+='<td><div class="tdin">'+( ph?'<img src="'+ph+'" style="width:'+sz+'px;height:'+hsz+'px;object-fit:cover;border-radius:2px;cursor:zoom-in;" onclick="showPhoto(this.src,event)"/>':'<span style="font-size:16px;">'+(isArt(a.category)?"\uD83D\uDDBC":"\uD83D\uDCE6")+'</span>')+'</div></td>';
+        h+='<td><div class="tdin">'+( ph?'<img src="'+ph+'" style="width:'+sz+'px;height:'+hsz+'px;object-fit:cover;border-radius:2px;cursor:zoom-in;" onclick="showPhoto(this.src,event)"/>':(_noPh(a)?_noPhTag():'<span style="font-size:16px;">'+(isArt(a.category)?"\uD83D\uDDBC":"\uD83D\uDCE6")+'</span>'))+'</div></td>';
         return;
       }
       var fd=fds.find(function(f){return f.k===key;})||{t:"text"};
@@ -2276,7 +2279,7 @@ function rCOA(){
     cols.forEach(function(key){
       if(key==="photo"){
         var sz=Math.min(rowH-4,40),hsz=sz;
-        h+='<td><div class="tdin">'+( ph?'<img src="'+ph+'" style="width:'+sz+'px;height:'+hsz+'px;object-fit:cover;border-radius:2px;cursor:zoom-in;" onclick="showPhoto(this.src,event)"/>':'<span style="font-size:16px;">🖼</span>')+'</div></td>';
+        h+='<td><div class="tdin">'+( ph?'<img src="'+ph+'" style="width:'+sz+'px;height:'+hsz+'px;object-fit:cover;border-radius:2px;cursor:zoom-in;" onclick="showPhoto(this.src,event)"/>':(_noPh(a)?_noPhTag():'<span style="font-size:16px;">🖼</span>'))+'</div></td>';
         return;
       }
       var fd=fds.find(function(f){return f.k===key;})||{t:"text"};
@@ -2375,7 +2378,7 @@ function rSold(){
     cols.forEach(function(key){
       if(key==="photo"){
         var sz=Math.min(rowH-4,40);
-        h+='<td><div class="tdin">'+( ph?'<img src="'+ph+'" style="width:'+sz+'px;height:'+sz+'px;object-fit:cover;border-radius:2px;cursor:zoom-in;" onclick="showPhoto(this.src,event)"/>':'<span style="font-size:16px;">'+(isArt(a.category)?"🖼":"📦")+'</span>')+'</div></td>';
+        h+='<td><div class="tdin">'+( ph?'<img src="'+ph+'" style="width:'+sz+'px;height:'+sz+'px;object-fit:cover;border-radius:2px;cursor:zoom-in;" onclick="showPhoto(this.src,event)"/>':(_noPh(a)?_noPhTag():'<span style="font-size:16px;">'+(isArt(a.category)?"🖼":"📦")+'</span>'))+'</div></td>';
         return;
       }
       if(key==="soldAt"||key==="soldGross"){h+='<td class="ed" data-id="'+esc(a.id)+'" data-k="'+key+'" onclick="startEditInList(this,\''+esc(a.id)+'\',\''+key+'\',\'sold\')"><div class="tdin" style="font-family:var(--mo);color:var(--ac);font-weight:600;cursor:text;">'+(a[key]?"$"+parseFloat(a[key]).toLocaleString():"—")+'</div></td>';return;}
@@ -2510,16 +2513,16 @@ function rDash(){
   var _T=_totals();
   h+='<div class="sc sc3d d-info" style="grid-column:span 2;border-left:5px solid var(--ac);"><div class="dtot">'
     +(function(){var t=_pmask?'Show all prices':'Hide all prices',a=' class="%C pmrow" role="button" tabindex="0" onclick="togglePriceMask(event)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();togglePriceMask(event)}" title="'+t+'"';
-      return '<div'+a.replace('%C','dl')+'><b>In Possession</b> <span class="pmeye">'+(_pmask?'\uD83D\uDE48':'\uD83D\uDC41')+'</span> (Inv+Cons+Fram)</div><div'+a.replace('%C','dn')+'>'+_T.pos.n+' items</div><div'+a.replace('%C','dv big')+'>'+_money(_T.pos.v)+'</div>';})()
-    +'<div class="dl"><b>Tracked</b> (Poss+Sold)</div><div class="dn">'+_T.trk.n+' items</div><div class="dv">'+_money(_T.trk.v)+'</div>'
-    +'<div class="dl"><b>All Items</b> (Track+Wish+COAs)</div><div class="dn">'+_T.all.n+' items</div><div class="dv">'+_money(_T.all.v)+'</div>'
+      return '<div'+a.replace('%C','dl')+'><b>In Possession</b> <span class="pmeye">'+(_pmask?'\uD83D\uDE48':'\uD83D\uDC41')+'</span> (Inv+Cons+Fram)</div><div'+a.replace('%C','dn')+'>'+_cn(_T.pos.n)+' items</div><div'+a.replace('%C','dv big')+'>'+_money(_T.pos.v)+'</div>';})()
+    +'<div class="dl"><b>Tracked</b> (Poss+Sold)</div><div class="dn">'+_cn(_T.trk.n)+' items</div><div class="dv">'+_money(_T.trk.v)+'</div>'
+    +'<div class="dl"><b>All Items</b> (Track+Wish+COAs)</div><div class="dn">'+_cn(_T.all.n)+' items</div><div class="dv">'+_money(_T.all.v)+'</div>'
     +'</div></div>';
-  h+='<div class="sc sc3d d-inv" style="cursor:pointer;border-left:5px solid var(--l-inv);" onclick="goTo(\'table\')" title="Inventory"><div class="sl" style="color:var(--t-inv)">Inventory ('+total+')</div><div class="sv" style="color:var(--t-inv)">$'+val.toLocaleString(undefined,{maximumFractionDigits:0})+_pctPos(val)+'</div></div>';
-  h+='<div class="sc sc3d d-cons" style="cursor:pointer;border-left:5px solid var(--l-con);" onclick="goTo(\'consign\')" title="Consignment"><div class="sl" style="color:var(--t-con)">Consignment ('+conTotal+')</div><div class="sv" style="color:var(--t-con)">$'+conVal.toLocaleString(undefined,{maximumFractionDigits:0})+_pctPos(conVal)+'</div>'+_perDash('consign')+'</div>';
-  h+='<div class="sc sc3d d-fram" style="cursor:pointer;border-left:5px solid var(--l-fram);" onclick="goTo(\'framing\')" title="Framing"><div class="sl" style="color:var(--t-fram)">Framing ('+framTotal+')</div><div class="sv" style="color:var(--t-fram)">$'+framVal.toLocaleString(undefined,{maximumFractionDigits:0})+_pctPos(framVal)+'</div>'+_perDash('framing')+'</div>';
-  h+='<div class="sc sc3d d-wish" style="cursor:pointer;border-left:5px solid var(--l-wish);" onclick="goTo(\'wish\')" title="Wish List"><div class="sl" style="color:var(--t-wish)">Wish List ('+wishTotal+')</div><div class="sv" style="color:var(--t-wish)">$'+wishValD.toLocaleString(undefined,{maximumFractionDigits:0})+'</div></div>';
-  h+='<div class="sc sc3d d-sold" style="grid-column:span 2;cursor:pointer;border-left:5px solid var(--l-sold);" onclick="goTo(\'sold\')" title="Ratios = sale amount \u00f7 face value of the sold items that have a price"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;"><div><div class="sl" style="color:var(--t-sold)">Sold ('+soldTotal+')</div><div class="sv" style="color:var(--t-sold);opacity:.65;font-size:11px;">$'+soldFaceVal.toLocaleString(undefined,{maximumFractionDigits:0})+' face</div></div><div style="display:flex;flex-direction:column;gap:3px;align-items:flex-end;"><span class="sv" style="color:var(--t-sold);font-size:13px;">'+SOLD_NET_LBL+' $'+soldVal.toLocaleString(undefined,{maximumFractionDigits:0})+' <span style="font-size:11px;opacity:.85;">\u00b7 '+soldRatio+'</span></span><span class="sv" style="color:var(--t-sold);font-size:13px;">'+SOLD_GROSS_LBL+' $'+soldGrossVal.toLocaleString(undefined,{maximumFractionDigits:0})+' <span style="font-size:11px;opacity:.85;">\u00b7 '+soldGrossRatio+'</span></span></div></div></div>';
-  h+='<div class="sc sc3d d-coa" style="grid-column:span 2;cursor:pointer;border-left:5px solid var(--l-coa);" onclick="goTo(\'coa\')" title="Private COAs"><div style="display:flex;justify-content:space-between;align-items:center;"><div><div class="sl" style="color:var(--t-coa)">Private COAs <span style="font-size:10px;color:var(--mu);">(not owned \u2014 COA)</span></div><div class="sv" style="font-size:13px;color:var(--t-coa);">'+coaTotal+' pieces</div>'+(function(){var c=_coaCounts(),s="";if(c.notret)s+='<div class="coadash r" onclick="_coaGoFilter(\'notret\',event)" title="Show them">⏰ '+c.notret+' not retrieved</div>';if(c.nodate)s+='<div class="coadash y" onclick="_coaGoFilter(\'nodate\',event)" title="Show them">⚠ '+c.nodate+' no issue date</div>';return s;})()+'</div><div class="sv" style="color:var(--t-coa);font-size:14px;text-align:right;">'+_money(_T.coa.v)+'<div style="font-size:10px;font-weight:500;opacity:.75;">authentication fees</div></div></div></div>';
+  h+='<div class="sc sc3d d-inv" style="cursor:pointer;border-left:5px solid var(--l-inv);" onclick="goTo(\'table\')" title="Inventory"><div class="sl" style="color:var(--t-inv)">Inventory ('+_cn(total)+')</div><div class="sv" style="color:var(--t-inv)">$'+val.toLocaleString(undefined,{maximumFractionDigits:0})+_pctPos(val)+'</div>'+_noPhDash('table')+'</div>';
+  h+='<div class="sc sc3d d-cons" style="cursor:pointer;border-left:5px solid var(--l-con);" onclick="goTo(\'consign\')" title="Consignment"><div class="sl" style="color:var(--t-con)">Consignment ('+_cn(conTotal)+')</div><div class="sv" style="color:var(--t-con)">$'+conVal.toLocaleString(undefined,{maximumFractionDigits:0})+_pctPos(conVal)+'</div>'+_perDash('consign')+_noPhDash('consign')+'</div>';
+  h+='<div class="sc sc3d d-fram" style="cursor:pointer;border-left:5px solid var(--l-fram);" onclick="goTo(\'framing\')" title="Framing"><div class="sl" style="color:var(--t-fram)">Framing ('+_cn(framTotal)+')</div><div class="sv" style="color:var(--t-fram)">$'+framVal.toLocaleString(undefined,{maximumFractionDigits:0})+_pctPos(framVal)+'</div>'+_perDash('framing')+_noPhDash('framing')+'</div>';
+  h+='<div class="sc sc3d d-wish" style="cursor:pointer;border-left:5px solid var(--l-wish);" onclick="goTo(\'wish\')" title="Wish List"><div class="sl" style="color:var(--t-wish)">Wish List ('+_cn(wishTotal)+')</div><div class="sv" style="color:var(--t-wish)">$'+wishValD.toLocaleString(undefined,{maximumFractionDigits:0})+'</div>'+_noPhDash('wish')+'</div>';
+  h+='<div class="sc sc3d d-sold" style="grid-column:span 2;cursor:pointer;border-left:5px solid var(--l-sold);" onclick="goTo(\'sold\')" title="Ratios = sale amount \u00f7 face value of the sold items that have a price"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;"><div><div class="sl" style="color:var(--t-sold)">Sold ('+_cn(soldTotal)+')</div><div class="sv" style="color:var(--t-sold);opacity:.65;font-size:11px;">$'+soldFaceVal.toLocaleString(undefined,{maximumFractionDigits:0})+' face</div>'+_noPhDash('sold')+'</div><div style="display:flex;flex-direction:column;gap:3px;align-items:flex-end;"><span class="sv" style="color:var(--t-sold);font-size:13px;">'+SOLD_NET_LBL+' $'+soldVal.toLocaleString(undefined,{maximumFractionDigits:0})+' <span style="font-size:11px;opacity:.85;">\u00b7 '+soldRatio+'</span></span><span class="sv" style="color:var(--t-sold);font-size:13px;">'+SOLD_GROSS_LBL+' $'+soldGrossVal.toLocaleString(undefined,{maximumFractionDigits:0})+' <span style="font-size:11px;opacity:.85;">\u00b7 '+soldGrossRatio+'</span></span></div></div></div>';
+  h+='<div class="sc sc3d d-coa" style="grid-column:span 2;cursor:pointer;border-left:5px solid var(--l-coa);" onclick="goTo(\'coa\')" title="Private COAs"><div style="display:flex;justify-content:space-between;align-items:center;"><div><div class="sl" style="color:var(--t-coa)">Private COAs <span style="font-size:10px;color:var(--mu);">(not owned \u2014 COA)</span></div><div class="sv" style="font-size:13px;color:var(--t-coa);">'+_cn(coaTotal)+' pieces</div>'+(function(){var c=_coaCounts(),s="";if(c.notret)s+='<div class="coadash r" onclick="_coaGoFilter(\'notret\',event)" title="Show them">⏰ '+c.notret+' not retrieved</div>';if(c.nodate)s+='<div class="coadash y" onclick="_coaGoFilter(\'nodate\',event)" title="Show them">⚠ '+c.nodate+' no issue date</div>';return s+_noPhDash('coa');})()+'</div><div class="sv" style="color:var(--t-coa);font-size:14px;text-align:right;">'+_money(_T.coa.v)+'<div style="font-size:10px;font-weight:500;opacity:.75;">authentication fees</div></div></div></div>';
   h+='</div><div class="dpanel" style="border:1px solid var(--b);border-radius:var(--r);padding:13px;margin-bottom:11px;">';
   h+='<div style="font-family:var(--mo);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin-bottom:8px;font-weight:600;">Assets by Category</div><div class="cbar">';
   // All lists - inventory, consignment, sold, etc.
@@ -2530,7 +2533,7 @@ function rDash(){
     allListCats.forEach(function(c){
       var n=arr.filter(function(a){return a.category===c;}).length;
       if(n===0)return;
-      out+='<div class="crow k-'+accentClass.replace('-bar','')+'"><span class="cname">'+(c==="Artworks"?"🖼 "+c:c)+'</span><div class="ctrack"><div class="cfill '+accentClass+'" style="width:'+(n/max2*100)+'%;"></div></div><span class="ccount">'+n+'</span></div>';
+      out+='<div class="crow k-'+accentClass.replace('-bar','')+'"><span class="cname">'+(c==="Artworks"?"🖼 "+c:c)+'</span><div class="ctrack"><div class="cfill '+accentClass+'" style="width:'+(n/max2*100)+'%;"></div></div><span class="ccount">'+_cn(n)+'</span></div>';
     });
     return out;
   }
@@ -2763,7 +2766,7 @@ function rTable(){
       if(key==="photo"){
         var sz=Math.min(cw(key)-8,50),hsz=Math.min(rowH-6,40);
         h+='<td class="phcell" style="height:'+rowH+'px;" onclick="editCellPhoto(\''+a.id+'\')" title="Click to change photo">';
-        var _tp=a.photo||_photoCache[a.id]||'';h+=_tp?'<img src="'+_tp+'" style="width:'+sz+'px;height:'+hsz+'px;"/>':(isArt(a.category)?'<div class="phphl" style="width:'+sz+'px;height:'+hsz+'px;">🖼</div>':'<div class="phphl" style="width:'+sz+'px;height:'+hsz+'px;">📦</div>');
+        var _tp=a.photo||_photoCache[a.id]||'';h+=_tp?'<img src="'+_tp+'" style="width:'+sz+'px;height:'+hsz+'px;"/>':_noPh(a)?_noPhTag():(isArt(a.category)?'<div class="phphl" style="width:'+sz+'px;height:'+hsz+'px;">🖼</div>':'<div class="phphl" style="width:'+sz+'px;height:'+hsz+'px;">📦</div>');
         h+='</td>';return;
       }
       var fd=fds.find(function(f){return f.k===key;})||{t:"text"};
@@ -2829,7 +2832,7 @@ function rWish(){
     cols.forEach(function(key){
       if(key==="photo"){
         var sz=Math.min(rowH-4,40),hsz=sz;
-        h+='<td><div class="tdin">'+( ph?'<img src="'+ph+'" style="width:'+sz+'px;height:'+hsz+'px;object-fit:cover;border-radius:2px;cursor:zoom-in;" onclick="showPhoto(this.src,event)"/>':'<span style="font-size:16px;">'+(isArt(a.category)?"\uD83D\uDDBC":"\uD83D\uDCE6")+'</span>')+'</div></td>';
+        h+='<td><div class="tdin">'+( ph?'<img src="'+ph+'" style="width:'+sz+'px;height:'+hsz+'px;object-fit:cover;border-radius:2px;cursor:zoom-in;" onclick="showPhoto(this.src,event)"/>':(_noPh(a)?_noPhTag():'<span style="font-size:16px;">'+(isArt(a.category)?"\uD83D\uDDBC":"\uD83D\uDCE6")+'</span>'))+'</div></td>';
         return;
       }
       var fd=fds.find(function(f){return f.k===key;})||{t:"text"};
@@ -3215,6 +3218,7 @@ function rForm(){
   h+='<button class="btn '+(isArt(cat)?"ba":"bp")+'" onclick="submitForm()">💾 '+(editId?"Update":"Save")+'</button></div></div>';
   if(editMode==="coa")h+=_coaSticker(a);
   if(editMode==="consign"||editMode==="framing")h+=_perSticker(a,editMode);
+  h+='<div class="coastk ylw" id="nophStk"'+(_noPh(a)?'':' style="display:none"')+'>📷 NO PHOTO <span>Add at least one photo below, then Save.</span></div>';
   h+='<div class="fs"><div class="fsh">Asset Photo</div><div class="pa">';
   h+='<div class="pp" id="pprev">'+(a.photo?'<img src="'+a.photo+'" alt=""/>':'📷')+'</div>';
   h+='<div style="display:flex;flex-direction:column;gap:5px;">';
@@ -3322,7 +3326,7 @@ function viewDetail(id){
   detailId=id;view="detail";_scrollReset=true;
   if(!window._detailList||!window._detailList.length)window._detailList=(hasFilter()?filtered:assets).map(function(a){return a.id;});
   var t=G("pgTit");if(t)t.textContent="Asset Detail";
-  ["srchWrap","fCat","fCond","fLoc","fAsgn","fSort","fMed","fYear","fOwner","fRet","fPer","fFrame","fList","bMarked","vtgl","vtCols","bPrint","bAddCol","bUnhide","bBC","bBCpdf","bScan","bStickerList","bBCList","bPrintAll"].forEach(function(id2){var el=G(id2);if(el)el.style.display="none";});
+  ["srchWrap","fCat","fCond","fLoc","fAsgn","fSort","fMed","fYear","fOwner","fRet","fPer","fPh","fFrame","fList","bMarked","vtgl","vtCols","bPrint","bAddCol","bUnhide","bBC","bBCpdf","bScan","bStickerList","bBCList","bPrintAll"].forEach(function(id2){var el=G(id2);if(el)el.style.display="none";});
   document.querySelectorAll(".sbi").forEach(function(el){el.classList.remove("on");});
   closeSB();render();
 }
@@ -3545,18 +3549,26 @@ function _perDash(l){var c=_perCounts(l),C=PER_CFG[l],s="";
   if(c.nostart)s+='<div class="coadash y" onclick="_perGoFilter(\''+l+'\',\'nostart\',event)">⚠ '+c.nostart+' no start date</div>';
   return s?'<div>'+s+'</div>':"";}
 // Warning buttons at the top of the Filters panel (only the warnings that exist in this list, in their colours)
-function _fwItems(){
-  if(view==="coa"){var c=_coaCounts();return {sel:"fRet",it:[["notret","⏰ Not retrieved","r",c.notret],["nodate","⚠ No issue date","y",c.nodate]]};}
+function _fwItems(){var g=[];
+  if(view==="coa"){var c=_coaCounts();g.push({sel:"fRet",it:[["notret","⏰ Not retrieved","r",c.notret],["nodate","⚠ No issue date","y",c.nodate]]});}
   if(view==="consign"||view==="framing"){var p=_perCounts(view),C=PER_CFG[view];
-    return {sel:"fPer",it:[["over","⏰ "+C.overW,"r",p.over],["soon","⏳ "+C.soonW,"a",p.soon],["nostart","⚠ No start date","y",p.nostart]]};}
-  return null;}
-function _fwUpd(){var box=G("FWARN");if(!box)return;var d=_fwItems();if(!d){box.innerHTML="";return;}
-  var s=G(d.sel),cur=s?s.value:"",h="";
-  d.it.forEach(function(x){if(x[3]>0||cur===x[0])h+='<button class="fwc '+x[2]+(cur===x[0]?' on':'')+'" onclick="_fwSet(\''+d.sel+'\',\''+x[0]+'\')" title="'+(cur===x[0]?'Tap again to show all':'Show only these')+'">'+x[1]+' · '+x[3]+'</button>';});
-  box.innerHTML=h?'<span class="fwl">⚠ Warnings</span>'+h:"";
-  if(s){var col={r:["#c0281c","#fff"],a:["#d99a16","#3b2500"],y:["#f2cf1d","#3a3000"]};
-    d.it.forEach(function(x){var o=[].find.call(s.options,function(op){return op.value===x[0];});if(!o)return;
-      o.hidden=!(x[3]>0||cur===x[0]);o.style.background=col[x[2]][0];o.style.color=col[x[2]][1];o.text=x[1]+(x[3]>0?" ("+x[3]+")":"");});}}
+    g.push({sel:"fPer",it:[["over","⏰ "+C.overW,"r",p.over],["soon","⏳ "+C.soonW,"a",p.soon],["nostart","⚠ No start date","y",p.nostart]]});}
+  if(LIST_VIEWS.indexOf(view)>=0&&view!=="list")g.push({sel:"fPh",it:[["none","📷 No photo","y",_noPhCount(view)]]});
+  return g;}
+function _fwUpd(){var box=G("FWARN");if(!box)return;var gs=_fwItems(),h="";
+  var col={r:["#c0281c","#fff"],a:["#d99a16","#3b2500"],y:["#f2cf1d","#3a3000"]};
+  gs.forEach(function(d){var s=G(d.sel),cur=s?s.value:"";
+    d.it.forEach(function(x){if(x[3]>0||cur===x[0])h+='<button class="fwc '+x[2]+(cur===x[0]?' on':'')+'" onclick="_fwSet(\''+d.sel+'\',\''+x[0]+'\')" title="'+(cur===x[0]?'Tap again to show all':'Show only these')+'">'+x[1]+' · '+x[3]+'</button>';});
+    if(s)d.it.forEach(function(x){var o=[].find.call(s.options,function(op){return op.value===x[0];});if(!o)return;
+      o.hidden=!(x[3]>0||cur===x[0]);o.style.background=col[x[2]][0];o.style.color=col[x[2]][1];o.text=x[1]+(x[3]>0?" ("+x[3]+")":"");});});
+  box.innerHTML=h?'<span class="fwl">⚠ Warnings</span>'+h:"";}
+// No photo (session 13, Jim): yellow warning for any item without photo 1 and photo 2
+function _noPh(a){return !!a&&!(a.photo||_photoCache[a.id]||a.photo2||_photoCache2[a.id]);}
+function _noPhTag(){return '<span class="nophtag" title="No photo: add at least one">📷 NO<br>PHOTO</span>';}
+function _noPhCount(v){return _listArr(v).filter(_noPh).length;}
+function _noPhDash(v){var n=_noPhCount(v);return n?'<div class="coadash y" onclick="_noPhGo(\''+v+'\',event)" title="Show them">📷 '+n+' no photo</div>':'';}
+function _noPhGo(v,e){if(e)e.stopPropagation();goTo(v);setTimeout(function(){var s=G("fPh");if(s){s.value="none";doFilter();}},50);}
+function _nophFormUpd(){var s=G("nophStk"),a=G("pdata"),b=G("pdata2");if(s)s.style.display=((a&&a.value)||(b&&b.value))?"none":"";}
 function _fwSet(id,v){var s=G(id);if(!s)return;s.value=s.value===v?"":v;doFilter();_fwUpd();}
 function _perGoFilter(l,k,e){if(e)e.stopPropagation();goTo(l);setTimeout(function(){var s=G("fPer");if(s){s.value=k;doFilter();}},50);}
 function _perDefBtn(l){var d=_perDefs()[l];return '<button class="btn bg no-print" style="font-size:10px;padding:2px 8px;margin-left:8px;" onclick="setPerDefault(\''+l+'\')" title="Used for items without their own period">⏱ Default period: '+d+' days ✎</button>';}
@@ -3865,6 +3877,7 @@ function rDetail(){
   }
   var appUrl=location.origin+location.pathname+"?asset="+encodeURIComponent(a.id);
   var h='<div class="dw">';
+  if(_noPh(a))h+='<div class="coastk ylw">📷 NO PHOTO <span>Tap ✏ Edit and add at least one photo.</span></div>';
   if(_detailSrc==="coa")h+=_coaSticker(a);
   if(_detailSrc==="consign"||_detailSrc==="framing")h+=_perSticker(a,_detailSrc);
   var _dl=window._detailList||[],_di=_dl.indexOf(a.id);
@@ -4279,7 +4292,7 @@ if(_tbMQ){if(_tbMQ.addEventListener)_tbMQ.addEventListener("change",_tbPlace);el
 // ---- Toolbar regroup (session 10, Jim): app tools in row 1; list bar = Search · Filters (n) · Marked (n) · Sort · Print & QR ▾ · View ▾ · ＋ Add;
 // filter pull-downs live in the Filters panel (#FP); active filters shown as chips (#FCH); phone: Night/Calculator/Storage under ⋯.
 var _fpOpen=false;
-var FILT_IDS=[["fCat","Category"],["fCond","Condition"],["fLoc","Location"],["fAsgn","Assigned"],["fList","List"],["fMed","Medium"],["fYear","Year"],["fOwner","Owner"],["fRet","Retrieval"],["fPer","Period"],["fFrame","Frame"]];
+var FILT_IDS=[["fCat","Category"],["fCond","Condition"],["fLoc","Location"],["fAsgn","Assigned"],["fList","List"],["fMed","Medium"],["fYear","Year"],["fOwner","Owner"],["fRet","Retrieval"],["fPer","Period"],["fPh","Photo"],["fFrame","Frame"]];
 function _tbLK(v){return v==="table"?"inventory":v;}
 function _tbVis(id){var el=G(id);return el&&el.style.display!=="none"?el:null;}
 function toggleFiltPanel(){_fpOpen=!_fpOpen;_tbSync();}
@@ -4397,6 +4410,17 @@ if(document.readyState!=="loading")_bkArm();else document.addEventListener("DOMC
 var _tbSwallowUntil=0;
 document.addEventListener("pointerdown",function(){_tbSwallowUntil=0;},true);
 document.addEventListener("click",function(e){if(Date.now()<_tbSwallowUntil){e.preventDefault();e.stopPropagation();_tbSwallowUntil=0;}},true);
+// Cell editing in a list (session 13, Jim): on a touch screen, the first touch outside the cell being edited only closes it
+// (typed text is saved, as before); that touch does nothing else. A second touch works normally.
+function _cellEdOpen(){return document.querySelector('#CT td .tdin > input:not([type=hidden]), #CT td .tdin > select, #CT td .tdin > textarea');}
+document.addEventListener("pointerdown",function(e){
+  if(e.pointerType==="mouse")return;
+  var inp=_cellEdOpen();if(!inp)return;var td=inp.closest("td");
+  if(td&&td.contains(e.target))return;
+  if(e.target.closest&&e.target.closest(".acdlg,.mbg"))return;
+  _tbSwallowUntil=Date.now()+700;
+  if(inp.onblur)inp.blur();else render();
+},true);
 function _tbCloseMenu(){var m=G("TBM");if(m)m.remove();var k=G("TBMbk");if(k)k.remove();document.removeEventListener("pointerdown",_tbOut,true);}
 function _tbOut(e){var m=G("TBM");if(m&&!m.contains(e.target)&&!(e.target.closest&&e.target.closest("[data-tbm]")))_tbCloseMenu();}
 function _tbRun(i){var f=(window._tbItems||[])[i];_tbCloseMenu();if(f)setTimeout(f,0);}
@@ -4501,7 +4525,7 @@ async function resetMoves(){if(!(await acConfirm("Allow all moves again?","Allow
 function _syncMoveWin(){[["mvSold","sold"],["mvCons","consign"],["mvFram","framing"]].forEach(function(x){var b=G(x[0]);if(b)b.style.display=_mvOK("inventory",x[1])?"":"none";});}
 function openMoveWin(id){confirmId=id;_syncMoveWin();var m=G("mConfirm");if(m)m.style.display="flex";}
 // ---- Help & Guide (session 11, Jim). RULE: update HELP_SECTIONS (and HELP_UPDATED) in the same delivery as any change to buttons or functions.
-var HELP_UPDATED="3 Dec 2026 (periods)";
+var HELP_UPDATED="4 Dec 2026";
 var HELP_SECTIONS=[
 ["🚀","Getting started",
  "<p>Asset Capitalizer keeps your collection in <b>six lists</b>: Inventory, Consignment, Framing / Restoration, Sold, Wish List and Private COAs. Use the <b>☰ menu</b> (left) to open a list or page, and the <b>⋯ menu</b> (top right) for app settings.</p>"
@@ -4512,9 +4536,9 @@ var HELP_SECTIONS=[
 ["👤","Owner identity (emblem, name, full logo)",
  "<p>⋯ → <b>Owner identity</b>.</p><ul><li><b>Emblem</b> (optional): a small square picture at the top left.</li><li><b>Centre</b>: choose <b>one</b>: your <b>owner name</b> as text, or a <b>full logo</b> (a picture that already contains your name).</li><li>Pictures: <b>JPEG, PNG or TIFF</b>. PNG and TIFF keep a transparent background. Upload large TIFF files on a PC.</li><li>The name is still used for the browser tab title even when the full logo is shown.</li><li>All of this is kept in your JSON backups.</li></ul>"],
 ["📋","Lists and the Dashboard",
- "<ul><li><b>Dashboard</b>: totals per list, <b>In Possession</b> (Inventory + Consignment + Framing), Tracked and All Items. Prices are <b>hidden ($*****)</b> each time the app opens: click the <b>In Possession</b> line (👁 / 🙈) to show or hide them.</li><li><b>All Assets</b>: every list together, as cards; use the chips to show In Possession or Tracked only.</li><li>The left menu shows <b>Items in Possession | N</b> and the count per category.</li></ul>"],
+ "<ul><li><b>Dashboard</b>: totals per list, <b>In Possession</b> (Inventory + Consignment + Framing), Tracked and All Items. Prices are <b>hidden ($*****)</b> each time the app opens: click the <b>In Possession</b> line (👁 / 🙈) to show or hide them. The item counts on the Dashboard and in the left menu (**) are hidden and shown with them.</li><li><b>All Assets</b>: every list together, as cards; use the chips to show In Possession or Tracked only.</li><li>The left menu shows <b>Items in Possession | N</b> and the count per category.</li></ul>"],
 ["➕","Adding and editing items",
- "<ul><li><b>＋ Add</b> in a list opens the form for that list. Fill the fields, add up to <b>two photos</b>, then Save.</li><li><b>Cancel</b> asks before throwing away what you typed.</li><li>Click an item’s <b>ID</b> (or its card in All Assets) to open the <b>Asset Detail</b> page.</li><li>Click a cell in a table to <b>edit it in place</b>.</li><li>The order of the fields in the form: ☰ → <b>Field Order</b> (one order per list).</li></ul>"],
+ "<ul><li><b>＋ Add</b> in a list opens the form for that list. Fill the fields, add up to <b>two photos</b>, then Save.</li><li><b>Cancel</b> asks before throwing away what you typed.</li><li>Click an item’s <b>ID</b> (or its card in All Assets) to open the <b>Asset Detail</b> page.</li><li>Click a cell in a table to <b>edit it in place</b>. On a phone or tablet, the first touch anywhere else only closes the cell (what you typed is saved); touch again to do the next thing.</li><li><b>Photos</b>: <b>⇄ Swap</b> exchanges photo 1 and photo 2, and the <b>Default Photo</b> choice moves with its photo. An item with no photo at all shows a yellow <b>📷 NO PHOTO</b> tag in the list, a sticker on its detail page and edit box, a count on the Dashboard card and a <b>No photo</b> warning in Filters ▾ (also the <b>Photo</b> pull-down).</li><li>The order of the fields in the form: ☰ → <b>Field Order</b> (one order per list).</li></ul>"],
 ["📜","Private COAs: retrieval reminder",
  "<ul><li><b>COA Retrieved On</b> = the date the owner collected the certificate (after COA Issue Date, in the form, the detail page and the list). New COAs start empty: fill it when the owner collects.</li><li>A red <b>NOT RETRIEVED</b> ribbon appears on the line, the detail page, the edit box and the printed list when the COA was issued <b>more than 7 days ago</b> and has no retrieval date. It disappears as soon as you fill the date.</li><li>An yellow <b>NO ISSUE DATE</b> ribbon appears on every COA without an issue date.</li><li>The Dashboard Private COAs card shows how many are <b>not retrieved</b> / have <b>no issue date</b>: tap it to see them. In the list: Filters → <b>Retrieval</b>.</li></ul>"],
 ["⏱","Consignment and Framing: periods and history",
@@ -4872,20 +4896,23 @@ function swapPhotos(){
   if(!p1.value&&!p2.value){toast("No photos to swap","i");return;}
   var t=p1.value;p1.value=p2.value;p2.value=t;
   [["pprev",p1],["pprev2",p2]].forEach(function(x){var el=G(x[0]);if(el)el.innerHTML=x[1].value?'<img src="'+x[1].value+'" alt=""/>':"📷";});
-  toast("Photos swapped — tap Update to save");
+  var _r1=document.querySelector('input[name=defph][value="1"]'),_r2=document.querySelector('input[name=defph][value="2"]');
+  if(_r1&&_r2){var _was2=_r2.checked;_r1.checked=_was2;_r2.checked=!_was2;}
+  toast("Photos swapped — the default photo follows its photo. Tap Update to save");
 }
 async function _applyNewPhoto(slot,data,msg){
   var pd=G(slot===2?"pdata2":"pdata"),pp=G(slot===2?"pprev2":"pprev");
   if(pd&&pd.value&&!(await acConfirm("Replace the existing "+(slot===2?"second ":"")+"photo with the new one?","Replace"))){toast("Kept the existing photo","i");return;}
   if(pd)pd.value=data;
   if(pp)pp.innerHTML='<img src="'+data+'" alt=""/>';
+  _nophFormUpd();
   toast(msg+" — tap Update to save");
 }
 async function clearPhoto(slot){
   slot=slot||1;var pd=G(slot===2?"pdata2":"pdata");
   if(!pd||!pd.value){toast("No photo to remove","i");return;}
   if(!(await acConfirm("Remove this "+(slot===2?"second ":"")+"photo?","Remove",true)))return;
-  pd.value="";var pp=G(slot===2?"pprev2":"pprev");if(pp)pp.innerHTML="📷";
+  pd.value="";var pp=G(slot===2?"pprev2":"pprev");if(pp)pp.innerHTML="📷";_nophFormUpd();
   toast("Photo removed — tap Update to save");
 }
 
