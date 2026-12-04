@@ -2965,7 +2965,7 @@ function startEdit(td,aid,key){
   }
   var inner=td.querySelector(".tdin");if(inner){inner.innerHTML="";inner.appendChild(inp);}
   inp.focus();
-  var save=function(){commitCell(aid,key,inp.value,old);};
+  var save=function(){if(inp._done)return;inp._done=1;commitCell(aid,key,inp.value,old);if(inp.isConnected)render();};
   inp.onblur=save;
   inp.onkeydown=function(e){if(e.key==="Enter"&&fd.t!=="ta")save();if(e.key==="Escape"){e.preventDefault();render();}};
 }
@@ -4412,15 +4412,22 @@ document.addEventListener("pointerdown",function(){_tbSwallowUntil=0;},true);
 document.addEventListener("click",function(e){if(Date.now()<_tbSwallowUntil){e.preventDefault();e.stopPropagation();_tbSwallowUntil=0;}},true);
 // Cell editing in a list (session 13, Jim): on a touch screen, the first touch outside the cell being edited only closes it
 // (typed text is saved, as before); that touch does nothing else. A second touch works normally.
-function _cellEdOpen(){return document.querySelector('#CT td .tdin > input:not([type=hidden]), #CT td .tdin > select, #CT td .tdin > textarea');}
+// v2: only the cell editor that has the focus counts (an unchanged cell used to stay in the page and block every touch);
+// nothing is changed during the touch itself (so scrolling still works); the cell closes when the finger lifts.
+function _cellEdOpen(){var a=document.activeElement;return (a&&a.matches&&a.matches('#CT td .tdin > input, #CT td .tdin > select, #CT td .tdin > textarea'))?a:null;}
+var _cellTapAt=0;
 document.addEventListener("pointerdown",function(e){
-  if(e.pointerType==="mouse")return;
+  _cellTapAt=0;if(e.pointerType==="mouse")return;
   var inp=_cellEdOpen();if(!inp)return;var td=inp.closest("td");
   if(td&&td.contains(e.target))return;
   if(e.target.closest&&e.target.closest(".acdlg,.mbg"))return;
-  _tbSwallowUntil=Date.now()+700;
-  if(inp.onblur)inp.blur();else render();
+  _cellTapAt=Date.now();_tbSwallowUntil=Date.now()+700;
 },true);
+document.addEventListener("pointerup",function(e){
+  if(!_cellTapAt)return;_cellTapAt=0;
+  setTimeout(function(){var i=_cellEdOpen();if(i){if(i.onblur)i.blur();else render();}},0);
+},true);
+document.addEventListener("pointercancel",function(){_cellTapAt=0;},true);
 function _tbCloseMenu(){var m=G("TBM");if(m)m.remove();var k=G("TBMbk");if(k)k.remove();document.removeEventListener("pointerdown",_tbOut,true);}
 function _tbOut(e){var m=G("TBM");if(m&&!m.contains(e.target)&&!(e.target.closest&&e.target.closest("[data-tbm]")))_tbCloseMenu();}
 function _tbRun(i){var f=(window._tbItems||[])[i];_tbCloseMenu();if(f)setTimeout(f,0);}
@@ -5370,7 +5377,7 @@ function startEditInList(td,aid,key,listName){
   }
   var inner=td.querySelector(".tdin");if(inner){inner.innerHTML="";inner.appendChild(inp);}
   inp.focus();
-  var save=function(){commitFn(aid,key,inp.value,old);};
+  var save=function(){if(inp._done)return;inp._done=1;commitFn(aid,key,inp.value,old);if(inp.isConnected)render();};
   inp.onblur=save;
   inp.onkeydown=function(e){if(e.key==="Enter"&&fd.t!=="ta")save();if(e.key==="Escape"){e.preventDefault();render();}};
 }
