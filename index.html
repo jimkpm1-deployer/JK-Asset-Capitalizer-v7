@@ -2413,11 +2413,17 @@ function rSold(){
 function restoreAsset(btn){
   var id=btn.getAttribute('data-id');
   var a=soldAssets.find(function(x){return x.id===id;});if(!a)return;if(!_mvGuard("sold","inventory"))return;
-  var dest=a.source==="consignment"?"consign":"inventory";
+  var dest=a.source==="consignment"?"consign":a.source==="coa"?"coa":"inventory";
   var wasPub=isPublicItem(a);
-  var restored=Object.assign({},a);var _mp=_applyMovePrivacy(restored,dest==="consign"?"consign":"inventory",wasPub);
+  var restored=Object.assign({},a);var _mp=_applyMovePrivacy(restored,dest,wasPub);
   delete restored.soldDate;delete restored.soldAt;delete restored.soldGross;delete restored.status;delete restored.source;
-  if(dest==="consign"){
+  if(dest==="coa"){
+    restored.location=a.originalLocation||"";delete restored.originalLocation;if(!restored.location)delete restored.location;
+    coaAssets.push(restored);
+    soldAssets=soldAssets.filter(function(x){return x.id!==id;});
+    filtered=filtered.filter(function(x){return x.id!==id;});
+    saveAll();render();toast("Restored to Private COAs ✓");
+  } else if(dest==="consign"){
     consignAssets.push(restored);
     soldAssets=soldAssets.filter(function(x){return x.id!==id;});
     filtered=filtered.filter(function(x){return x.id!==id;});
@@ -3829,8 +3835,8 @@ function _detailMoves(src,a){
   MOVES.forEach(function(m){
     if(m[0]!==src||!_mvOK(m[0],m[1]))return;var t=m[1],lbl,fn;
     if(src==="wish"){lbl="\uD83D\uDCB0 Buy \u2192 "+MV_NAMES[t];fn="buyWishAsset('"+id+"'"+(t==="inventory"?"":",'"+t+"'")+")";}
-    else if(src==="coa"){lbl="\u2B50 Add to Wish List";fn="addCOAToWish('"+id+"')";}
-    else if(src==="sold"){lbl="\u21A9 Restore to "+(a.source==="consignment"?"Consignment":"Inventory");fn="restoreAsset({getAttribute:function(){return '"+id+"';}})";}
+    else if(src==="coa"&&t==="wish"){lbl="\u2B50 Add to Wish List";fn="addCOAToWish('"+id+"')";}
+    else if(src==="sold"){lbl="\u21A9 Restore to "+(a.source==="consignment"?"Consignment":a.source==="coa"?"Private COAs":"Inventory");fn="restoreAsset({getAttribute:function(){return '"+id+"';}})";}
     else if(t==="inventory"){lbl="\u21A9 Restore to Inventory";fn="restoreToInventory('"+id+"')";}
     else if(t==="consign"){lbl="\uD83D\uDCE6 "+(src==="inventory"?"Move":"Send")+" to Consignment";fn="moveToConsign('"+id+"')";}
     else if(t==="framing"){lbl="\uD83D\uDD8C Send to Framing";fn="moveToFraming('"+id+"')";}
@@ -3991,7 +3997,7 @@ function rCols(){
   // Default columns for this list, then extras
   var DEFAULT16=_defaultListCols(listName);
   var defFds=DEFAULT16.map(function(k){return allFds2.find(function(f){return f.k===k;});}).filter(Boolean);
-  var extFds=allFds2.filter(function(fd){return DEFAULT16.indexOf(fd.k)<0&&(listName==="coa"||!fd.coaOnly)&&(listName==="consign"||!fd.consOnly)&&(listName==="framing"||!fd.framOnly);});
+  var extFds=allFds2.filter(function(fd){return DEFAULT16.indexOf(fd.k)<0&&(listName==="coa"||listName==="sold"||!fd.coaOnly)&&(listName==="consign"||!fd.consOnly)&&(listName==="framing"||!fd.framOnly);});
   h+='<div style="padding:4px 12px;font-size:9px;font-family:var(--mo);letter-spacing:.08em;text-transform:uppercase;color:var(--mu);background:var(--s2);border-bottom:1px solid var(--b);">Default columns</div>';
   defFds.forEach(function(fd){
     var vis=cols.includes(fd.k);
@@ -4515,10 +4521,11 @@ var MOVES=[
   ["inventory","consign","Move to Consignment"],["inventory","framing","Send to Framing / Restoration"],["inventory","sold","Mark as Sold"],
   ["consign","inventory","Restore to Inventory"],["consign","framing","Send to Framing"],["consign","sold","Mark as Sold"],
   ["framing","inventory","Restore to Inventory"],["framing","consign","Send to Consignment"],["framing","sold","Mark as Sold"],
-  ["sold","inventory","Restore (to Inventory, or back to Consignment if it was sold from there)"],
+  ["sold","inventory","Restore (to Inventory, or back to Consignment / Private COAs if it was sold from there)"],
   ["wish","inventory","Buy → Add to Inventory (new Inventory ID)"],
   ["wish","consign","Buy → Send to Consignment (new Inventory ID)"],["wish","framing","Buy → Send to Framing (new Inventory ID)"],
-  ["coa","wish","Copy to Wish List (the record stays in Private COAs)",1]
+  ["coa","wish","Copy to Wish List (the record stays in Private COAs)",1],
+  ["coa","sold","Mark as Sold (moves the record; COA number and all data kept)"]
 ];
 var MV_NAMES={inventory:"Inventory",consign:"Consignment",framing:"Framing",sold:"Sold",wish:"Wish List",coa:"Private COAs"};
 var MV_COL={inventory:"--l-inv",consign:"--l-con",framing:"--l-fram",sold:"--l-sold",wish:"--l-wish",coa:"--l-coa"};
@@ -4532,7 +4539,7 @@ async function resetMoves(){if(!(await acConfirm("Allow all moves again?","Allow
 function _syncMoveWin(){[["mvSold","sold"],["mvCons","consign"],["mvFram","framing"]].forEach(function(x){var b=G(x[0]);if(b)b.style.display=_mvOK("inventory",x[1])?"":"none";});}
 function openMoveWin(id){confirmId=id;_syncMoveWin();var m=G("mConfirm");if(m)m.style.display="flex";}
 // ---- Help & Guide (session 11, Jim). RULE: update HELP_SECTIONS (and HELP_UPDATED) in the same delivery as any change to buttons or functions.
-var HELP_UPDATED="4 Dec 2026";
+var HELP_UPDATED="5 Dec 2026";
 var HELP_SECTIONS=[
 ["🚀","Getting started",
  "<p>Asset Capitalizer keeps your collection in <b>six lists</b>: Inventory, Consignment, Framing / Restoration, Sold, Wish List and Private COAs. Use the <b>☰ menu</b> (left) to open a list or page, and the <b>⋯ menu</b> (top right) for app settings.</p>"
@@ -4551,7 +4558,7 @@ var HELP_SECTIONS=[
 ["⏱","Consignment and Framing: periods and history",
  "<ul><li><b>Consignment Start</b> + <b>Consignment Period (days)</b> → the item <b>ends on</b> start + period. <b>Framing Start</b> + <b>Expected Period (days)</b> → <b>expected back on</b>. The start date is filled automatically when an item is moved in; you can change it.</li><li>An empty period uses the list's <b>default</b> (Consignment 90 days, Framing 30 days): change it with the <b>⏱ Default period</b> button at the top of the list.</li><li>Ribbons on the line, the detail page, the edit box and the printed list: amber <b>ENDING SOON</b> (14 days before) / <b>DUE SOON</b> (7 days before), red <b>OVERDUE</b> / <b>LATE</b>, yellow <b>NO START DATE</b>. The Dashboard cards count them (tap to see them); in the list: <b>Filters ▾</b> shows the warnings that exist as coloured buttons with their count (tap one to see only those, tap again to show all), or use the <b>Period</b> pull-down.</li><li>When the item leaves the list (to Inventory, Sold, Framing…) the period stops and is saved in its <b>⏱ Period history</b> (detail page): start, period, end, date it left, where it went, on time or days late. The history stays with the item for good and is in the backups, the printed list and the CSV backup.</li></ul>"],
 ["⇄","Actions and moves between lists",
- "<ul><li>Every row has a sky-blue <b>⇄ Actions</b> button: move to Consignment / Framing, mark as Sold, restore, buy a Wish List item, add a COA to the Wish List…</li><li>The Asset Detail page has the same <b>⇄ Actions</b> button.</li><li>☰ → <b>Allowed Moves</b>: switch off moves you never want (they disappear from the menus). Wish List → Consignment / Framing start switched off.</li><li>🗑 deletes, always after a confirmation.</li></ul>"],
+ "<ul><li>Every row has a sky-blue <b>⇄ Actions</b> button: move to Consignment / Framing, mark as Sold, restore, buy a Wish List item, add a COA to the Wish List…</li><li>The Asset Detail page has the same <b>⇄ Actions</b> button.</li><li><b>Private COAs → Sold</b> (Actions → 💰 Mark as Sold): the record <b>moves</b> to Sold (it leaves Private COAs and their fees total) and keeps its ID, QR code, value, COA number and every other detail. You are asked the location, the <b>net share</b> and the <b>gross price</b>, which are added to the Sold totals. <b>Restore</b> on that sold item sends it back to Private COAs (an item sold from Consignment goes back to Consignment).</li><li>☰ → <b>Allowed Moves</b>: switch off moves you never want (they disappear from the menus). Wish List → Consignment / Framing start switched off.</li><li>🗑 deletes, always after a confirmation.</li></ul>"],
 ["🔎","Search, filters, sort and ★ marks",
  "<ul><li><b>Search</b> finds an item by any text, its ID or its QR code (e.g. QR-A100).</li><li><b>⚲ Filters</b>: category, condition, medium… Active filters show as chips; <b>Clear all filters</b> removes them.</li><li><b>★ marks</b>: click the star on a row to mark it; <b>☆ Marked</b> shows only the marked ones. Marked items are used for printing stickers and letters. <b>Unmark all</b> is in the Print &amp; QR menu.</li><li>The sort pull-down changes the order of the rows.</li></ul>"],
 ["▥","Columns and views",
@@ -4599,7 +4606,7 @@ function rMoves(){
     h+='<span style="flex:1;color:var(--mu);'+(on?'':'text-decoration:line-through;')+'">'+m[2]+'</span>';
     h+='<label class="tog"><input type="checkbox" '+(on?"checked":"")+' onchange="setMove(\''+m[0]+'\',\''+m[1]+'\',this.checked)"/><span class="tsl"></span></label></div>';
   });
-  h+='</div><div style="font-size:11px;color:var(--mu);line-height:1.6;padding:0 2px;">Not possible in the app (by design): Wish List → Sold, Wish List → Private COAs, Sold ↔ Private COAs. Settings are saved on this device and in JSON backups.</div></div>';
+  h+='</div><div style="font-size:11px;color:var(--mu);line-height:1.6;padding:0 2px;">Not possible in the app (by design): Wish List → Sold, Wish List → Private COAs; Sold → Private COAs only as the Restore of an item sold from there. Settings are saved on this device and in JSON backups.</div></div>';
   return h;
 }
 // ---- QR letter for owners (session 9, Jim): one-page A4 bilingual letter (EN + AR) with the IDs and today's date; printed / saved as PDF ----
@@ -5522,10 +5529,13 @@ function moveToFraming(id){
 function moveToSold(id){
   var a=_findAsset(id);if(!a)return;if(!_mvGuard(_srcList(id),"sold"))return;
   var fromFraming=framingAssets.some(function(x){return x.id===id;});
+  var _from=_srcList(id);
   _openActionModal("MARK AS SOLD",true,a.location||"",function(loc,price,frame,gross){
     var wasPub=isPublicItem(a);
     var sold=Object.assign({},a);_applyMovePrivacy(sold,"sold",wasPub);
     sold.soldDate=today();sold.status="sold";
+    // where it was sold from (Restore sends it back there): Consignment or Private COAs (session 13, Jim); COA number, fee and all data travel with it
+    if(_from==="coa")sold.source="coa";else if(_from==="consign")sold.source="consignment";else delete sold.source;
     sold.originalLocation=a.location||"";
     sold.location=loc||a.location||"";
     if(price)sold.soldAt=price.replace(/[^0-9.]/g,"");
@@ -5584,7 +5594,11 @@ function showListAction(listType){
     if(_mvOK("framing","sold"))wrap.appendChild(mb("#7d2e3a","&#x1F4B0;","Mark as Sold",function(){moveToSold(id);}));
   } else if(listType==="sold"){
     if(title)title.textContent="SOLD ASSET ACTIONS";
-    if(_mvOK("sold","inventory"))wrap.appendChild(mb("#2f4a6d","&#x21A9;","Restore to Inventory",function(){restoreToInventory(id);}));
+    var _sa=soldAssets.find(function(x){return x.id===id;})||{};
+    if(_mvOK("sold","inventory")){
+      if(_sa.source==="coa")wrap.appendChild(mb("#6e4a86","&#x21A9;","Restore to Private COAs",function(){restoreAsset({getAttribute:function(){return id;}});}));
+      else if(_sa.source==="consignment")wrap.appendChild(mb("#2f7a74","&#x21A9;","Restore to Consignment",function(){restoreAsset({getAttribute:function(){return id;}});}));
+      else wrap.appendChild(mb("#2f4a6d","&#x21A9;","Restore to Inventory",function(){restoreToInventory(id);}));}
   } else if(listType==="wish"){
     if(title)title.textContent="WISH LIST ACTIONS";
     if(_mvOK("wish","inventory"))wrap.appendChild(mb("#4f7a3a","&#x1F4B0;","Buy \u2192 Add to Inventory",function(){buyWishAsset(id);}));
@@ -5595,6 +5609,7 @@ function showListAction(listType){
     if(title)title.textContent="PRIVATE COLLECTION ACTIONS";
     wrap.appendChild(mb("#2f4a6d","&#x270F;","Edit",function(){editAsset(id);}));
     if(_mvOK("coa","wish"))wrap.appendChild(mb("#4f7a3a","&#x2B50;","Add to Wish List",function(){addCOAToWish(id);}));
+    if(_mvOK("coa","sold"))wrap.appendChild(mb("#7d2e3a","&#x1F4B0;","Mark as Sold",function(){moveToSold(id);}));
   }
   body.innerHTML="";
   body.appendChild(wrap);
