@@ -234,7 +234,7 @@ body{background:var(--bg);font-family:var(--sa);color:var(--tx);height:100vh;ove
 .coadash{display:inline-block;margin-top:4px;margin-right:6px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;cursor:pointer}
 .coadash.r{background:#c0281c;color:#fff}
 .coadash.a{background:#d99a16;color:#3b2500}
-.nophtag{display:inline-block;background:#f2cf1d;color:#3a3000;font-size:8.5px;font-weight:800;letter-spacing:.04em;line-height:1.15;padding:2px 4px;border-radius:3px;text-align:center;box-shadow:1px 1px 2px var(--shd-soft)}
+.nophtag{display:inline-block;white-space:nowrap;background:#f2cf1d;color:#3a3000;font-size:8px;font-weight:800;letter-spacing:0;line-height:1.15;padding:2px 4px;border-radius:3px;text-align:center;box-shadow:1px 1px 2px var(--shd-soft)}
 .coadash.y{background:#f2cf1d;color:#3a3000}
 .fwarn{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 6px}.fwarn:empty{display:none}
 .fwarn .fwl{font-size:11px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.05em}
@@ -646,13 +646,12 @@ body.app-locked .shell * { pointer-events: none !important; }
       <div class="sbsc">Navigation</div>
       <div class="sbi on" id="ni-dash"     onclick="goTo('dash')">◈ Dashboard</div>
       <div class="sbi" id="ni-list"        onclick="goTo('list')">⊞ All Assets</div>
-      <div class="sbi" id="ni-table"       onclick="goTo('table')">☰ Inventory Table</div>
+      <div class="sbi" id="ni-table"       onclick="goTo('table')">🗃 Inventory Table</div>
       <div class="sbi" id="ni-consign"     onclick="goTo('consign')">&#x1F4E6; Consignment</div>
       <div class="sbi" id="ni-framing"     onclick="goTo('framing')">&#x1F58C; Framing / Restoration</div>
       <div class="sbi" id="ni-sold"        onclick="goTo('sold')">&#x1F4B0; Sold Assets</div>
       <div class="sbi" id="ni-wish"        onclick="goTo('wish')">&#x2B50; Wish List</div>
       <div class="sbi" id="ni-coa"         onclick="goTo('coa')">&#x1F4DC; Private COAs</div>
-      <div class="sbi" id="ni-new"         onclick="newAsset()">＋ Add Asset</div>
       <div class="sbi" id="ni-settings"    onclick="goTo('settings')">⚙ Field Order</div>
       <div class="sbi" id="ni-cols"        onclick="goTo('cols')">⬝ Manage Columns</div>
       <div class="sbi" id="ni-moves"       onclick="goTo('moves')">⇄ Allowed Moves</div>
@@ -679,7 +678,7 @@ body.app-locked .shell * { pointer-events: none !important; }
       <button class="btn bg no-print" id="bCalc" onclick="toggleCalc()" title="Calculator">🧮</button>
       <button class="btn bg no-print" id="bDiag" style="font-size:10px;" onclick="showStorageDiag()">🗄 Storage</button>
       </span>
-      <button class="btn bnew no-print" id="bNew" onclick="newAsset()">＋<span class="tlb"> Add</span></button>
+      <button class="btn bnew no-print" id="bNew" onclick="tbAdd()">＋<span class="tlb"> Add</span></button>
       <button class="btn bg no-print" id="bMore" onclick="tbMenu(this,'more')" title="More">⋯</button>
       </div>
       <div class="tbr" id="TBT" style="display:none"></div>
@@ -695,7 +694,7 @@ body.app-locked .shell * { pointer-events: none !important; }
       </select>
       <div class="vt no-print" id="vtgl" style="display:none">
         <button class="on" id="vtG" onclick="setLM('grid')">⊞</button>
-        <button id="vtT" onclick="setLM('tbl')">☰</button>
+        <button id="vtT" onclick="setLM('tbl')">▤</button>
       </div>
       <select class="sel" id="vtCols" style="display:none;font-size:11px;" onchange="setGridCols(this.value)">
         <option value="">Auto Columns</option>
@@ -780,7 +779,7 @@ body.app-locked .shell * { pointer-events: none !important; }
         <button class="btn" style="background:#2f7a74;color:#fff;padding:10px;font-size:13px;border-radius:6px;" id="mvCons" onclick="confirmConsign()">&#x1F4E6; Move to Consignment</button>
         <button class="btn" style="background:#a8741f;color:#fff;padding:10px;font-size:13px;border-radius:6px;" id="mvFram" onclick="confirmFraming()">&#x1F58C; Send to Framing/Restoration</button>
       </div>
-      <p style="font-size:11px;color:var(--mu);margin-top:10px;">Sold assets move to Sold Assets list. Deleted can be undone for 10 seconds.</p>
+      <p style="font-size:11px;color:var(--mu);margin-top:10px;">Sold assets move to Sold Assets list. Use the ↶ Undo button for the 10 last actions.</p>
     </div>
     <div class="mft"><button class="btn bg" onclick="closeM('mConfirm')">Cancel</button></div>
   </div>
@@ -1393,6 +1392,7 @@ function toast(msg,type,dur){
 
 // Undo
 function pushUndo(action,data,msg){
+  return; // session 13 (Jim): the old 10-second bar is retired; ↶ Undo covers the last 10 actions
   undoStack=[{action,data}];clearTimeout(undoTmr);clearInterval(undoCnt);
   const ub=G("UB");if(!ub)return;
   ub.style.display="flex";G("UBmsg").textContent=msg||"Done";
@@ -1706,7 +1706,7 @@ async function licCompute(){
 var LIC_RO_FUNCS=["ownerIdSave","saveAN","newAsset","editAsset","submitForm","startEdit","startEditInList","editCellPhoto","commitCell","safeDelete","confirmDel","askDel","deleteSold","delConsignAsset","delWishAsset","delFramingAsset",
   "moveToConsign","moveToFraming","moveToSold","restoreToInventory","restoreAsset","buyWishAsset","addCOAToWish","openMoveWin","doListAction","confirmSell","confirmConsign","confirmFraming","mActConfirm",
   "tbAdd","toggleMark","unmarkAll","importJSON","importCSV","openBulkPhotos","_bpRun","setPubOverride","setPubPhoto","togPub","changeAssetId","showAddCol","addCol","hideCol","unhideCol","renameCol",
-  "saveListEdit","resetListDef","togListCol","resetListColsUI","delCC","renCC","setMove","resetMoves","togFV","nudgeF","resetFO","setPerDefault","copyFOAll","swapPhotos","clearPhoto","pickFile","snapPhoto","openCam","doUndo","exportPublicPages","saveAN"];
+  "saveListEdit","resetListDef","togListCol","resetListColsUI","delCC","renCC","setMove","resetMoves","togFV","nudgeF","resetFO","setPerDefault","fdDrop","cdD","copyFOAll","swapPhotos","clearPhoto","pickFile","snapPhoto","openCam","doUndo","exportPublicPages","saveAN"];
 var _licWrapped=false;
 
 // ---- Buyer edition (session 11, Jim): public QR pages, QR Verify and QR letter are Foundation-only; buyers get SAMPLES ----
@@ -1814,8 +1814,7 @@ function _logoBar(){var im=G("brLogo"),br=document.querySelector("#TB .brand");i
   if(l){if(im.getAttribute("src")!==l)im.src=l;im.style.display="block";br.classList.remove("nolg");br.title="Dashboard";}
   else{im.removeAttribute("src");im.style.display="none";br.classList.add("nolg");}}
 var _oi=null;
-function ownerEdit(){ownerIdEdit();}
-function ownerLogoEdit(){ownerIdEdit();}
+
 function ownerIdEdit(){_oi={em:ownerLogo(),full:ownerFull(),mode:ownerCenter(),name:ownerName()};_oiRender();}
 function _oiRender(){
   var m=G("OWN");if(m){var ni=G("ownIn");if(ni&&_oi)_oi.name=ni.value;m.remove();}
@@ -1884,7 +1883,7 @@ function ownerIdSave(){
   LS.set("acap_ownlogo_v1",_oi.em||"");LS.set("acap_ownfull_v1",_oi.full||"");LS.set("acap_owncenter_v1",_oi.mode);
   _oi=null;saveAll();_docTitle();G("OWN").remove();render();toast("Owner identity saved","s");
 }
-function ownerSave(){ownerIdSave();}
+
 function _ownBar(){_logoBar();var t=G("tbOwn");if(!t)return;var o=ownerName();
   if(ownerCenter()==="logo"){var fl=ownerFull();if(!t.querySelector("img.tbfull")||t.querySelector("img.tbfull").getAttribute("src")!==fl)t.innerHTML='<img class="tbfull" alt="'+esc(o)+'" src="'+fl+'" onload="_ownFit()">';t.classList.add("haslg");}
   else{t.classList.remove("haslg");t.innerHTML=o?esc(o):'<span class="unset" onclick="ownerIdEdit()">Owner name — tap to set it</span>';}
@@ -1917,14 +1916,7 @@ function _ownFit(){
 }
 window.addEventListener("resize",function(){clearTimeout(window._ofT);window._ofT=setTimeout(_ownFit,80);});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){_ownFit();});
-function _namePlate(){
-  var ct=G("CT");if(!ct||LIST_VIEWS.indexOf(view)<0||ct.querySelector(".nplate"))return;
-  var o=ownerName(),ic=(document.querySelector(".brand-ic")||{}).src||"",n=0;try{n=view==="list"?_allItems().length:_listArr(view).length;}catch(e){}
-  var lbl=view==="list"?"All Assets":(LIST_LABELS[view]||"");
-  var d=document.createElement("div");d.className="nplate";
-  d.innerHTML=(ic?'<img alt="" src="'+ic+'">':'')+(o?'<span class="npo">'+esc(o)+'</span>':'<span class="npo unset" onclick="ownerEdit()">Owner name — tap to set it</span>')+'<span class="npm">· '+esc(lbl)+' · '+n+' item'+(n===1?'':'s')+'</span>';
-  ct.insertBefore(d,ct.firstChild);
-}
+
 function licReadOnly(){return _lic.state==="ro"||_lic.state==="none";}
 function _licWrap(){
   if(_licWrapped)return;_licWrapped=true;
@@ -2143,9 +2135,9 @@ function newWishAsset(){
 function newCOAAsset(){
   editId=null;editMode="coa";window._newAssetModeSet=true;newAsset();
 }
-function restoreFramingToInventory(id){restoreToInventory(id);}
-async function delFramingAsset(id){
-  if(!(await acConfirm("Delete this framing/restoration entry?","Delete",true)))return;
+
+async function delFramingAsset(id,asked){
+  if(!asked&&!(await acConfirm("Delete this framing/restoration entry?","Delete",true)))return;
   framingAssets=framingAssets.filter(function(x){return x.id!==id;});
   deletePhoto(id);deletePhoto2(id);saveAll();
   if(view==="detail")backFromDetail();else render();
@@ -2160,8 +2152,8 @@ function exportFramingCSV(){
 }
 function confirmFraming(){moveToFraming(confirmId);}
 // Wish List actions
-async function delWishAsset(id){
-  if(!(await acConfirm("Delete this wish list item?","Delete",true)))return;
+async function delWishAsset(id,asked){
+  if(!asked&&!(await acConfirm("Delete this wish list item?","Delete",true)))return;
   wishAssets=wishAssets.filter(function(x){return x.id!==id;});
   deletePhoto(id);deletePhoto2(id);saveAll();
   if(view==="detail")backFromDetail();else render();
@@ -2212,19 +2204,9 @@ async function buyWishAsset(id,dest){
   _privMoveToast("Purchased \u2192 "+moved.id+" added to "+_dn+" \u2713",_mp);
   },false,"",undefined,dest==="inventory"?INV_LOCS:undefined);
 }
-async function sellConsignAsset(id){
-  var a=consignAssets.find(function(x){return x.id===id;});if(!a)return;
-  var sp=(await acPrompt("Sold at price ($):\n(Leave blank to skip)","","Continue"));
-  var sold=Object.assign({},a);_perOnMove(sold,"sold");
-  sold.soldDate=today();sold.status="sold";sold.source="consignment";
-  if(sp!==null&&sp.trim()!=="")sold.soldAt=sp.trim().replace(/[^0-9.]/g,"");
-  soldAssets.push(sold);
-  consignAssets=consignAssets.filter(function(x){return x.id!==id;});
-  filtered=filtered.filter(function(x){return x.id!==id;});
-  saveAll();render();toast("Moved to Sold Assets ✓","s");
-}
-async function delConsignAsset(id){
-  if(!(await acConfirm("Delete this consignment asset?","Delete",true)))return;
+
+async function delConsignAsset(id,asked){
+  if(!asked&&!(await acConfirm("Delete this consignment asset?","Delete",true)))return;
   consignAssets=consignAssets.filter(function(x){return x.id!==id;});
   deletePhoto(id);deletePhoto2(id);saveAll();
   if(view==="detail")backFromDetail();else render();
@@ -2304,8 +2286,8 @@ function rCOA(){
   h+='</div><div style="height:200px;" class="no-print"></div>';
   return h;
 }
-async function delCOAAsset(id){
-  if(!(await acConfirm("Delete this authentication record?","Delete",true)))return;
+async function delCOAAsset(id,asked){
+  if(!asked&&!(await acConfirm("Delete this authentication record?","Delete",true)))return;
   coaAssets=coaAssets.filter(function(x){return x.id!==id;});
   deletePhoto(id);deletePhoto2(id);saveAll();
   if(view==="detail")backFromDetail();else render();
@@ -2442,7 +2424,7 @@ async function deleteSold(btn){
   soldAssets=soldAssets.filter(function(x){return x.id!==id;});
   deletePhoto(id);deletePhoto2(id);saveAll();render();toast("Deleted","i");
 }
-function restoreConsignToInventory(id){restoreToInventory(id);}
+
 function exportSoldCSV(){
   if(!soldAssets.length){toast("No sold assets","e");return;}
   var cols=getSTCols().filter(function(k){return k!=="photo";});
@@ -3357,7 +3339,7 @@ function navDetail(dir){
 // (it only reads the ?c= code). Codes never change.
 var OLD_PUBLIC_BASE="https://jimkpm1-deployer.github.io/jk-verify/";
 var PUBLIC_BASE="https://verify.jeankhalife.com/";
-var PUB_LISTS=[["table","Inventory"],["consign","Consignment"],["framing","Framing"],["sold","Sold"],["wish","Wish List"],["coa","Private COAs"]];
+var PUB_LISTS=[["table","Inventory"],["consign","Consignment"],["framing","Framing"],["sold","Sold"],["coa","Private COAs"]]; // session 13 (Jim): Wish List never public
 var _TOK_ALPHA="abcdefghjkmnpqrstuvwxyz23456789";
 function pubCfg(){var c=LS.get("acap_pub_v3",null);return (c&&typeof c==="object")?c:{coa:true};}
 async function togPub(key,on){var c=pubCfg();
@@ -3385,6 +3367,7 @@ function qrPayload(a){
   return PUBLIC_BASE+"?c="+a.qrToken;
 }
 function isPublicItem(a){
+  if(_viewOfItem(a.id)==="wish")return false;
   if(a.pubOverride==="on")return true;
   if(a.pubOverride==="off")return false;
   return !!pubCfg()[_viewOfItem(a.id)];
@@ -3406,7 +3389,9 @@ async function setPubOverride(id,val){
 function _applyMovePrivacy(c,dest,wasPublic){
   try{_perOnMove(c,dest);}catch(e){console.warn("period history",e);}
   if(dest==="inventory"||dest==="framing"){
-    if(wasPublic){c.pubOverride="off";c.pubAuto=1;return true;}
+    // session 13 (Jim, option a): forced private only when the destination list itself is not public
+    if(wasPublic&&!pubCfg()[dest==="inventory"?"table":"framing"]){c.pubOverride="off";c.pubAuto=1;return true;}
+    if(c.pubAuto){delete c.pubOverride;delete c.pubAuto;}
     return false;
   }
   if(c.pubAuto){delete c.pubOverride;delete c.pubAuto;}
@@ -3634,7 +3619,7 @@ function _dcScan(root){if(!root||!root.querySelectorAll)return;if(root.tagName==
 var COA_RET_DAYS=7;
 function _coaDays(a){if(!a||!a.coaDate)return null;var d=new Date(a.coaDate+"T00:00:00"),n=new Date();n.setHours(0,0,0,0);if(isNaN(d))return null;return Math.round((n-d)/864e5);}
 function _coaFlag(a){if(!a)return "";if(!a.coaDate)return "nodate";if(!a.coaRetrieved){var d=_coaDays(a);if(d!=null&&d>COA_RET_DAYS)return "notret";}return "";}
-function _isCoaItem(a){return coaAssets.indexOf(a)>=0||coaAssets.some(function(x){return x.id===a.id;});}
+
 function _coaRibAttr(a){var f=_coaFlag(a);if(!f)return "";return f==="nodate"?' data-rib="NO ISSUE\nDATE"':' data-rib="NOT\nRETRIEVED"';}
 function _coaRowCls(a){var f=_coaFlag(a);return f?(" coaflag"+(f==="nodate"?" nodate ylw":"")):"";}
 function _coaSticker(a){var f=_coaFlag(a);if(!f)return "";
@@ -3688,7 +3673,7 @@ var UNDO_LABELS={ownerIdSave:"Owner identity",saveAN:"Owner name",submitForm:"Sa
   confirmSell:"Mark as sold",confirmConsign:"Move to Consignment",confirmFraming:"Send to Framing",mActConfirm:"Move item",toggleMark:"Mark / unmark ★",unmarkAll:"Remove marks",
   importJSON:"Restore JSON backup",importCSV:"CSV import",_bpRun:"Replace photos from files",setPubOverride:"Public page setting",setPubPhoto:"Default photo",togPub:"Public list switch",changeAssetId:"Change ID",
   addCol:"Add column",hideCol:"Hide column",unhideCol:"Unhide column",renameCol:"Rename column",saveListEdit:"Edit dropdown list",resetListDef:"Reset dropdown list",togListCol:"Column on / off",resetListColsUI:"Reset columns",
-  delCC:"Delete custom column",renCC:"Rename custom column",setMove:"Allowed move switch",resetMoves:"Allow all moves",togFV:"Field visibility",nudgeF:"Field order",resetFO:"Reset field order",setPerDefault:"Default period",copyFOAll:"Copy field order to all lists",
+  delCC:"Delete custom column",renCC:"Rename custom column",setMove:"Allowed move switch",resetMoves:"Allow all moves",togFV:"Field visibility",nudgeF:"Field order",resetFO:"Reset field order",setPerDefault:"Default period",fdDrop:"Field order (drag)",cdD:"Column order (drag)",copyFOAll:"Copy field order to all lists",
   swapPhotos:"Swap photos",clearPhoto:"Remove photo",pickFile:"Photo",snapPhoto:"Photo",openCam:"Photo"};
 var UNDO_KEEP_OUT={acap_auth_time:1,acap_lic_v1:1,acap_lic_seen:1,acap_lic_legacy:1,acap_lic_popup:1,acap_devid_v1:1,acap_theme_v1:1,acap_iolog_v1:1,acap_pub_exp_v1:1,acap_pub_del_v1:1,acap_datamod_v1:1,acap_hint:1,acap_datefmt_v1:1,acap_colw_v3:1,acap_ownprint_v1:1};
 function _undoKeyOK(k){return k&&k.indexOf("acap_")===0&&k.indexOf("acap_ph_")!==0&&!UNDO_KEEP_OUT[k];}
@@ -3923,13 +3908,18 @@ function rDetail(){
   if(_detailSrc!=='coa')h+='<div style="font-family:var(--mo);font-size:15px;font-weight:600;color:var(--ac);">$'+parseFloat(a.currentValue||0).toLocaleString(undefined,{minimumFractionDigits:2})+'</div>';
   if(a.description)h+='<div style="font-size:12px;color:var(--mu);margin-top:5px;line-height:1.5;">'+esc(a.description)+'</div>';
   h+='</div></div>';
+  var _wishD=_detailSrc==="wish";
+  if(_wishD){ // session 13 (Jim): no QR tools / public page for Wish List items (not owned)
+    if(a.photo2||_photoCache2[a.id])h+='<div class="bcs"><div style="flex:1;font-size:11px;color:var(--mu);">\uD83D\uDDBC Default photo (Label Stickers): <select class="sel" style="font-size:11px;" onchange="setPubPhoto(\''+a.id+'\',this.value)"><option value="1"'+(a.pubPhoto!=="2"?' selected':'')+'>Photo 1</option><option value="2"'+(a.pubPhoto==="2"?' selected':'')+'>Photo 2</option></select></div></div>';
+  }else{
   h+='<div class="bcs"><div>';
   h+='<div style="font-family:var(--mo);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin-bottom:5px;font-weight:600;">QR Code</div>';
   h+=qrImgTag(qrPayload(a),"width:110px;height:110px;display:block;border:1px solid var(--b);border-radius:4px;")+'</div>';
-  h+='<div style="flex:1;padding-left:11px;"><div style="font-size:12px;color:var(--mu);margin-bottom:5px;">Scan the sticker with the app\'s Scan button.</div>';
-  h+='<button class="btn bs" style="font-size:11px;" onclick="printBC(\''+a.id+'\')">🏷 Label Sticker</button> <button class="btn bs" style="font-size:11px;" onclick="saveQRImg(\''+a.id+'\',\'jpeg\')">⬇ QR JPEG</button> <button class="btn bs" style="font-size:11px;" onclick="saveQRImg(\''+a.id+'\',\'png\')">⬇ PNG</button> <button class="btn bs" style="font-size:11px;" title="Bilingual letter for the owner with this ID" onclick="printQRLetter([\''+a.id+'\'])">\u2709 QR Letter'+(_isBuyer()?' (sample)':'')+'</button>'
+  h+='<div style="flex:1;padding-left:11px;"><div style="font-size:12px;color:var(--mu);margin-bottom:5px;">Scan the sticker with the app\'s Scan button. Stickers and the QR letter: 🖨 Print ▾.</div>';
+  h+='<button class="btn bs" style="font-size:11px;" onclick="saveQRImg(\''+a.id+'\',\'jpeg\')">⬇ QR JPEG</button> <button class="btn bs" style="font-size:11px;" onclick="saveQRImg(\''+a.id+'\',\'png\')">⬇ PNG</button>'
     +(_isBuyer()?'':'<div style="margin-top:8px;font-size:11px;color:var(--mu);">\uD83C\uDF10 Public page: <b>'+(isPublicItem(a)?'PUBLIC':'Private')+'</b> <select class="sel" style="font-size:11px;" onchange="setPubOverride(\''+a.id+'\',this.value)"><option value=""'+(!a.pubOverride?' selected':'')+'>Follow list setting</option><option value="on"'+(a.pubOverride==="on"?' selected':'')+'>Force public</option><option value="off"'+(a.pubOverride==="off"?' selected':'')+'>Force private</option></select></div>')
     +((a.photo2||_photoCache2[a.id])?'<div style="margin-top:6px;font-size:11px;color:var(--mu);">\uD83D\uDDBC Default photo (Label Stickers &amp; public page): <select class="sel" style="font-size:11px;" onchange="setPubPhoto(\''+a.id+'\',this.value)"><option value="1"'+(a.pubPhoto!=="2"?' selected':'')+'>Photo 1</option><option value="2"'+(a.pubPhoto==="2"?' selected':'')+'>Photo 2</option></select></div>':'')+'</div></div>';
+  }
   h+='<div class="dgrid">';
   sOrd.forEach(function(sec){
     var rows=sMap[sec].map(function(fd){var v=fv(fd,fd.k==="__marked"?"★ Yes":a[fd.k]);return v?'<div class="df"><span class="dl">'+fd.lbl+'</span><span class="dv">'+v+'</span></div>':"";}).join("");
@@ -3946,7 +3936,7 @@ function rDetail(){
 }
 
 // Settings
-var FO_TABS=[["inventory","Inventory"],["consign","Consignment"],["framing","Framing"],["wish","Wish List"],["sold","Sold"],["coa","Private COAs"]];
+var FO_TABS=[["inventory","Inventory"],["consign","Consignment"],["framing","Framing"],["sold","Sold"],["wish","Wish List"],["coa","Private COAs"]];
 function setFOList(l){_foList=l;render();}
 function rSettings(){
   var fds=allFDs(),F=_fo(_foList),fOrder=F.o,hiddenFlds=F.h;
@@ -3985,7 +3975,7 @@ function rCols(){
   var listName=_colsSettingsList||"inventory";
   var allFds2=[{k:"photo",lbl:"Photo (thumbnail)",sec:""}].concat(allFDs());
   var cols=getListCols(listName);
-  var LIST_TABS=[["inventory","Inventory"],["consign","Consignment"],["framing","Framing"],["wish","Wish List"],["sold","Sold"],["coa","Private COAs"]];
+  var LIST_TABS=[["inventory","Inventory"],["consign","Consignment"],["framing","Framing"],["sold","Sold"],["wish","Wish List"],["coa","Private COAs"]];
   var h='<div class="sw">';
   h+='<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:11px;">';
   LIST_TABS.forEach(function(t){h+='<button class="btn '+(listName===t[0]?"bs":"bg")+'" style="font-size:11px;" onclick="setColsSettingsList(\''+t[0]+'\')">'+t[1]+'</button>';});
@@ -4036,8 +4026,8 @@ function rCols(){
     h+='<div><div style="font-size:11px;font-weight:600;margin-bottom:3px;">'+cfg.label+'</div>';
     h+='<textarea id="dle_'+cfg.key+'" rows="3" style="width:100%;padding:5px 7px;border:1px solid var(--b);border-radius:var(--r);font-size:12px;font-family:var(--mo);color:var(--tx);-webkit-text-fill-color:var(--tx);background:var(--s);outline:none;resize:vertical;">'+vals.join("\n")+'</textarea>';
     h+='<div style="display:flex;gap:6px;margin-top:3px;">';
-    h+='<button class="btn bp" style="font-size:10px;" onclick="saveListEdit(this)">Save</button>';
-    h+='<button class="btn bg" style="font-size:10px;" onclick="resetListDef(this)">Default</button>';
+    h+='<button class="btn bp" style="font-size:10px;" onclick="saveListEdit(this)">Save '+cfg.label.replace(/\?$/,"")+'</button>';
+    h+='<button class="btn bg" style="font-size:10px;" onclick="resetListDef(this)">Default '+cfg.label.replace(/\?$/,"")+'</button>';
     h+='<span style="font-size:10px;color:var(--mu);line-height:2.4;">One per line</span>';
     h+='</div></div>';
   });
@@ -4162,7 +4152,7 @@ function _askOlder(o){
       +row("This file",_ioFmt(o.fileTime),(o.fileItems!=null?o.fileItems+" items":"")+(o.fileDateNote?(o.fileItems!=null?" · ":"")+o.fileDateNote:""))
       +row("App data now","Last changed "+_ioFmt(o.curTime),o.curItems+" items")
       +'<div style="font-size:12px;line-height:1.55;margin-top:11px;padding:9px 11px;border-radius:6px;background:var(--s2);border-left:4px solid var(--wn);">'+o.effect+'</div>'
-      +'<div style="font-size:11px;color:var(--mu);margin-top:9px;">Tip: Cancel, then make a 💾 JSON Backup of the current data first.</div></div>'
+      +'<div style="font-size:11px;color:var(--mu);margin-top:9px;">Tip: Cancel, then make a 📦 JSON Backup of the current data first.</div></div>'
       +'<div class="mft"><button class="btn bg" data-a="0">Cancel</button><button class="btn bok" data-a="1">Resume '+(o.kind==="csv"?"import":"restore")+'</button></div></div>';
     function done(v){document.removeEventListener("keydown",kd);bg.remove();res(v);}
     function kd(e){if(e.key==="Escape")done(false);}
@@ -4259,7 +4249,7 @@ function _bpShow(){
     });
     h+='</table>';
   }
-  h+='</div><div class="mft" style="align-items:center;"><span style="flex:1;font-size:11px;color:var(--mu);">Tip: make a 💾 JSON Backup first. Old photos can\'t be brought back otherwise.</span><button class="btn bg" onclick="_bpClose()">Cancel</button><button class="btn bok" id="bpGo" '+(sel?'':'disabled style="opacity:.5;"')+' onclick="_bpRun()">Replace '+sel+' photo'+(sel===1?'':'s')+'</button></div></div>';
+  h+='</div><div class="mft" style="align-items:center;"><span style="flex:1;font-size:11px;color:var(--mu);">Tip: make a 📦 JSON Backup first. Old photos can\'t be brought back otherwise.</span><button class="btn bg" onclick="_bpClose()">Cancel</button><button class="btn bok" id="bpGo" '+(sel?'':'disabled style="opacity:.5;"')+' onclick="_bpRun()">Replace '+sel+' photo'+(sel===1?'':'s')+'</button></div></div>';
   h+='<input type="file" id="bpDir" webkitdirectory directory multiple style="display:none" onchange="_bpAdd(this)"/><input type="file" id="bpFiles" accept="image/*" multiple style="display:none" onchange="_bpAdd(this)"/>';
   bg.innerHTML=h;document.body.appendChild(bg);
   var b=bg.querySelector(".mbd");if(b&&sc)b.scrollTop=sc;
@@ -4280,7 +4270,7 @@ async function _bpRun(){
   }
   saveAll();_ioStamp("photos");_bpClose();render();
   acAlert("✓ "+ok+" photo"+(ok===1?"":"s")+" replaced."+(bad.length?"\n\n"+bad.length+" file(s) could not be read (e.g. HEIC):\n"+bad.slice(0,10).join("\n")+(bad.length>10?"\n…":""):"")
-    +"\n\nNext:\n1. Make a 💾 JSON Backup.\n2. Public QR pages: “Export only new / changed” and upload the ZIP to jk-verify, so the scans show the sharper photos.");
+    +"\n\nNext:\n1. Make a 📦 JSON Backup.\n2. Public QR pages: “Export only new / changed” and upload the ZIP to jk-verify, so the scans show the sharper photos.");
 }
 // Phone header (session 10/11, Jim): row 1 = ☰ + icon + owner name centred + Scan; row 2 (#TBT) = page/list name + search + 💾 Save + ＋ + ⋯ (session 11)
 var _tbMQ=window.matchMedia?window.matchMedia("(max-width:680px),(orientation:landscape) and (max-height:500px) and (max-width:1000px)"):null;
@@ -4319,8 +4309,8 @@ function _tbSync(){
   var lb=G("LB"),fp=G("FP"),ch=G("FCH");
   if(lb)lb.style.display=isL?"":"none";
   if(fp)fp.style.display=isL&&_fpOpen?"":"none";
-  var ba=G("bAdd");if(ba)ba.style.display=isL&&view!=="sold"?"":"none";
-  var bn=G("bNew");if(bn)bn.style.display=(!isL&&view!=="form"&&view!=="detail")?"":"none";
+  var ba=G("bAdd");if(ba)ba.style.display=(view==="table"||view==="wish"||view==="coa")?"":"none";
+  var bn=G("bNew");if(bn)bn.style.display=view==="dash"?"":"none";
   if(!isL){if(ch)ch.style.display="none";return;}
   var n=0,chips=[];
   FILT_IDS.forEach(function(f){var el=_tbVis(f[0]);if(el&&el.value){n++;var t=el.options[el.selectedIndex]?el.options[el.selectedIndex].text:el.value;chips.push([f[0],f[1]+": "+t]);}});
@@ -4356,9 +4346,11 @@ function _printMarked(kind){
   if(kind==="label")_openStickerWindow(arr,lbl+" Label Stickers (marked)",false);
   else printQRSheet(arr,lbl+(kind==="verify"?" QR Verify":" QR Stickers")+" (marked)",kind==="verify");
 }
-function tbAdd(){
-  var v=view;
-  if(v==="consign")newConsignAsset();else if(v==="framing")newFramingAsset();else if(v==="wish")newWishAsset();else if(v==="coa")newCOAAsset();else newAsset();
+// session 13 (Jim): ＋ Add exists on the Dashboard (adds to Inventory), Inventory, Wish List and Private COAs, and asks first
+async function tbAdd(){
+  var v=view,nm=v==="wish"?"Wish List":v==="coa"?"Private COAs":"Inventory";
+  if(!(await acConfirm("Add to the "+nm+" List?","Add")))return;
+  if(v==="wish")newWishAsset();else if(v==="coa")newCOAAsset();else newAsset();
 }
 // ---- Phone Back button (session 11, Jim): Back first closes the open menu / window / side menu; if nothing is open it asks "Leave Asset Capitalizer?" (Cancel / Leave).
 // v2: uses CloseWatcher (Chrome 120+, Android Back) so no extra history entries are added: Leave can then close the installed app (window.close). Older browsers: history fallback.
@@ -4445,21 +4437,25 @@ function tbMenu(btn,kind){
     if(kind==="pqd"){
       if(!one)return;
       it.push(["🏷 Label Sticker",function(){printBC(one.id);}]);
+      if(_viewOfItem(one.id)!=="wish"){
       it.push(["▣ QR Sticker",function(){printQRSheet([one],"QR Sticker "+_qrRef(one.id),0);}]);
       if(_isBuyer()){it.push(["✔ QR Verify (sample)",function(){sampleQRVerify();}]);it.push(["✉ QR letter (sample)",function(){sampleQRLetter();}]);}
       else{it.push(["✔ QR Verify",function(){printQRSheet([one],"QR Verify "+_qrRef(one.id),1);}]);
       it.push(["✉ QR letter",function(){printQRLetter([one.id]);}]);}
+      }
     }else{
       if(v!=="list")it.push(["🖨 Print list",function(){openPrintDlg();}]);
       it.push(["🏷 Label Stickers",function(){printCurrentListStickers();}]);
       if(v==="list")it.push(["🏷 Label Stickers — Inventory",function(){printStickers();}]);
       it.push(["🏷 Label Stickers (★ marked)",function(){_printMarked("label");},1]);
+      if(v!=="wish"){
       it.push(["▣ QR Stickers",function(){qrSheetsClick(0);}]);
       it.push(["▣ QR Stickers (★ marked)",function(){_printMarked("qr");}]);
       if(_isBuyer()){it.push(["✔ QR Verify (sample)",function(){sampleQRVerify();}]);it.push(["✉ QR letter (sample)",function(){sampleQRLetter();}]);}
       else{it.push(["✔ QR Verify",function(){qrSheetsClick(1);}]);
       it.push(["✔ QR Verify (★ marked)",function(){_printMarked("verify");}]);
       if(v!=="list")it.push(["✉ QR letter (★ marked)",function(){qrLetterMarked(lk);}]);}
+      }
       if(v==="list")it.push(["🖨 Print all lists",function(){printAllLists();}]);
       it.push(["☆ Unmark all",function(){unmarkAll();}]);
     }
@@ -4539,44 +4535,44 @@ async function resetMoves(){if(!(await acConfirm("Allow all moves again?","Allow
 function _syncMoveWin(){[["mvSold","sold"],["mvCons","consign"],["mvFram","framing"]].forEach(function(x){var b=G(x[0]);if(b)b.style.display=_mvOK("inventory",x[1])?"":"none";});}
 function openMoveWin(id){confirmId=id;_syncMoveWin();var m=G("mConfirm");if(m)m.style.display="flex";}
 // ---- Help & Guide (session 11, Jim). RULE: update HELP_SECTIONS (and HELP_UPDATED) in the same delivery as any change to buttons or functions.
-var HELP_UPDATED="5 Dec 2026";
+var HELP_UPDATED="6 Dec 2026";
 var HELP_SECTIONS=[
 ["🚀","Getting started",
  "<p>Asset Capitalizer keeps your collection in <b>six lists</b>: Inventory, Consignment, Framing / Restoration, Sold, Wish List and Private COAs. Use the <b>☰ menu</b> (left) to open a list or page, and the <b>⋯ menu</b> (top right) for app settings.</p>"
-+"<ul><li>Your data is saved <b>on this device only</b>, inside the browser. Nothing is sent to the internet.</li><li>To use the same data on another device, make a <b>💾 JSON backup</b> and open it there (see <i>Backups</i>).</li><li>The app works <b>offline</b> once it has been opened online one time.</li><li>On a phone, <b>Back</b> first closes an open menu or window; otherwise the app asks <i>Leave Asset Capitalizer?</i>: <b>Leave</b> closes the app, <b>Cancel</b> stays.</li><li><b>↶ Undo</b> (next to 💾 Save; <b>Ctrl+Z</b> on PC) reverses the <b>last action</b> that changed your data or settings — edits, deletes, moves, marks, photos, columns, field order, a restored backup… The app keeps the <b>last 10 actions</b> until it is closed. It asks first, then reloads with everything as it was before (prices hidden again). The button is grey when there is nothing to undo; hold the mouse over it to see what it would undo.</li><li>On a phone or tablet, every filled date box has a small <b>✕</b> inside it: tap it to clear the date (the PC date picker already has its own Clear).</li><li>Questions before an action (delete, hide a column, remove marks…) open in the app\'s own <b>Asset Capitalizer</b> window: the right button names the action (red = deleting), <b>Cancel</b> changes nothing. <b>Enter</b> = the action, <b>Esc</b> or phone <b>Back</b> = Cancel.</li></ul>"],
++"<ul><li>Your data is saved <b>on this device only</b>, inside the browser. Nothing is sent to the internet.</li><li>To use the same data on another device, make a <b>📦 JSON backup</b> and open it there (see <i>Backups</i>).</li><li>The app works <b>offline</b> once it has been opened online one time.</li><li>On a phone, <b>Back</b> first closes an open menu or window; otherwise the app asks <i>Leave Asset Capitalizer?</i>: <b>Leave</b> closes the app, <b>Cancel</b> stays.</li><li><b>↶ Undo</b> (next to 💾 Save; <b>Ctrl+Z</b> on PC) reverses the <b>last action</b> that changed your data or settings — edits, deletes, moves, marks, photos, columns, field order, a restored backup… The app keeps the <b>last 10 actions</b> until it is closed. It asks first, then reloads with everything as it was before (prices hidden again). The button is grey when there is nothing to undo; hold the mouse over it to see what it would undo.</li><li>On a phone or tablet, every filled date box has a small <b>✕</b> inside it: tap it to clear the date (the PC date picker already has its own Clear).</li><li>Questions before an action (delete, hide a column, remove marks…) open in the app\'s own <b>Asset Capitalizer</b> window: the right button names the action (red = deleting), <b>Cancel</b> changes nothing. <b>Enter</b> = the action, <b>Esc</b> or phone <b>Back</b> = Cancel.</li></ul>"],
 ["🧭","The header (top bar)",
- "<ul><li><b>☰</b> opens the left menu (pages and lists).</li><li><b>Emblem</b> (top left), <b>owner name</b> or <b>full logo</b> (centre): click any of them to go to the <b>Dashboard</b>.</li><li><b>Scan</b>: scan a QR sticker with the camera to open its item.</li><li><b>💾 Save</b>: saves now (the app also saves by itself).</li><li><b>＋</b>: add a new item (on pages that are not lists).</li><li><b>⋯</b>: Owner identity, Licence, Night / Day mode, Date format (tap it to see the choices), Calculator, Storage and Help. Touch anywhere outside the menu to close it (that touch only closes the menu; it doesn't press anything underneath).</li></ul>"
+ "<ul><li><b>☰</b> opens the left menu (pages and lists).</li><li><b>Emblem</b> (top left), <b>owner name</b> or <b>full logo</b> (centre): click any of them to go to the <b>Dashboard</b>.</li><li><b>Scan</b>: scan a QR sticker with the camera to open its item.</li><li><b>💾 Save</b>: saves now on this device (the app also saves by itself). It is not a backup file: for that use 📦 JSON Backup.</li><li><b>＋</b>: add a new item (on pages that are not lists).</li><li><b>⋯</b>: Owner identity, Licence, Night / Day mode, Date format (tap it to see the choices), Calculator, Storage and Help. Touch anywhere outside the menu to close it (that touch only closes the menu; it doesn't press anything underneath).</li></ul>"
 +"<p>On a phone the page name, Save, ＋ and ⋯ sit on the second line.</p>"],
 ["👤","Owner identity (emblem, name, full logo)",
  "<p>⋯ → <b>Owner identity</b>.</p><ul><li><b>Emblem</b> (optional): a small square picture at the top left.</li><li><b>Centre</b>: choose <b>one</b>: your <b>owner name</b> as text, or a <b>full logo</b> (a picture that already contains your name).</li><li>Pictures: <b>JPEG, PNG or TIFF</b>. PNG and TIFF keep a transparent background. Upload large TIFF files on a PC.</li><li>The name is still used for the browser tab title even when the full logo is shown.</li><li>All of this is kept in your JSON backups.</li></ul>"],
 ["📋","Lists and the Dashboard",
  "<ul><li><b>Dashboard</b>: totals per list, <b>In Possession</b> (Inventory + Consignment + Framing), Tracked and All Items. Prices are <b>hidden ($*****)</b> each time the app opens: click the <b>In Possession</b> line (👁 / 🙈) to show or hide them. The item counts on the Dashboard and in the left menu (**) are hidden and shown with them.</li><li><b>All Assets</b>: every list together, as cards; use the chips to show In Possession or Tracked only.</li><li>The left menu shows <b>Items in Possession | N</b> and the count per category.</li></ul>"],
 ["➕","Adding and editing items",
- "<ul><li><b>＋ Add</b> in a list opens the form for that list. Fill the fields, add up to <b>two photos</b>, then Save.</li><li><b>Cancel</b> asks before throwing away what you typed.</li><li>Click an item’s <b>ID</b> (or its card in All Assets) to open the <b>Asset Detail</b> page.</li><li>Click a cell in a table to <b>edit it in place</b>. On a phone or tablet, the first touch anywhere else only closes the cell (what you typed is saved); touch again to do the next thing.</li><li><b>Photos</b>: <b>⇄ Swap</b> exchanges photo 1 and photo 2, and the <b>Default Photo</b> choice moves with its photo. An item with no photo at all shows a yellow <b>📷 NO PHOTO</b> tag in the list, a sticker on its detail page and edit box, a count on the Dashboard card and a <b>No photo</b> warning in Filters ▾ (also the <b>Photo</b> pull-down).</li><li>The order of the fields in the form: ☰ → <b>Field Order</b> (one order per list).</li></ul>"],
+ "<ul><li><b>＋ Add</b> is on the <b>Dashboard</b> (adds to Inventory) and in the <b>Inventory</b>, <b>Wish List</b> and <b>Private COAs</b> lists. It asks “Add to the … List?”, then opens the form: fill the fields, add up to <b>two photos</b>, then Save. Consignment, Framing and Sold receive items only by moves (⇄ Actions).</li><li>In the edit form, the button next to “EDITING: <i>ID</i>” <b>changes the item’s ID</b> (its QR code stays the same).</li><li><b>Cancel</b> asks before throwing away what you typed.</li><li>Click an item’s <b>ID</b> (or its card in All Assets) to open the <b>Asset Detail</b> page.</li><li>Click a cell in a table to <b>edit it in place</b>. On a phone or tablet, the first touch anywhere else only closes the cell (what you typed is saved); touch again to do the next thing.</li><li><b>Photos</b>: <b>⇄ Swap</b> exchanges photo 1 and photo 2, and the <b>Default Photo</b> choice moves with its photo. An item with no photo at all shows a yellow <b>📷 NO PHOTO</b> tag in the list, a sticker on its detail page and edit box, a count on the Dashboard card and a <b>No photo</b> warning in Filters ▾ (also the <b>Photo</b> pull-down).</li><li>The order of the fields in the form: ☰ → <b>Field Order</b> (one order per list).</li></ul>"],
 ["📜","Private COAs: retrieval reminder",
  "<ul><li><b>COA Retrieved On</b> = the date the owner collected the certificate (after COA Issue Date, in the form, the detail page and the list). New COAs start empty: fill it when the owner collects.</li><li>A red <b>NOT RETRIEVED</b> ribbon appears on the line, the detail page, the edit box and the printed list when the COA was issued <b>more than 7 days ago</b> and has no retrieval date. It disappears as soon as you fill the date.</li><li>An yellow <b>NO ISSUE DATE</b> ribbon appears on every COA without an issue date.</li><li>The Dashboard Private COAs card shows how many are <b>not retrieved</b> / have <b>no issue date</b>: tap it to see them. In the list: Filters → <b>Retrieval</b>.</li></ul>"],
 ["⏱","Consignment and Framing: periods and history",
  "<ul><li><b>Consignment Start</b> + <b>Consignment Period (days)</b> → the item <b>ends on</b> start + period. <b>Framing Start</b> + <b>Expected Period (days)</b> → <b>expected back on</b>. The start date is filled automatically when an item is moved in; you can change it.</li><li>An empty period uses the list's <b>default</b> (Consignment 90 days, Framing 30 days): change it with the <b>⏱ Default period</b> button at the top of the list.</li><li>Ribbons on the line, the detail page, the edit box and the printed list: amber <b>ENDING SOON</b> (14 days before) / <b>DUE SOON</b> (7 days before), red <b>OVERDUE</b> / <b>LATE</b>, yellow <b>NO START DATE</b>. The Dashboard cards count them (tap to see them); in the list: <b>Filters ▾</b> shows the warnings that exist as coloured buttons with their count (tap one to see only those, tap again to show all), or use the <b>Period</b> pull-down.</li><li>When the item leaves the list (to Inventory, Sold, Framing…) the period stops and is saved in its <b>⏱ Period history</b> (detail page): start, period, end, date it left, where it went, on time or days late. The history stays with the item for good and is in the backups, the printed list and the CSV backup.</li></ul>"],
 ["⇄","Actions and moves between lists",
- "<ul><li>Every row has a sky-blue <b>⇄ Actions</b> button: move to Consignment / Framing, mark as Sold, restore, buy a Wish List item, add a COA to the Wish List…</li><li>The Asset Detail page has the same <b>⇄ Actions</b> button.</li><li><b>Private COAs → Sold</b> (Actions → 💰 Mark as Sold): the record <b>moves</b> to Sold (it leaves Private COAs and their fees total) and keeps its ID, QR code, value, COA number and every other detail. You are asked the location, the <b>net share</b> and the <b>gross price</b>, which are added to the Sold totals. <b>Restore</b> on that sold item sends it back to Private COAs (an item sold from Consignment goes back to Consignment).</li><li>☰ → <b>Allowed Moves</b>: switch off moves you never want (they disappear from the menus). Wish List → Consignment / Framing start switched off.</li><li>🗑 deletes, always after a confirmation.</li></ul>"],
+ "<ul><li>Every row has a sky-blue <b>⇄ Actions</b> button: move to Consignment / Framing, mark as Sold, restore, buy a Wish List item, add a COA to the Wish List…</li><li>The Actions window always starts with <b>✏ Edit</b>, then the moves allowed for that list. The Asset Detail page has the same <b>⇄ Actions</b> button.</li><li>On the Asset Detail page, <b>‹ ›</b> go to the previous / next item of the same list; <b>← Back</b> returns to the list.</li><li><b>🗑 Delete</b> asks twice. Right after, <b>↶ Undo</b> can still bring the item back.</li><li><b>Private COAs → Sold</b> (Actions → 💰 Mark as Sold): the record <b>moves</b> to Sold (it leaves Private COAs and their fees total) and keeps its ID, QR code, value, COA number and every other detail. You are asked the location, the <b>net share</b> and the <b>gross price</b>, which are added to the Sold totals. <b>Restore</b> on that sold item sends it back to Private COAs (an item sold from Consignment goes back to Consignment).</li><li>☰ → <b>Allowed Moves</b>: switch off moves you never want (they disappear from the menus). Wish List → Consignment / Framing start switched off.</li><li>🗑 deletes, always after a confirmation.</li></ul>"],
 ["🔎","Search, filters, sort and ★ marks",
  "<ul><li><b>Search</b> finds an item by any text, its ID or its QR code (e.g. QR-A100).</li><li><b>⚲ Filters</b>: category, condition, medium… Active filters show as chips; <b>Clear all filters</b> removes them.</li><li><b>★ marks</b>: click the star on a row to mark it; <b>☆ Marked</b> shows only the marked ones. Marked items are used for printing stickers and letters. <b>Unmark all</b> is in the Print &amp; QR menu.</li><li>The sort pull-down changes the order of the rows.</li></ul>"],
 ["▥","Columns and views",
- "<ul><li><b>▥ View</b>: add a column, unhide columns, Manage Columns, Field Order, row height.</li><li>The <b>✕</b> in a column title hides it (after a confirmation; no data is deleted).</li><li>Drag the left edge of a column title to make it wider or narrower (saved per list).</li><li>Click a column title’s text to <b>rename</b> it; the new name is saved when you click elsewhere.</li></ul>"],
+ "<ul><li><b>▥ View</b>: add a column, unhide columns, Manage Columns, Field Order, row height.</li><li>The <b>✕</b> in a column title hides it (after a confirmation; no data is deleted).</li><li>Drag the left edge of a column title to make it wider or narrower (saved per list).</li><li>Click a column title’s text to <b>rename</b> it; the new name is saved when you click elsewhere.</li><li><b>Drag a column title</b> onto another to change the column order.</li><li>☰ → <b>Field Order</b>: drag a field or use ▲ ▼, its switch shows / hides it; <b>⧉ Copy to all lists</b> gives every list the same order; ↺ Reset goes back to the default. Both orders can be undone with ↶ Undo.</li></ul>"],
 ["🖨","Printing",
  "<p><b>🖨 Print &amp; QR</b> menu of each list:</p><ul><li><b>Print list</b>: paper size, font, photos, and two remembered ticks: <b>Print the emblem</b> and <b>Print the owner name / full logo</b>. Pages are numbered <i>Page x of y</i>.</li><li><b>Label Stickers</b>: photo, title, size and medium.</li><li><b>QR Stickers</b>: 4 × 11 QR codes per A4 sheet.</li><li><b>QR Verify</b>: QR stickers with “VERIFY YOUR QR”.</li><li><b>QR letter</b>: the bilingual letter for owners (★ marked items).</li><li>All Assets also has <b>Print all lists</b>.</li></ul><p>Tip: in the browser print window, switch off its own <i>Headers and footers</i>.</p>"],
 ["🔳","QR codes and public pages",
- "<ul><li>Each item has its own QR code; it never changes, even when the item moves to another list.</li><li>The Asset Detail page can save the QR as PNG / JPG and print the QR letter.</li><li>Import / Export → <b>Public QR pages</b>: choose which lists are public, then <b>Export only new / changed</b> and upload the ZIP to the verify site. A public item moved to Inventory or Framing becomes private automatically; after the next export and upload its scan shows the private message.</li><li>Its photo stays in the repo (uploads can\'t delete files). The export then opens <b>🗑 Photos to delete from the repo</b> (also a button in the Public QR pages box until done): delete those files on GitHub and tick ✓ Deleted.</li><li>The <b>All QR codes list (CSV)</b> and <b>_private_index</b> files are private: never upload them.</li></ul><p class=\"hlpnote\">In buyer copies this part shows samples only.</p>"],
+ "<ul><li>Each item has its own QR code; it never changes, even when the item moves to another list.</li><li>The Asset Detail page saves the QR as <b>JPEG / PNG</b>; QR stickers, QR Verify and the QR letter are in its <b>🖨 Print ▾</b>. Its <b>Public page</b> setting: <i>Follow list setting</i>, <i>Force public</i> or <i>Force private</i> for that item only. Wish List items have no QR tools.</li><li>Import / Export → <b>Public QR pages</b>: choose which lists are public (the Wish List never is), then <b>Export only new / changed</b> and upload the ZIP to the verify site. <b>Export everything</b> rebuilds every public page (after many changes, or to start the repo again); <i>only new / changed</i> is the normal one. A public item moved to Inventory or Framing becomes private automatically (unless that list is itself switched public); after the next export and upload its scan shows the private message.</li><li>Its photo stays in the repo (uploads can\'t delete files). The export then opens <b>🗑 Photos to delete from the repo</b> (also a button in the Public QR pages box until done): delete those files on GitHub and tick ✓ Deleted.</li><li>The <b>All QR codes list (CSV)</b> and <b>_private_index</b> files are private: never upload them.</li></ul><p class=\"hlpnote\">In buyer copies this part shows samples only.</p>"],
 ["🖼","Photos",
  "<ul><li>Two photos per item; choose which one is the default (used on stickers and public pages).</li><li>Import / Export → <b>🖼 Photos</b>: replace many photos at once from files named like <i>007 Title 1977, oil on canvas, 50x50cm.jpg</i> (007 = item AST-007).</li></ul>"],
 ["💾","Backups, Import and Export",
- "<ul><li><b>💾 Save (JSON backup)</b> is the <b>only complete backup</b>: all lists, photos, settings, owner identity. Make one regularly and keep it safe.</li><li><b>Import</b> a JSON backup to restore it (on this or another device). The app warns you if the file is <b>older</b> than your current data.</li><li><b>CSV backup — all data</b>: one table with every item of every list (no photos), handy for Excel.</li><li>Under each button, <i>Last: …</i> shows when you last used it on this device.</li></ul>"],
+ "<ul><li><b>📦 JSON Backup</b> (Import / Export page) is the <b>only complete backup</b>: all lists, photos, settings, owner identity. Make one regularly and keep it safe.</li><li><b>Import</b> a JSON backup to restore it (on this or another device). The app warns you if the file is <b>older</b> than your current data.</li><li><b>CSV backup — all data</b>: one table with every item of every list (no photos), handy for Excel. <b>Export CSV</b> buttons give one list at a time; <b>Import CSV</b> adds items to the Inventory from a CSV table.</li><li>Under each button, <i>Last: …</i> shows when you last used it on this device.</li></ul>"],
 ["⚖️","Legal Info",
  "<ul><li>Each list has a <b>Legal Info</b> note, <b>always hidden</b> when the app opens.</li><li><b>🔓 Show</b> asks for your login password or PIN. While hidden it is also left out of printing.</li></ul>"],
 ["📅","Date format, night mode, calculator",
  "<ul><li>⋯ → <b>Date format</b> (tap it to open the choices): dd-mm-yyyy, dd/mm/yyyy, mm/dd/yyyy, yyyy-mm-dd or dd MMM yyyy.</li><li>⋯ → <b>Night mode / Day mode</b>.</li><li>⋯ → <b>Calculator</b> (drag it by its title bar) and <b>Storage</b> (how much space your data uses).</li></ul>"],
 ["🔐","Security and licence",
- "<ul><li>☰ → <b>Security</b>: your login password and PIN.</li><li>⋯ → <b>🔑 Licence</b>: shows your licence and this device’s code. A key works on one device only. When a licence ends the app becomes <b>read-only</b> (you can still view, search, print and export).</li></ul>"],
+ "<ul><li>☰ → <b>Security</b>: your login password and PIN, and <b>🔒 Lock Now</b> (also 🔒 in the left menu). The app locks itself after 8 hours.</li><li>⋯ → <b>🔑 Licence</b>: shows your licence and this device’s code. A key works on one device only. When a licence ends the app becomes <b>read-only</b> (you can still view, search, print and export).</li></ul>"],
 ["📲","Install and offline use",
  "<ul><li>Import / Export → <b>Install</b> (or the browser’s <i>Install app / Add to Home screen</i>) puts the app on your phone or PC like a normal app.</li><li>After an app update, open it once while online on each device.</li><li><b>iPhone / iPad</b>: the home-screen app has its own storage. Make a JSON backup before removing it.</li></ul>"]
 ];
@@ -4641,10 +4637,6 @@ function qrLetterMarked(list){
 }
 function rIO(){
   var h='<div style="max-width:540px;margin:0 auto;">';
-  h+='<div style="background:#1d1b16;border-radius:var(--r);padding:16px;margin-bottom:11px;border:2px solid var(--ac);">';
-  h+='<div style="font-family:var(--mo);font-size:11px;color:#ece7d9;margin-bottom:5px;font-weight:600;">💾 SAVE ALL DATA</div>';
-  h+='<div style="font-size:13px;color:#aaa;margin-bottom:11px;line-height:1.6;">Data auto-saves when you switch away. Tap to force-save now.</div>';
-  h+=_ioBtn('<button class="btn bok" style="width:100%;font-size:13px;padding:10px;" onclick="saveAll();_ioStamp(\'save\');toast(\'All data saved\')">💾 Save Now</button>','save').replace('class="iolast"','class="iolast iodark"').replace('class="iob"','class="iob iofull"')+'</div>';
   h+='<div style="background:var(--s);border:1px solid var(--b);border-radius:var(--r);padding:15px;margin-bottom:11px;">';
   h+='<h3 style="font-family:var(--mo);font-size:11px;letter-spacing:.06em;margin-bottom:8px;">IMPORT</h3>';
   h+='<div style="display:flex;gap:7px;flex-wrap:wrap;">';
@@ -4656,7 +4648,7 @@ function rIO(){
   h+='<h3 style="font-family:var(--mo);font-size:11px;letter-spacing:.06em;margin-bottom:5px;">EXPORT</h3>';
   h+='<div style="font-size:13px;color:var(--mu);margin-bottom:11px;">'+(assets.length+soldAssets.length+consignAssets.length+framingAssets.length+wishAssets.length+coaAssets.length)+' total records ('+assets.length+' inv · '+consignAssets.length+' con · '+framingAssets.length+' fram · '+soldAssets.length+' sold · '+wishAssets.length+' wish · '+coaAssets.length+' priv.coll). JSON includes all lists + photos.</div>';
   h+='<div style="display:flex;gap:7px;flex-wrap:wrap;">';
-  h+=_ioBtn('<button class="btn bp" onclick="exportJSON()">💾 JSON Backup</button>','backup');
+  h+=_ioBtn('<button class="btn bp" onclick="exportJSON()">📦 JSON Backup</button>','backup');
   h+=_ioBtn('<button class="btn bp" onclick="exportAllCSV()">📊 CSV Backup — all data</button>','csvall');
   h+=_ioBtn('<button class="btn bg" onclick="exportCSV()">📊 Export CSV — Inventory</button>','csv')+'</div>';
   h+='<div style="margin-top:10px;font-size:12px;color:var(--mu);">📊 Export CSV (opens in Excel) for the other lists:</div><div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:6px;">'
@@ -5331,9 +5323,7 @@ function _nextCOAId(){
   });
   return "COA-"+String(max+1).padStart(3,"0");
 }
-function _nextFramingSeq(){
-  return _nextSeq();
-}
+
 
 function commitSoldCell(aid,key,val,old){
   var a=soldAssets.find(function(x){return x.id===aid;});if(!a||val===old)return;
@@ -5578,39 +5568,13 @@ function showListAction(listType){
   }
   var wrap=document.createElement("div");
   wrap.style.cssText="display:flex;flex-direction:column;gap:8px;";
-  if(listType==="inventory"){
-    if(title)title.textContent="ASSET ACTIONS";
-    wrap.appendChild(mb("#2f4a6d","&#x270F;","Edit Asset",function(){editAsset(id);}));
-    if(_mvOK("inventory","sold")||_mvOK("inventory","consign")||_mvOK("inventory","framing"))wrap.appendChild(mb("#888","&#x1F4B0;","Sell / Move / Send...",function(){openMoveWin(id);}));
-  } else if(listType==="consign"){
-    if(title)title.textContent="CONSIGNMENT ACTIONS";
-    if(_mvOK("consign","inventory"))wrap.appendChild(mb("#2f4a6d","&#x21A9;","Restore to Inventory",function(){restoreToInventory(id);}));
-    if(_mvOK("consign","framing"))wrap.appendChild(mb("#a8741f","&#x1F58C;","Send to Framing",function(){moveToFraming(id);}));
-    if(_mvOK("consign","sold"))wrap.appendChild(mb("#7d2e3a","&#x1F4B0;","Mark as Sold",function(){moveToSold(id);}));
-  } else if(listType==="framing"){
-    if(title)title.textContent="FRAMING ACTIONS";
-    if(_mvOK("framing","inventory"))wrap.appendChild(mb("#2f4a6d","&#x21A9;","Restore to Inventory",function(){restoreToInventory(id);}));
-    if(_mvOK("framing","consign"))wrap.appendChild(mb("#2f7a74","&#x1F4E6;","Send to Consignment",function(){moveToConsign(id);}));
-    if(_mvOK("framing","sold"))wrap.appendChild(mb("#7d2e3a","&#x1F4B0;","Mark as Sold",function(){moveToSold(id);}));
-  } else if(listType==="sold"){
-    if(title)title.textContent="SOLD ASSET ACTIONS";
-    var _sa=soldAssets.find(function(x){return x.id===id;})||{};
-    if(_mvOK("sold","inventory")){
-      if(_sa.source==="coa")wrap.appendChild(mb("#6e4a86","&#x21A9;","Restore to Private COAs",function(){restoreAsset({getAttribute:function(){return id;}});}));
-      else if(_sa.source==="consignment")wrap.appendChild(mb("#2f7a74","&#x21A9;","Restore to Consignment",function(){restoreAsset({getAttribute:function(){return id;}});}));
-      else wrap.appendChild(mb("#2f4a6d","&#x21A9;","Restore to Inventory",function(){restoreToInventory(id);}));}
-  } else if(listType==="wish"){
-    if(title)title.textContent="WISH LIST ACTIONS";
-    if(_mvOK("wish","inventory"))wrap.appendChild(mb("#4f7a3a","&#x1F4B0;","Buy \u2192 Add to Inventory",function(){buyWishAsset(id);}));
-    if(_mvOK("wish","consign"))wrap.appendChild(mb("#2f7a74","&#x1F4B0;","Buy \u2192 Send to Consignment",function(){buyWishAsset(id,"consign");}));
-    if(_mvOK("wish","framing"))wrap.appendChild(mb("#a8741f","&#x1F4B0;","Buy \u2192 Send to Framing",function(){buyWishAsset(id,"framing");}));
-    wrap.appendChild(mb("#2f4a6d","&#x270F;","Edit",function(){editAsset(id);}));
-  } else if(listType==="coa"){
-    if(title)title.textContent="PRIVATE COLLECTION ACTIONS";
-    wrap.appendChild(mb("#2f4a6d","&#x270F;","Edit",function(){editAsset(id);}));
-    if(_mvOK("coa","wish"))wrap.appendChild(mb("#4f7a3a","&#x2B50;","Add to Wish List",function(){addCOAToWish(id);}));
-    if(_mvOK("coa","sold"))wrap.appendChild(mb("#7d2e3a","&#x1F4B0;","Mark as Sold",function(){moveToSold(id);}));
-  }
+  // session 13 (Jim): every list = ✏ Edit, then its allowed moves (same list as the detail page's ⇄ Actions)
+  var _TT={inventory:"ASSET ACTIONS",consign:"CONSIGNMENT ACTIONS",framing:"FRAMING ACTIONS",sold:"SOLD ASSET ACTIONS",wish:"WISH LIST ACTIONS",coa:"PRIVATE COA ACTIONS"};
+  if(title)title.textContent=_TT[listType]||"ACTIONS";
+  var _a=_findAsset(id);
+  wrap.appendChild(mb("#4a5568","&#x270F;","Edit",function(){editAsset(id);}));
+  if(_a)_detailMoves(listType==="table"?"inventory":listType,_a).forEach(function(m){
+    var b=mb(m[2],"",m[0],function(){(new Function(m[1]))();});wrap.appendChild(b);});
   body.innerHTML="";
   body.appendChild(wrap);
   document.getElementById("mListAction").style.display="flex";
@@ -5619,20 +5583,20 @@ async function safeDelete(listType, btn){
   var id=btn?btn.getAttribute("data-id"):confirmId;
   var a=_findAsset(id);
   var name=a?(a.name||id):id;
-  if(!(await acConfirm("Delete \""+name+"\" permanently?\n\nThis cannot be undone.","Delete",true)))return;
+  if(!(await acConfirm("Delete \""+name+"\" permanently?\n\nIf you change your mind, ↶ Undo brings it back right after (last 10 actions).","Delete",true)))return;
   if(!(await acConfirm("Are you REALLY sure you want to permanently delete \""+name+"\"?\n\nClick \"Yes, delete permanently\" only if you are certain.","Yes, delete permanently",true)))return;
   closeM("mListAction");closeM("mConfirm");
   if(listType==="inv"||listType==="inventory"){confirmId=id;confirmDel();}
-  else if(listType==="consign"){delConsignAsset(id);}
-  else if(listType==="framing"){delFramingAsset(id);}
+  else if(listType==="consign"){delConsignAsset(id,1);}
+  else if(listType==="framing"){delFramingAsset(id,1);}
   else if(listType==="sold"){
     soldAssets=soldAssets.filter(function(x){return x.id!==id;});
     deletePhoto(id);deletePhoto2(id);saveAll();
     if(view==="detail")backFromDetail();else render();
     toast("Deleted","i");
   }
-  else if(listType==="wish"){delWishAsset(id);}
-  else if(listType==="coa"){delCOAAsset(id);}
+  else if(listType==="wish"){delWishAsset(id,1);}
+  else if(listType==="coa"){delCOAAsset(id,1);}
 }
 document.addEventListener("DOMContentLoaded",function(){
   _syncThemeBtn();
