@@ -4565,7 +4565,7 @@ var HELP_SECTIONS=[
 ["🖨","Printing",
  "<p><b>🖨 Print &amp; QR</b> menu of each list:</p><ul><li><b>Print list</b>: paper size, font, photos, and two remembered ticks: <b>Print the emblem</b> and <b>Print the owner name / full logo</b>. Pages are numbered <i>Page x of y</i>.</li><li><b>Label Stickers</b>: photo, title, size and medium.</li><li><b>QR Stickers</b>: 4 × 11 QR codes per A4 sheet.</li><li><b>QR Verify</b>: QR stickers with “VERIFY YOUR QR”.</li><li><b>QR letter</b>: the bilingual letter for owners (★ marked items).</li><li>All Assets also has <b>Print all lists</b>.</li></ul><p>Tip: in the browser print window, switch off its own <i>Headers and footers</i>.</p>"],
 ["🔳","QR codes and public pages",
- "<ul><li>Each item has its own QR code; it never changes, even when the item moves to another list.</li><li>The Asset Detail page saves the QR as <b>JPEG / PNG</b>; QR stickers, QR Verify and the QR letter are in its <b>🖨 Print ▾</b>. Its <b>Public page</b> setting: <i>Follow list setting</i>, <i>Force public</i> or <i>Force private</i> for that item only. Wish List items have no QR tools.</li><li>Import / Export → <b>Public QR pages</b>: choose which lists are public (the Wish List never is), then <b>Export only new / changed</b> and upload the ZIP to the verify site. <b>Export everything</b> rebuilds every public page (after many changes, or to start the repo again); <i>only new / changed</i> is the normal one. A public item moved to Inventory or Framing becomes private automatically (unless that list is itself switched public); after the next export and upload its scan shows the private message.</li><li>Its photo stays in the repo (uploads can\'t delete files). The export then opens <b>🗑 Photos to delete from the repo</b> (also a button in the Public QR pages box until done): delete those files on GitHub and tick ✓ Deleted.</li><li><b>✉ Envelope Stickers</b> (Sold and Private COAs: 🖨 Print &amp; QR ▾, also ★ marked; one item: detail page 🖨 Print ▾): Foundation logo, the owner’s name (Owner Name, or Location if there is none) and the QR reference. Before printing choose the <b>title</b> for each name (Mr., Mrs., Ms., Dr., M/s… or Other; “All” sets every row; remembered for that name next time), size <b>A</b> (99.1 × 38.1 mm, 14 per A4 — Avery L7163/J8163) or <b>B</b> (99.1 × 67.7 mm, 8 per A4 — Avery L7165/J8165), tick or untick “CERTIFICATE OF AUTHENTICITY”, and how many labels of the first sheet are already used. Print at 100 % / Actual size, margins None. Items without a name are listed and left out.</li><li>The <b>All QR codes list (CSV)</b> and <b>_private_index</b> files are private: never upload them.</li></ul><p class=\"hlpnote\">In buyer copies this part shows samples only.</p>"],
+ "<ul><li>Each item has its own QR code; it never changes, even when the item moves to another list.</li><li>The Asset Detail page saves the QR as <b>JPEG / PNG</b>; QR stickers, QR Verify and the QR letter are in its <b>🖨 Print ▾</b>. Its <b>Public page</b> setting: <i>Follow list setting</i>, <i>Force public</i> or <i>Force private</i> for that item only. Wish List items have no QR tools.</li><li>Import / Export → <b>Public QR pages</b>: choose which lists are public (the Wish List never is), then <b>Export only new / changed</b> and upload the ZIP to the verify site. <b>Export everything</b> rebuilds every public page (after many changes, or to start the repo again); <i>only new / changed</i> is the normal one. A public item moved to Inventory or Framing becomes private automatically (unless that list is itself switched public); after the next export and upload its scan shows the private message.</li><li>Its photo stays in the repo (uploads can\'t delete files). The export then opens <b>🗑 Photos to delete from the repo</b> (also a button in the Public QR pages box until done): delete those files on GitHub and tick ✓ Deleted.</li><li><b>✉ Envelope Stickers</b> (Sold and Private COAs: 🖨 Print &amp; QR ▾, also ★ marked; one item: detail page 🖨 Print ▾): Foundation logo, the owner’s name (Owner Name, or Location if there is none) and the QR reference. <b>Step 1</b> (the same for all, one sheet = one size): size <b>A</b> (99.1 × 38.1 mm, 14 per A4 — Avery L7163/J8163) or <b>B</b> (99.1 × 67.7 mm, 8 per A4 — Avery L7165/J8165), the “CERTIFICATE OF AUTHENTICITY” line, and how many labels of the first sheet are already used. <b>Then one step per sticker</b> with a live preview: the <b>title</b> (Mr., Mrs., Ms., Dr., M/s… or Other), the <b>name</b> as printed (changing it here does not change the item), the certificate line, and <i>Print this sticker</i> (untick to leave it out). <i>Use this title … for the next stickers</i> saves time. <b>Same person</b>: items whose owner name is the same (title, capitals and punctuation ignored) get <b>one sticker listing all their QR ids</b>; untick <i>One sticker for all</i> in that step to print one each. The title is remembered for that name next time. Print at 100 % / Actual size, margins None. Items without a name are listed and left out.</li><li>The <b>All QR codes list (CSV)</b> and <b>_private_index</b> files are private: never upload them.</li></ul><p class=\"hlpnote\">In buyer copies this part shows samples only.</p>"],
 ["🖼","Photos",
  "<ul><li>Two photos per item; choose which one is the default (used on stickers and public pages).</li><li>Import / Export → <b>🖼 Photos</b>: replace many photos at once from files named like <i>007 Title 1977, oil on canvas, 50x50cm.jpg</i> (007 = item AST-007).</li></ul>"],
 ["💾","Backups, Import and Export",
@@ -5212,55 +5212,128 @@ function _envTitleSel(id,cur,all){
 }
 function _envCfg(){var c=LS.get("acap_env_v1",null)||{};return {sz:c.sz==="B"?"B":"A",cert:c.cert!==false};}
 function envStickersList(){var arr=hasFilter()?viewItems(view):_listArr(view);envOpen(arr,(LIST_LABELS[view]||"")+" Envelope Stickers");}
+// session 13 (Jim): step by step — step 1 = settings shared by all (size, used labels, certificate line default);
+// then one step per sticker: title, name as printed (editing it here does not change the item), certificate line, print or leave out; live preview.
+function _envLblCSS(P){P=P||"";
+  return P+'.lb{width:100%;height:100%;overflow:hidden;color:#1a1a1a;font-family:Arial,Helvetica,sans-serif;background:#fff;text-align:left}'
+   +P+'.lb *{box-sizing:border-box;margin:0;padding:0}'
+   +P+'.lb.A{display:flex;align-items:center;padding:3mm;gap:3.7mm}'+P+'.lb.A .lg{width:31.3mm;height:31.3mm;flex:none;display:block}'
+   +P+'.lb.A .tx{flex:1;min-width:0}'+P+'.lb.A .cap{font-size:3.67mm;letter-spacing:.08em;color:#7a6a45;margin-bottom:1.7mm;white-space:nowrap}'
+   +P+'.lb.A .nm{font-family:Georgia,serif;font-size:6.33mm;line-height:1.15;white-space:nowrap}'+P+'.lb.A .ln{height:0.33mm;background:#ad966a;margin:2.3mm 0 1.7mm;width:70%}'
+   +P+'.lb.A .rf{font-size:3.67mm;color:#555;white-space:nowrap;overflow:hidden}'+P+'.lb .mult{white-space:normal!important;line-height:1.3}'+P+'.lb.B .cap.mult{margin-top:1mm}'
+   +P+'.lb.B{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3.3mm;text-align:center}'+P+'.lb.B .lg{width:29.3mm;height:29.3mm;display:block}'
+   +P+'.lb.B .ln{height:0.33mm;background:#ad966a;width:60%;margin:3.3mm 0 2.7mm}'+P+'.lb.B .nm{font-family:Georgia,serif;font-size:7mm;white-space:nowrap;max-width:100%}'
+   +P+'.lb.B .cap{font-size:3.67mm;letter-spacing:.08em;color:#7a6a45;margin-top:2mm;white-space:nowrap;max-width:100%}'+P+'.lb .cap,'+P+'.lb .nm{overflow:hidden}';
+}
+function _envFit(root,sz){var px=3.78;
+  function fit(sel,mn,wrap){root.querySelectorAll(sel).forEach(function(e){e.style.fontSize="";e.style.letterSpacing="";e.style.whiteSpace="";
+    var f=parseFloat(getComputedStyle(e).fontSize),ls=parseFloat(getComputedStyle(e).letterSpacing)||0;
+    function over(){return e.scrollWidth>e.clientWidth+0.5;}
+    while(over()&&ls>0){ls=Math.max(0,ls-0.3);e.style.letterSpacing=ls+"px";}
+    while(over()&&f>mn*px){f-=0.5;e.style.fontSize=f+"px";}
+    if(over()&&wrap){e.style.whiteSpace="normal";e.style.overflowWrap="anywhere";}});}
+  fit(".nm",sz==="A"?4.2:4.8,1);fit(".cap",2.2,sz==="B"?1:0);fit(".rf",2.6,1);
+}
+function _envKey(nm){return String(nm||"").toLowerCase().replace(_ENV_HAS_T,"").replace(/[.,;:'’"()\-_/&]+/g," ").replace(/\s+/g," ").trim();}
+function _envCount(it){return it.reduce(function(s,y){return s+(y.on?(y.one?1:y.as.length):0);},0);}
 function envOpen(arr,title){
   arr=(arr||[]).filter(Boolean);
   if(!arr.length){toast("No items to print","e");return;}
   var ok=arr.filter(function(a){return _envName(a);}),miss=arr.filter(function(a){return !_envName(a);});
-  var c=_envCfg();
+  var c=_envCfg(),tmem=LS.get("acap_envtitle_v1",null)||{};
+  var st={sz:c.sz,skip:0,cert:c.cert,step:0,title:title||"Envelope Stickers",
+    it:[]};
+  // same person (same name, title and punctuation ignored) → one step and, by default, one sticker listing all their QR ids (Jim)
+  var _gk={};ok.forEach(function(a){var nm=_envName(a),k=_envKey(nm);
+    if(_gk[k]){_gk[k].as.push(a);return;}
+    var has=_ENV_HAS_T.test(nm),x={a:a,as:[a],nm:nm,orig:nm,has:has,t:has?"":(tmem[nm]||""),cert:c.cert,on:true,one:true};_gk[k]=x;st.it.push(x);});
+  if(!document.getElementById("envPvCss")){var s=document.createElement("style");s.id="envPvCss";s.textContent=_envLblCSS(".envpv ")+".envpv{width:99.1mm;border:1px solid #c4c4c4;background:#fff;transform-origin:top left}";document.head.appendChild(s);}
   var bg=document.createElement("div");bg.className="mbg";bg.id="mEnv";bg.style.zIndex="6000";bg.style.display="flex";
-  var h='<div class="mdl" style="max-width:440px;"><div class="mhd"><h3>✉ Envelope Stickers</h3><button class="mcls" data-a="0">✕</button></div><div class="mbd" style="font-size:13px;line-height:1.5;">';
-  h+='<div style="margin-bottom:8px;"><b>'+ok.length+'</b> sticker'+(ok.length===1?'':'s')+' to print (name = Owner Name, or Location if there is none).</div>';
-  if(miss.length)h+='<div style="background:#f2cf1d;color:#3a3000;border-radius:5px;padding:6px 8px;margin-bottom:8px;font-size:12px;">⚠ Left out — no owner name or location: '+miss.map(function(a){return esc(a.id);}).join(", ")+'</div>';
-  var tmem=LS.get("acap_envtitle_v1",null)||{};
-  if(ok.length){
-    h+='<div style="font-weight:600;margin:4px 0 4px;">Title before the name</div>';
-    if(ok.length>1)h+='<div style="display:flex;gap:8px;align-items:center;margin-bottom:5px;font-size:12px;">All: '+_envTitleSel("",'',1)+'</div>';
-    h+='<div style="max-height:190px;overflow-y:auto;border:1px solid var(--b);border-radius:5px;padding:2px 6px;margin-bottom:8px;">';
-    ok.forEach(function(a){var nm=_envName(a),has=_ENV_HAS_T.test(nm),cur=has?"":(tmem[nm]||"");
-      h+='<div style="display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--b);font-size:12px;">'+_envTitleSel(a.id,cur,0).replace('<select ',has?'<select data-has="1" ':'<select ')+'<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="'+esc(a.id)+'">'+esc(nm)+(has?' <i style="color:var(--mu);">(title already in the name)</i>':'')+'</span></div>';});
-    h+='</div>';
-  }
-  ["A","B"].forEach(function(k){h+='<label style="display:flex;gap:7px;align-items:flex-start;margin:4px 0;cursor:pointer;"><input type="radio" name="envsz" value="'+k+'"'+(c.sz===k?' checked':'')+'> <span>'+ENV_SZ[k].lbl+'</span></label>';});
-  h+='<label style="display:flex;gap:7px;align-items:center;margin:9px 0 4px;cursor:pointer;"><input type="checkbox" id="envCert"'+(c.cert?' checked':'')+'> <span>Print “CERTIFICATE OF AUTHENTICITY”</span></label>';
-  h+='<label style="display:flex;gap:7px;align-items:center;margin:6px 0;">Labels already used on the first sheet: <input type="number" id="envSkip" min="0" max="13" value="0" class="inp" style="width:64px;"></label>';
-  h+='<div style="font-size:11.5px;color:var(--mu);">Print at <b>100 % / Actual size</b> (not “Fit to page”), margins <b>None</b>.</div>';
-  h+='</div><div class="mft"><button class="btn bg" data-a="0">Cancel</button><button class="btn bok" data-a="1"'+(ok.length?'':' disabled')+'>Preview & Print</button></div></div>';
-  bg.innerHTML=h;
-  bg.addEventListener("change",async function(e){var s=e.target.closest("select[data-envt]");if(!s)return;
-    var v=s.value;
-    if(v==="__other"){var x=await acPrompt("Title to print before the name (e.g. Mme, Eng., Col.):","","OK");x=(x||"").trim();
-      if(!x){s.value="";v="";}else{if(![].some.call(s.options,function(o){return o.value===x;})){var op=document.createElement("option");op.textContent=x;s.insertBefore(op,s.lastChild);}s.value=x;v=x;}}
-    if(s.getAttribute("data-envt")==="*"){bg.querySelectorAll('select[data-envt]:not([data-envt="*"]):not([data-has])').forEach(function(o){
-        if(v&&![].some.call(o.options,function(op){return op.value===v;})){var op=document.createElement("option");op.textContent=v;o.insertBefore(op,o.lastChild);}o.value=v;});}
-  });
-  bg.addEventListener("click",function(e){var tg=e.target.closest("[data-a]");
-    if(tg){if(tg.getAttribute("data-a")==="1"){var sz=(bg.querySelector('input[name=envsz]:checked')||{}).value||"A",cert=G("envCert").checked,
-        skip=Math.max(0,Math.min(ENV_SZ[sz].cols*ENV_SZ[sz].rows-1,parseInt(G("envSkip").value)||0));
-        var tit={},tm=LS.get("acap_envtitle_v1",null)||{};
-        bg.querySelectorAll('select[data-envt]:not([data-envt="*"])').forEach(function(s){var id=s.getAttribute("data-envt"),v=s.value==="__other"?"":s.value,a=ok.find(function(x){return x.id===id;});
-          if(!a)return;tit[id]=v;var nm=_envName(a);if(!_ENV_HAS_T.test(nm)){if(v)tm[nm]=v;else delete tm[nm];}});
-        LS.set("acap_envtitle_v1",tm);
-        LS.set("acap_env_v1",{sz:sz,cert:cert});bg.remove();_envPrint(ok,title||"Envelope Stickers",sz,cert,skip,tit);}else bg.remove();}
-    else if(e.target===bg)bg.remove();});
   document.body.appendChild(bg);
+  function close(){bg.remove();}
+  function draw(){
+    var n=st.it.length,h='<div class="mdl" style="max-width:460px;"><div class="mhd"><h3>✉ Envelope Stickers'+(st.step?' — '+st.step+' of '+n:'')+'</h3><button class="mcls" data-a="x">✕</button></div><div class="mbd" style="font-size:13px;line-height:1.5;">';
+    if(st.step===0){
+      var _ni=ok.length,_grp=st.it.filter(function(y){return y.as.length>1;});
+      h+='<div style="margin-bottom:8px;"><b>'+_ni+'</b> item'+(_ni===1?'':'s')+' → <b>'+_envCount(st.it)+'</b> sticker'+(_envCount(st.it)===1?'':'s')+'. Next you check them one by one (title, name, certificate line).</div>';
+      if(_grp.length)h+='<div style="background:var(--s2);border:1px solid var(--b);border-radius:5px;padding:6px 8px;margin-bottom:8px;font-size:12px;">👥 Same person for several items: '+_grp.map(function(y){return '<b>'+esc(y.nm)+'</b> ('+y.as.length+')';}).join(", ")+' — one sticker each listing all their QR ids (you can split it in its step).</div>';
+      if(miss.length)h+='<div style="background:#f2cf1d;color:#3a3000;border-radius:5px;padding:6px 8px;margin-bottom:8px;font-size:12px;">⚠ Left out — no owner name or location: '+miss.map(function(a){return esc(a.id);}).join(", ")+'</div>';
+      h+='<div style="font-weight:600;margin:2px 0;">Sticker size (the same for all — one sheet = one size)</div>';
+      ["A","B"].forEach(function(k){h+='<label style="display:flex;gap:7px;align-items:flex-start;margin:4px 0;cursor:pointer;"><input type="radio" name="envsz" value="'+k+'"'+(st.sz===k?' checked':'')+'> <span>'+ENV_SZ[k].lbl+'</span></label>';});
+      h+='<label style="display:flex;gap:7px;align-items:center;margin:9px 0 4px;cursor:pointer;"><input type="checkbox" id="envCert"'+(st.cert?' checked':'')+'> <span>Print “CERTIFICATE OF AUTHENTICITY” (you can still change it per sticker)</span></label>';
+      h+='<label style="display:flex;gap:7px;align-items:center;margin:6px 0;">Labels already used on the first sheet: <input type="number" id="envSkip" min="0" max="13" value="'+st.skip+'" class="inp" style="width:64px;"></label>';
+      h+='<div style="font-size:11.5px;color:var(--mu);">Print at <b>100 % / Actual size</b> (not “Fit to page”), margins <b>None</b>.</div>';
+      h+='</div><div class="mft"><button class="btn bg" data-a="x">Cancel</button><button class="btn bok" data-a="next"'+(n?'':' disabled')+'>Next ›</button></div></div>';
+    }else{
+      var x=st.it[st.step-1],a=x.a;
+      if(x.as.length>1){
+        h+='<div style="font-size:12px;margin-bottom:6px;">👥 <b>Same person — '+x.as.length+' items:</b> '+x.as.map(function(b){return esc(b.id)+(b.name?' ('+esc(b.name)+')':'');}).join(", ")+'</div>';
+        h+='<label style="display:flex;gap:7px;align-items:center;margin:0 0 8px;cursor:pointer;"><input type="checkbox" id="envOne"'+(x.one?' checked':'')+'> <span>One sticker for all '+x.as.length+' (QR ids listed together)</span></label>';
+      }else h+='<div style="font-size:12px;color:var(--mu);margin-bottom:6px;">'+esc(a.id)+' · '+esc(_qrRef(a.id))+(a.name?' · '+esc(a.name):'')+'</div>';
+      h+='<div style="display:grid;grid-template-columns:auto 1fr;gap:7px 9px;align-items:center;margin-bottom:8px;">';
+      h+='<span>Title</span><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">'+_envTitleSel(a.id,x.t,0)+(x.has?'<i style="font-size:11.5px;color:var(--mu);">title already in the name</i>':'')+'</span>';
+      h+='<span>Name</span><input class="inp" id="envNm" value="'+esc(x.nm)+'" style="width:100%;">';
+      h+='</div>';
+      h+='<label style="display:flex;gap:7px;align-items:center;margin:4px 0;cursor:pointer;"><input type="checkbox" id="envICert"'+(x.cert?' checked':'')+'> <span>“CERTIFICATE OF AUTHENTICITY”</span></label>';
+      h+='<label style="display:flex;gap:7px;align-items:center;margin:4px 0 8px;cursor:pointer;"><input type="checkbox" id="envOn"'+(x.on?' checked':'')+'> <span>Print '+(x.as.length>1&&!x.one?'these '+x.as.length+' stickers':'this sticker')+'</span></label>';
+      h+='<div id="envPvWrap" style="overflow:hidden;'+(x.on?'':'opacity:.35;')+'"><div class="envpv" id="envPv" style="height:'+ENV_SZ[st.sz].h+'mm"></div></div>';
+      if(st.step<n)h+='<div style="margin-top:8px;"><button class="btn bg bs" data-a="rest" style="font-size:11.5px;white-space:normal;text-align:left;height:auto;line-height:1.35;padding:5px 9px;">Use this title and certificate line for '+(n-st.step===1?'the next sticker':'the next '+(n-st.step)+' stickers')+'</button></div>';
+      h+='</div><div class="mft"><button class="btn bg" data-a="back">‹ Back</button>'+(st.step<n?'<button class="btn bok" data-a="next">Next ›</button>':'<button class="btn bok" data-a="print">Preview &amp; Print ('+_envCount(st.it)+')</button>')+'</div></div>';
+    }
+    bg.innerHTML=h;
+    if(st.step>0)pv();
+  }
+  function cur(){return st.it[st.step-1];}
+  function pv(){var x=cur(),box=G("envPv"),wr=G("envPvWrap");if(!box||!x)return;
+    box.innerHTML=_envLabel(x.a,st.sz,x.cert,x.t,x.nm,x.one?x.as:null);_envFit(box,st.sz);
+    var w=wr.clientWidth||400,sc=Math.min(1,w/box.offsetWidth);box.style.transform="scale("+sc+")";wr.style.height=(box.offsetHeight*sc)+"px";}
+  function readStep(){
+    if(st.step===0){st.sz=(bg.querySelector('input[name=envsz]:checked')||{}).value||"A";st.cert=G("envCert").checked;
+      st.skip=Math.max(0,Math.min(ENV_SZ[st.sz].cols*ENV_SZ[st.sz].rows-1,parseInt(G("envSkip").value)||0));return;}
+    var x=cur(),s=bg.querySelector('select[data-envt]');x.t=s&&s.value!=="__other"?s.value:"";x.nm=(G("envNm").value||"").trim()||x.orig;
+    x.cert=G("envICert").checked;x.on=G("envOn").checked;if(G("envOne"))x.one=G("envOne").checked;
+  }
+  var _certPrev=st.cert;
+  bg.addEventListener("input",function(e){if(st.step>0&&e.target.id==="envNm"){cur().nm=e.target.value;pv();}});
+  bg.addEventListener("change",async function(e){
+    if(st.step===0)return;
+    var s=e.target.closest("select[data-envt]");
+    if(s){var v=s.value;
+      if(v==="__other"){var x=await acPrompt("Title to print before the name (e.g. Mme, Eng., Col.):","","OK");x=(x||"").trim();
+        if(!x){s.value=cur().t||"";v=s.value;}else{if(![].some.call(s.options,function(o){return o.value===x;})){var op=document.createElement("option");op.textContent=x;s.insertBefore(op,s.lastChild);}s.value=x;v=x;}}
+      cur().t=v;pv();return;}
+    if(e.target.id==="envICert"){cur().cert=e.target.checked;pv();}
+    if(e.target.id==="envOne"){readStep();draw();return;}
+    if(e.target.id==="envOn"){cur().on=e.target.checked;var wr=G("envPvWrap");if(wr)wr.style.opacity=cur().on?"":".35";}
+  });
+  bg.addEventListener("click",function(e){
+    if(e.target===bg){close();return;}
+    var tg=e.target.closest("[data-a]");if(!tg)return;var act=tg.getAttribute("data-a");
+    if(act==="x"){close();return;}
+    readStep();
+    if(act==="next"){if(st.step===0&&st.cert!==_certPrev){st.it.forEach(function(y){y.cert=st.cert;});_certPrev=st.cert;}st.step++;draw();return;}
+    if(act==="back"){st.step--;draw();return;}
+    if(act==="rest"){var x=cur();for(var k=st.step;k<st.it.length;k++){var y=st.it[k];if(!y.has)y.t=x.t;y.cert=x.cert;}toast("Applied to the next "+(st.it.length-st.step)+" sticker"+(st.it.length-st.step===1?"":"s"),"i");return;}
+    if(act==="print"){
+      var tm=LS.get("acap_envtitle_v1",null)||{};
+      st.it.forEach(function(y){if(!y.has&&y.nm===y.orig){if(y.t)tm[y.orig]=y.t;else delete tm[y.orig];}});
+      LS.set("acap_envtitle_v1",tm);LS.set("acap_env_v1",{sz:st.sz,cert:st.cert});
+      var list=[];st.it.forEach(function(y){if(!y.on)return;
+        if(y.one)list.push({a:y.a,t:y.t,nm:y.nm,cert:y.cert,refs:y.as});
+        else y.as.forEach(function(b){list.push({a:b,t:y.t,nm:y.nm,cert:y.cert});});});
+      if(!list.length){toast("No sticker left to print","e");return;}
+      close();_envPrint(list,st.title,st.sz,st.skip);
+    }
+  });
+  draw();
 }
-function _envLabel(a,sz,cert,tt){
+function _envLabel(a,sz,cert,tt,nmOver,refs){
   var logo=_isBuyer()?(LS.get("acap_ownlogo_v1","")||""):ENV_LOGO;
-  var nm=esc((tt?tt+" ":"")+_envName(a)),ref=esc(_qrRef(a.id));
-  if(sz==="A")return '<div class="lb A">'+(logo?'<img class="lg" src="'+logo+'">':'')+'<div class="tx"><div class="cap"'+(cert?'':' style="visibility:hidden"')+'>CERTIFICATE OF AUTHENTICITY</div><div class="nm">'+nm+'</div><div class="ln"></div><div class="rf">'+ref+'</div></div></div>';
-  return '<div class="lb B">'+(logo?'<img class="lg" src="'+logo+'">':'')+'<div class="ln"></div><div class="nm">'+nm+'</div><div class="cap">'+(cert?'CERTIFICATE OF AUTHENTICITY · ':'')+ref+'</div></div>';
+  var nm=esc((tt?tt+" ":"")+(nmOver!=null?nmOver:_envName(a))),mult=refs&&refs.length>1,ref=(mult?refs:[a]).map(function(b){return '<span style="white-space:nowrap">'+esc(_qrRef(b.id))+'</span>';}).join(' · ');
+  if(sz==="A")return '<div class="lb A">'+(logo?'<img class="lg" src="'+logo+'">':'')+'<div class="tx"><div class="cap"'+(cert?'':' style="visibility:hidden"')+'>CERTIFICATE OF AUTHENTICITY</div><div class="nm">'+nm+'</div><div class="ln"></div><div class="rf'+(mult?' mult':'')+'">'+ref+'</div></div></div>';
+  return '<div class="lb B">'+(logo?'<img class="lg" src="'+logo+'">':'')+'<div class="ln"></div><div class="nm">'+nm+'</div>'+(mult?(cert?'<div class="cap">CERTIFICATE OF AUTHENTICITY</div>':'')+'<div class="cap mult">'+ref+'</div>':'<div class="cap">'+(cert?'CERTIFICATE OF AUTHENTICITY · ':'')+ref+'</div>')+'</div>';
 }
-function _envPrint(arr,title,sz,cert,skip,tit){tit=tit||{};
+function _envPrint(arr,title,sz,skip){
   var S=ENV_SZ[sz],per=S.cols*S.rows,slots=[],i;
   for(i=0;i<skip;i++)slots.push(null);
   arr.forEach(function(a){slots.push(a);});
@@ -5268,18 +5341,10 @@ function _envPrint(arr,title,sz,cert,skip,tit){tit=tit||{};
   var css='*{box-sizing:border-box;margin:0;padding:0}@page{size:A4 portrait;margin:0}body{font-family:Arial,Helvetica,sans-serif;background:#ddd;color:#1a1a1a}'
    +'.pg{width:210mm;height:297mm;position:relative;background:#fff;margin:6mm auto;overflow:hidden;page-break-after:always}.pg:last-child{page-break-after:auto}'
    +'.sl{position:absolute;width:'+S.w+'mm;height:'+S.h+'mm;border:0.15mm solid #c4c4c4;border-radius:0}.sle{border-color:transparent}'
-   +'.lb{width:100%;height:100%;overflow:hidden}'
-   +'.lb.A{display:flex;align-items:center;padding:3mm;gap:3.7mm}.lb.A .lg{width:31.3mm;height:31.3mm;flex:none;display:block}'
-   +'.lb.A .tx{flex:1;min-width:0}.lb.A .cap{font-size:3.67mm;letter-spacing:.08em;color:#7a6a45;margin-bottom:1.7mm;white-space:nowrap}'
-   +'.lb.A .nm{font-family:Georgia,serif;font-size:6.33mm;line-height:1.15;white-space:nowrap}.lb.A .ln{height:0.33mm;background:#ad966a;margin:2.3mm 0 1.7mm;width:70%}'
-   +'.lb.A .rf{font-size:3.67mm;color:#555}'
-   +'.lb.B{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3.3mm;text-align:center}.lb.B .lg{width:29.3mm;height:29.3mm;display:block}'
-   +'.lb.B .ln{height:0.33mm;background:#ad966a;width:60%;margin:3.3mm 0 2.7mm}.lb.B .nm{font-family:Georgia,serif;font-size:7mm;white-space:nowrap;max-width:100%}'
-   +'.lb.B .cap{font-size:3.67mm;letter-spacing:.08em;color:#7a6a45;margin-top:2mm;white-space:nowrap;max-width:100%}.lb .cap,.lb .nm{overflow:hidden}'
-   +'.hint{font-size:13px;text-align:center;padding:8px;background:#fffbe6;border-bottom:1px solid #e0d6a8}.hint button{font-size:14px;padding:5px 14px;margin-left:8px}'
+   +_envLblCSS('')+'.hint{font-size:13px;text-align:center;padding:8px;background:#fffbe6;border-bottom:1px solid #e0d6a8}.hint button{font-size:14px;padding:5px 14px;margin-left:8px}'
    +'@media print{body{background:#fff}.hint{display:none}.pg{margin:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}';
   var body=pages.map(function(pg){return '<div class="pg">'+pg.map(function(a,j){var r=Math.floor(j/S.cols),c=j%S.cols;
-      return '<div class="sl'+(a?'':' sle')+'" style="left:'+(S.left+c*S.px)+'mm;top:'+(S.top+r*S.py)+'mm">'+(a?_envLabel(a,sz,cert,tit[a.id]):'')+'</div>';}).join('')+'</div>';}).join('');
+      return '<div class="sl'+(a?'':' sle')+'" style="left:'+(S.left+c*S.px)+'mm;top:'+(S.top+r*S.py)+'mm">'+(a?_envLabel(a.a,sz,a.cert,a.t,a.nm,a.refs):'')+'</div>';}).join('')+'</div>';}).join('');
   var w=window.open("","_blank");
   if(!w){toast("Pop-up blocked — allow pop-ups for this site","e",5000);return;}
   _pwFix(w);w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>'+css+'</style></head><body>'
@@ -5288,7 +5353,7 @@ function _envPrint(arr,title,sz,cert,skip,tit){tit=tit||{};
     +'<scr'+'ipt>(function(){function fit(sel,mn,wrap){document.querySelectorAll(sel).forEach(function(e){var f=parseFloat(getComputedStyle(e).fontSize),ls=parseFloat(getComputedStyle(e).letterSpacing)||0;'
     +'function over(){return e.scrollWidth>e.clientWidth+0.5;}while(over()&&ls>0){ls=Math.max(0,ls-0.3);e.style.letterSpacing=ls+"px";}'
     +'while(over()&&f>mn*3.78){f-=0.5;e.style.fontSize=f+"px";}if(over()&&wrap){e.style.whiteSpace="normal";e.style.overflowWrap="anywhere";}});}'
-    +'fit(".nm",'+(sz==="A"?4.2:4.8)+',1);fit(".cap",2.2,0);})();<\/scr'+'ipt></body></html>');
+    +'fit(".nm",'+(sz==="A"?4.2:4.8)+',1);fit(".cap",2.2,'+(sz==="B"?1:0)+');fit(".rf",2.6,1);})();<\/scr'+'ipt></body></html>');
   w.document.close();
 }
 function _openStickerWindow(arr,title,single){
