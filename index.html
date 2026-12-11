@@ -1357,7 +1357,7 @@ document.addEventListener("click",()=>{if(isAuth)resetSess();},true);
 document.addEventListener("visibilitychange",()=>{if(isAuth){if(document.hidden)saveAll();else{loadPhotosAndRender();}}});
 window.addEventListener("beforeunload",()=>{if(isAuth)saveAll();});
 async function loadPhotosAndRender(){
-  try{if(_exhBulAll()&&!_undoRestoring)saveAll();}catch(e){}
+  try{var _cwf=_coaWishFill();if((_exhBulAll()||_cwf)&&!_undoRestoring)saveAll();}catch(e){}
   // Load from IndexedDB into cache (permanent storage, no size limit)
   try{
     var pm=await loadAllPhotos();
@@ -2333,14 +2333,14 @@ function addCOAToWish(id){
     copy.wishDate=today();
     copy.status="wish";
     copy.location=loc||ownerLoc;
-    delete copy.ownerName;delete copy.ownerContact;delete copy.dateSubmitted;delete copy.examDate;
-    delete copy.authResult;delete copy.coaIssued;delete copy.coaDate;delete copy.coaRetrieved;delete copy.fee; // coaNumber is kept on the copy
+    // Session 15 (Jim): the copy keeps ALL its data, COA info included (number, issue date, owner, result, retrieved, fee…). Only the QR token is new (a copy gets its own QR).
     var photoData=a.photo||_photoCache[a.id]||"";
     if(photoData){copy.photo=photoData;await savePhoto(copy.id,photoData);}
     var photoData2=a.photo2||_photoCache2[a.id]||"";
     if(photoData2){copy.photo2=photoData2;await savePhoto2(copy.id,photoData2);}
     // show the entered "COA Number" as a column in the Wish List so it is visible right away
-    if(copy.coaNumber){var wc=getListCols("wish").slice();if(wc.indexOf("coaNumber")<0){var ni=wc.indexOf("notes");if(ni<0)ni=wc.length;wc.splice(ni,0,"coaNumber");setListCols("wish",wc);}}
+    // show the COA Number and COA Issue Date as Wish List columns so they are visible right away (added once, before Notes; can be hidden like any column)
+    var wc=getListCols("wish").slice(),wch=false;["coaNumber","coaDate"].forEach(function(k){if(copy[k]&&wc.indexOf(k)<0){var ni=wc.indexOf("notes");if(ni<0)ni=wc.length;if(k==="coaDate"&&wc.indexOf("coaNumber")>=0)ni=wc.indexOf("coaNumber")+1;wc.splice(ni,0,k);wch=true;}});if(wch)setListCols("wish",wc);
     a.copiedToIds=(a.copiedToIds||[]).concat([copy.id]);
     wishAssets.push(copy);
     saveAll();render();
@@ -3189,6 +3189,13 @@ function _exhDate(line){var t=_exhParse(line).name.normalize("NFD").replace(/[̀
 function _exhSortTxt(v){if(!v)return v;var L=String(v).split(/\r?\n/),slots=[],dated=[];
   L.forEach(function(l,i){var d=l.trim()?_exhDate(l):null;if(d!==null){slots.push(i);dated.push({l:l,d:d,i:i});}});
   dated.sort(function(a,b){return a.d-b.d||a.i-b.i;});slots.forEach(function(si,k){L[si]=dated[k].l;});return L.join("\n");}
+// Session 15 (Jim): one time, give earlier Wish List copies of Private COAs the COA info the old copy dropped (only empty fields; taken from the original via copiedFromId)
+var COA_WISH_FILL=["ownerName","ownerContact","dateSubmitted","examDate","authResult","coaIssued","coaDate","coaRetrieved","fee"];
+function _coaWishFill(){if(LS.get("acap_coawish_fill_v1",false))return 0;var n=0;
+  (wishAssets||[]).forEach(function(w){if(!w.copiedFromId)return;var o=(coaAssets||[]).find(function(c){return c.id===w.copiedFromId;});if(!o)return;
+    var ch=0;COA_WISH_FILL.concat(["coaNumber"]).forEach(function(k){if((w[k]==null||w[k]==="")&&o[k]!=null&&o[k]!==""){w[k]=o[k];ch=1;}});if(ch)n++;});
+  if(n){var wc=getListCols("wish").slice(),wch=false;["coaNumber","coaDate"].forEach(function(k){if(wishAssets.some(function(w){return w[k];})&&wc.indexOf(k)<0){var ni=wc.indexOf("notes");if(ni<0)ni=wc.length;if(k==="coaDate"&&wc.indexOf("coaNumber")>=0)ni=wc.indexOf("coaNumber")+1;wc.splice(ni,0,k);wch=true;}});if(wch)setListCols("wish",wc);}
+  LS.set("acap_coawish_fill_v1",true);return n;}
 function _exhLines(v){return String(v||"").split(/\r?\n/).map(function(l){return l.trim();}).filter(Boolean);}
 function _exhParse(line){line=String(line).trim().replace(EXH_BUL_RE,"");var tags=line.match(EXH_TAG_RE)||[];var nm=line.replace(EXH_TAG_RE," ").replace(/\s+/g," ").trim().replace(/[\s,;·.\-–—]+$/,"").trim();return{name:nm,tags:tags};}
 function _exhKey(n){return String(n||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/&/g," and ").replace(/[’'`]/g,"").replace(/[^a-z0-9؀-ۿ]+/g," ").trim();}
@@ -3287,6 +3294,8 @@ function rForm(){
     var fd=allF.find(function(f){return f.k===k;});
     if(fd&&!fds.find(function(f){return f.k===k;})&&!(fd.artOnly&&!isArt(cat))&&!(fd.coaOnly&&editMode!=="coa"&&!a[fd.k])&&!(fd.consOnly&&editMode!=="consign")&&!(fd.framOnly&&editMode!=="framing")&&!(fd.notWish&&(editMode==="wish"||editMode==="coa")))fds.push(fd);
   });
+  // Session 15 (Jim): a Wish List copy of a Private COA keeps all its COA info → show every filled COA field in its form too
+  if(editMode==="wish")allF.forEach(function(fd){if(fd.coaOnly&&a[fd.k]&&!fds.find(function(f){return f.k===fd.k;}))fds.push(fd);});
   var sMap={},sOrd=[],seen=new Set();
   fds.forEach(function(fd){if(!sMap[fd.sec])sMap[fd.sec]=[];sMap[fd.sec].push(fd);if(!seen.has(fd.sec)){seen.add(fd.sec);sOrd.push(fd.sec);}});
   function bldField(fd){
@@ -4109,7 +4118,7 @@ function rCols(){
   // Default columns for this list, then extras
   var DEFAULT16=_defaultListCols(listName);
   var defFds=DEFAULT16.map(function(k){return allFds2.find(function(f){return f.k===k;});}).filter(Boolean);
-  var extFds=allFds2.filter(function(fd){return DEFAULT16.indexOf(fd.k)<0&&(listName==="coa"||listName==="sold"||!fd.coaOnly)&&(listName==="consign"||!fd.consOnly)&&(listName==="framing"||!fd.framOnly)&&!(fd.notWish&&(listName==="wish"||listName==="coa"));});
+  var extFds=allFds2.filter(function(fd){return DEFAULT16.indexOf(fd.k)<0&&(listName==="coa"||listName==="sold"||listName==="wish"||!fd.coaOnly)&&(listName==="consign"||!fd.consOnly)&&(listName==="framing"||!fd.framOnly)&&!(fd.notWish&&(listName==="wish"||listName==="coa"));});
   h+='<div style="padding:4px 12px;font-size:9px;font-family:var(--mo);letter-spacing:.08em;text-transform:uppercase;color:var(--mu);background:var(--s2);border-bottom:1px solid var(--b);">Default columns</div>';
   defFds.forEach(function(fd){
     var vis=cols.includes(fd.k);
@@ -4664,7 +4673,7 @@ function _syncMoveWin(){[["mvSold","sold"],["mvCons","consign"],["mvFram","frami
 function openMoveWin(id){confirmId=id;_syncMoveWin();var m=G("mConfirm");if(m)m.style.display="flex";}
 // ---- Help & Guide (session 11, Jim). RULE: update HELP_SECTIONS (and HELP_UPDATED) in the same delivery as any change to buttons or functions.
 var HELP_UPDATED="11 Dec 2026";
-var APP_VERSION="15.5 · 11 Dec 2026"; // shown at the bottom of the ⋯ menu and in Help & Guide — bump it on every delivery
+var APP_VERSION="15.6 · 11 Dec 2026"; // shown at the bottom of the ⋯ menu and in Help & Guide — bump it on every delivery
 var HELP_SECTIONS=[
 ["🚀","Getting started",
  "<p>Asset Capitalizer keeps your collection in <b>six lists</b>: Inventory, Consignment, Framing / Restoration, Sold, Wish List and Private COAs. Use the <b>☰ menu</b> (left) to open a list or page, and the <b>⋯ menu</b> (top right) for app settings.</p>"
@@ -4685,7 +4694,7 @@ var HELP_SECTIONS=[
 ["⏱","Consignment and Framing: periods and history",
  "<ul><li><b>Consignment Start</b> + <b>Consignment Period (days)</b> → the item <b>ends on</b> start + period. <b>Framing Start</b> + <b>Expected Period (days)</b> → <b>expected back on</b>. The start date is filled automatically when an item is moved in; you can change it.</li><li>An empty period uses the list's <b>default</b> (Consignment 90 days, Framing 30 days): change it with the <b>⏱ Default period</b> button at the top of the list.</li><li>Ribbons on the line, the detail page, the edit box and the printed list: amber <b>ENDING SOON</b> (14 days before) / <b>DUE SOON</b> (7 days before), red <b>OVERDUE</b> / <b>LATE</b>, yellow <b>NO START DATE</b>. The Dashboard cards count them (tap to see them); in the list: <b>Filters ▾</b> shows the warnings that exist as coloured buttons with their count (tap one to see only those, tap again to show all), or use the <b>Period</b> pull-down.</li><li>When the item leaves the list (to Inventory, Sold, Framing…) the period stops and is saved in its <b>⏱ Period history</b> (detail page): start, period, end, date it left, where it went, on time or days late. The history stays with the item for good and is in the backups, the printed list and the CSV backup.</li></ul>"],
 ["⇄","Actions and moves between lists",
- "<ul><li>Every row has a sky-blue <b>⇄ Actions</b> button: move to Consignment / Framing, mark as Sold, restore, buy a Wish List item, add a COA to the Wish List…</li><li>The Actions window always starts with <b>✏ Edit</b>, then the moves allowed for that list. The Asset Detail page has the same <b>⇄ Actions</b> button.</li><li>On the Asset Detail page, <b>‹ ›</b> go to the previous / next item of the same list; <b>← Back</b> returns to the list.</li><li><b>🗑 Delete</b> asks twice. Right after, <b>↶ Undo</b> can still bring the item back.</li><li><b>Private COAs → Sold</b> (Actions → 💰 Mark as Sold): the record <b>moves</b> to Sold (it leaves Private COAs and their fees total) and keeps its ID, QR code, value, COA number and every other detail. You are asked the location, the <b>net share</b> and the <b>gross price</b>, which are added to the Sold totals. <b>Restore</b> on that sold item sends it back to Private COAs (an item sold from Consignment goes back to Consignment).</li><li>☰ → <b>Allowed Moves</b>: switch off moves you never want (they disappear from the menus). Wish List → Consignment / Framing start switched off.</li><li>🗑 deletes, always after a confirmation.</li></ul>"],
+ "<ul><li>Every row has a sky-blue <b>⇄ Actions</b> button: move to Consignment / Framing, mark as Sold, restore, buy a Wish List item, add a COA to the Wish List…</li><li>The Actions window always starts with <b>✏ Edit</b>, then the moves allowed for that list. The Asset Detail page has the same <b>⇄ Actions</b> button.</li><li>On the Asset Detail page, <b>‹ ›</b> go to the previous / next item of the same list; <b>← Back</b> returns to the list.</li><li><b>🗑 Delete</b> asks twice. Right after, <b>↶ Undo</b> can still bring the item back.</li><li><b>Private COAs → Sold</b> (Actions → 💰 Mark as Sold): the record <b>moves</b> to Sold (it leaves Private COAs and their fees total) and keeps its ID, QR code, value, COA number and every other detail. You are asked the location, the <b>net share</b> and the <b>gross price</b>, which are added to the Sold totals. <b>Restore</b> on that sold item sends it back to Private COAs (an item sold from Consignment goes back to Consignment).</li><li><b>Private COAs → Wish List</b> (Actions → ⭐ Add to Wish List): a <b>copy</b> goes to the Wish List (the record stays in Private COAs) with <b>all its data</b>: COA number, COA issue date, owner, dates, result, fee, photos, exhibitions… You choose its location (default: the owner’s name). The copy gets a new Wish List ID and its own QR code. The <b>COA Number</b> and <b>COA Issue Date</b> columns are added to the Wish List automatically; other COA fields can be added with ▥ View → Manage Columns. Copies made before version 15.6 got their missing COA info back once from the original (only empty fields).</li><li>☰ → <b>Allowed Moves</b>: switch off moves you never want (they disappear from the menus). Wish List → Consignment / Framing start switched off.</li><li>🗑 deletes, always after a confirmation.</li></ul>"],
 ["🔎","Search, filters, sort and ★ marks",
  "<ul><li><b>Search</b> finds an item by any text, its ID or its QR code (e.g. QR-A100).</li><li><b>⚲ Filters</b>: category, condition, medium… Active filters show as chips; <b>Clear all filters</b> removes them.</li><li><b>★ marks</b>: click the star on a row to mark it; <b>☆ Marked</b> shows only the marked ones. Marked items are used for printing stickers and letters. <b>Unmark all</b> is in the Print &amp; QR menu.</li><li>The sort pull-down changes the order of the rows.</li></ul>"],
 ["▥","Columns and views",
