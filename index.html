@@ -195,7 +195,7 @@ body{background:var(--bg);font-family:var(--sa);color:var(--tx);height:100vh;ove
 .df:last-child{border-bottom:none;}
 .df .dl{color:var(--mu);flex-shrink:0;}
 .df .dv{font-weight:500;text-align:right;word-break:break-word;}
-.df.dexh{flex-direction:column;gap:3px;}td[data-k="exhibitionHistory"] .tdin>span{white-space:pre-line!important;}.df.dexh .dv{text-align:left;white-space:pre-wrap;line-height:1.5;}
+.df.dexh{flex-direction:column;gap:3px;}td[data-k="exhibitionHistory"] .tdin>span{white-space:pre-line!important;}.exhpk{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}.exhpk select{flex:1 1 260px;min-width:0;max-width:100%}.exhpk input{width:96px;flex:0 0 96px}@media (max-width:680px){.exhpk select{flex:1 1 100%}.exhpk input{flex:1 1 80px;width:auto}}.exhh{font-family:var(--mo);font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--mu);margin:12px 0 6px;text-transform:uppercase}.exhg{border:1px solid var(--b);border-radius:6px;padding:7px 9px;margin-bottom:6px;background:var(--s2)}.exhg.mrg{border-color:var(--gold);box-shadow:inset 3px 0 0 var(--gold)}.exhnm{width:100%;font-weight:600;font-size:13px;padding:6px 8px;border:1px solid var(--b);border-radius:5px;background:var(--s);color:var(--tx);box-sizing:border-box}.exhv{display:flex;flex-direction:column;gap:2px;margin-top:5px;font-size:12px}.exhv span{color:var(--mu);font-size:11px}.df.dexh .dv{text-align:left;white-space:pre-wrap;line-height:1.5;}
 .df .dv a{color:var(--ac);}
 .bcs{background:var(--s);border:1px solid var(--b);border-radius:var(--r);padding:13px;display:flex;align-items:center;gap:13px;margin-bottom:11px;flex-wrap:wrap;}
 .sw{max-width:680px;margin:0 auto;}
@@ -1721,7 +1721,7 @@ async function licCompute(){
     _lic={state:"ro",info:{p:"legacy",e:end},days:l2,msg:"This device has no licence key, so the app is read-only. Send the device code "+licDeviceCode()+" to the App creator to get your key."};return _lic;}
   _lic={state:"none",info:null,days:null,msg:""};return _lic;
 }
-var LIC_RO_FUNCS=["coaSaveItem","ownerIdSave","saveAN","newAsset","editAsset","submitForm","startEdit","startEditInList","editCellPhoto","commitCell","safeDelete","confirmDel","askDel","deleteSold","delConsignAsset","delWishAsset","delFramingAsset",
+var LIC_RO_FUNCS=["exhApply","exhAdd","coaSaveItem","ownerIdSave","saveAN","newAsset","editAsset","submitForm","startEdit","startEditInList","editCellPhoto","commitCell","safeDelete","confirmDel","askDel","deleteSold","delConsignAsset","delWishAsset","delFramingAsset",
   "moveToConsign","moveToFraming","moveToSold","restoreToInventory","restoreAsset","buyWishAsset","addCOAToWish","openMoveWin","doListAction","confirmSell","confirmConsign","confirmFraming","mActConfirm",
   "tbAdd","toggleMark","unmarkAll","importJSON","importCSV","openBulkPhotos","_bpRun","setPubOverride","setPubPhoto","togPub","changeAssetId","showAddCol","addCol","hideCol","unhideCol","renameCol",
   "saveListEdit","resetListDef","togListCol","resetListColsUI","delCC","renCC","setMove","resetMoves","togFV","nudgeF","resetFO","setPerDefault","fdDrop","cdD","copyFOAll","swapPhotos","clearPhoto","pickFile","snapPhoto","openCam","doUndo","exportPublicPages","saveAN"];
@@ -3169,6 +3169,90 @@ function editAsset(id){
   ["srchWrap","fCat","fCond","fLoc","fAsgn","fSort","vtgl","vtCols","bPrint","bAddCol","bUnhide","bBC","bBCpdf","bScan"].forEach(function(id2){var el=G(id2);if(el)el.style.display="none";});
   closeSB();render();
 }
+
+// ---- Exhibitions drop-down (session 15, Jim): built from the Exhibition History lines of all six lists; very similar names merged; "(#xx)" = the item's number in that exhibition, never changed.
+var EXH_TAG_RE=/\(\s*#[^)]*\)/g;
+function _exhLines(v){return String(v||"").split(/\r?\n/).map(function(l){return l.trim();}).filter(Boolean);}
+function _exhParse(line){var tags=line.match(EXH_TAG_RE)||[];var nm=line.replace(EXH_TAG_RE," ").replace(/\s+/g," ").trim().replace(/[\s,;·.\-–—]+$/,"").trim();return{name:nm,tags:tags};}
+function _exhKey(n){return String(n||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/&/g," and ").replace(/[’'`]/g,"").replace(/[^a-z0-9؀-ۿ]+/g," ").trim();}
+function _exhDigits(k){return(k.match(/\d+/g)||[]).join(" ");}
+function _exhLev(a,b){if(a===b)return 0;var m=a.length,n=b.length;if(Math.abs(m-n)>3)return 99;var p=[],i,j;for(j=0;j<=n;j++)p[j]=j;for(i=1;i<=m;i++){var q=[i];for(j=1;j<=n;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q;}return p[n];}
+function _exhSimilar(k1,k2){if(k1===k2)return true;if(_exhDigits(k1)!==_exhDigits(k2))return false; // different years / numbers = different exhibitions
+  var a=k1.replace(/ /g,""),b=k2.replace(/ /g,"");if(a===b)return true; // only spaces / punctuation differ
+  var t1=k1.split(" "),t2=k2.split(" ");
+  if(t1.length===t2.length){var d=0;for(var i=0;i<t1.length;i++){if(t1[i]===t2[i])continue;var w=Math.min(t1[i].length,t2[i].length);if(w<4||/\d/.test(t1[i]+t2[i]))return false;if(_exhLev(t1[i],t2[i])>(w>=7?2:1))return false;if(++d>2)return false;}return true;} // word by word: small typos in longer words only (One ≠ Two)
+  return Math.min(a.length,b.length)>=8&&_exhLev(a,b)<=1;}
+function _exhListsArr(){return[["Inventory",assets],["Consignment",consignAssets],["Framing",framingAssets],["Sold",soldAssets],["Wish List",wishAssets],["Private COAs",coaAssets]];}
+// groups: [{name (most used spelling), vars:[{name,n,items:[ids]}], n}]
+function _exhGroups(){
+  var V={},order=[];
+  _exhListsArr().forEach(function(L){L[1].forEach(function(a){_exhLines(a.exhibitionHistory).forEach(function(l){var nm=_exhParse(l).name;if(!nm)return;if(!V[nm]){V[nm]={name:nm,key:_exhKey(nm),n:0,items:[]};order.push(nm);}V[nm].n++;if(V[nm].items.indexOf(a.id)<0)V[nm].items.push(a.id);});});});
+  var vs=order.map(function(k){return V[k];}),par=vs.map(function(_,i){return i;});
+  function f(i){while(par[i]!==i){par[i]=par[par[i]];i=par[i];}return i;}
+  for(var i=0;i<vs.length;i++)for(var j=i+1;j<vs.length;j++)if(f(i)!==f(j)&&_exhSimilar(vs[i].key,vs[j].key))par[f(j)]=f(i);
+  var GG={},out=[];
+  vs.forEach(function(v,i){var r=f(i);if(!GG[r]){GG[r]={vars:[],n:0};out.push(GG[r]);}GG[r].vars.push(v);GG[r].n+=v.n;});
+  out.forEach(function(g){g.vars.sort(function(x,y){return y.n-x.n;});g.name=g.vars[0].name;});
+  out.sort(function(x,y){return x.name.localeCompare(y.name,undefined,{numeric:true,sensitivity:"base"});});
+  return out;
+}
+function _exhPickerHTML(){
+  var gs=_exhGroups();
+  return '<div class="exhpk no-print"><select id="exhSel" class="sel"><option value="">— Pick an exhibition ('+gs.length+') —</option>'+gs.map(function(g){return'<option value="'+esc(g.name)+'">'+esc(g.name)+(g.vars.length>1?' ('+g.vars.length+' spellings merged)':'')+'</option>';}).join("")+'<option value="__new">＋ New exhibition…</option></select>'
+    +'<input id="exhNum" type="text" placeholder="# item no." title="The item’s number in that exhibition, saved as (#xx)" autocomplete="off"/>'
+    +'<button type="button" class="btn bs" onclick="exhAdd()">＋ Add</button>'
+    +'<button type="button" class="btn bg" onclick="exhManage()" title="Merge very similar names in all six lists">🏛 Merge / manage</button></div>';
+}
+async function exhAdd(){
+  var sel=G("exhSel"),ta=document.querySelector('#aForm textarea[name="exhibitionHistory"]');if(!sel||!ta)return;
+  var nm=sel.value;
+  if(!nm){toast("Pick an exhibition first","e");return;}
+  if(nm==="__new"){nm=await acPrompt("New exhibition name:\n\nTip: year first, e.g. 1964 · Exhibition title, Venue, City","","Add");if(nm===null)return;nm=_exhParse(String(nm)).name;if(!nm){sel.value="";return;}
+    var dup=_exhGroups().find(function(g){return g.vars.some(function(v){return _exhSimilar(v.key,_exhKey(nm));});});
+    if(dup&&dup.name!==nm&&await acConfirm("A very similar exhibition already exists:\n\n"+dup.name+"\n\nUse the existing name?","Use existing"))nm=dup.name;}
+  var num=(G("exhNum").value||"").trim().replace(/^\(?\s*#?\s*/,"").replace(/\)\s*$/,"").trim();
+  var line=nm+(num?" (#"+num+")":"");
+  var cur=_exhLines(ta.value);
+  if(cur.some(function(l){return _exhSimilar(_exhKey(_exhParse(l).name),_exhKey(nm));})&&!(await acConfirm("This item already lists that exhibition. Add it again?","Add")))return;
+  ta.value=(ta.value.replace(/\s+$/,"")?ta.value.replace(/\s+$/,"")+"\n":"")+line;
+  ta.dispatchEvent(new Event("input",{bubbles:true}));
+  sel.value="";G("exhNum").value="";toast("Added: "+line,"s");
+}
+var _exhSt=null;
+function exhManage(){
+  var gs=_exhGroups();_exhSt={gs:gs};
+  var old=G("mExh");if(old)old.remove();
+  var bg=document.createElement("div");bg.className="mbg";bg.id="mExh";bg.style.zIndex="6000";
+  var mg=gs.filter(function(g){return g.vars.length>1;}),one=gs.filter(function(g){return g.vars.length===1;});
+  function grp(g){var i=gs.indexOf(g);
+    return '<div class="exhg'+(g.vars.length>1?' mrg':'')+'"><input class="exhnm" data-g="'+i+'" list="exhDL" value="'+esc(g.name)+'"/>'
+      +(g.vars.length>1?'<div class="exhv">'+g.vars.map(function(v,j){return'<label><input type="checkbox" data-g="'+i+'" data-v="'+j+'" checked/> '+esc(v.name)+' <span>×'+v.n+'</span></label>';}).join("")+'</div>':'<div class="exhv"><span>×'+g.n+' · '+esc(g.vars[0].items.slice(0,6).join(", "))+(g.vars[0].items.length>6?"…":"")+'</span></div>')+'</div>';}
+  var h='<div class="mdl" style="max-width:640px;"><div class="mhd"><h3>🏛 Exhibitions — all six lists</h3><button class="mcls" onclick="G(\'mExh\').remove()">✕</button></div><div class="mbd" style="font-size:13px;line-height:1.45;">';
+  h+='<p style="margin:0 0 8px;color:var(--mu);">'+gs.length+' exhibition'+(gs.length===1?'':'s')+' found in the Exhibition History of Inventory, Consignment, Framing, Sold, Wish List and Private COAs. Very similar spellings are grouped (same years / numbers only). The <b>(#xx)</b> item numbers are never changed.</p>';
+  h+='<datalist id="exhDL">'+gs.map(function(g){return'<option value="'+esc(g.name)+'">';}).join("")+'</datalist>';
+  h+='<p style="margin:0 0 8px;color:var(--mu);">To join two exhibitions that were not grouped (e.g. <i>Galerie</i> / <i>Gallery</i>), put in one box the exact name of the other (the box offers the list), then Apply.</p>';
+  if(!gs.length)h+='<p>No exhibitions yet. Add them in an item’s ✏ Edit form, one per line.</p>';
+  if(mg.length)h+='<div class="exhh">To merge ('+mg.length+') — the name in the box is used for every ticked spelling; untick a spelling to keep it apart</div>'+mg.map(grp).join("");
+  if(one.length)h+='<div class="exhh">Single spelling ('+one.length+') — edit a name to rename it everywhere</div>'+one.map(grp).join("");
+  h+='</div><div class="mft"><button class="btn bg" onclick="G(\'mExh\').remove()">Cancel</button><button class="btn bok" onclick="exhApply()"'+(gs.length?'':' disabled')+'>✓ Apply to all items</button></div></div>';
+  bg.innerHTML=h;document.body.appendChild(bg);bg.style.display="flex";
+}
+async function exhApply(){
+  var bg=G("mExh");if(!bg||!_exhSt)return;var gs=_exhSt.gs,map={};
+  gs.forEach(function(g,i){var inp=bg.querySelector('.exhnm[data-g="'+i+'"]');var tgt=_exhParse(inp?inp.value:g.name).name||g.name;
+    g.vars.forEach(function(v,j){var cb=bg.querySelector('input[type=checkbox][data-g="'+i+'"][data-v="'+j+'"]');var on=g.vars.length===1||!cb||cb.checked;
+      var t=on?tgt:(v.name);if(t!==v.name)map[v.name]=t;});});
+  function fix(txt){var ch=0;var out=String(txt||"").split(/\r?\n/).map(function(l){var t=l.trim();if(!t)return l;var p=_exhParse(t);if(!map.hasOwnProperty(p.name))return l;ch++;return map[p.name]+(p.tags.length?" "+p.tags.join(" "):"");}).join("\n");return{t:out,n:ch};}
+  var nL=0,nI=0;_exhListsArr().forEach(function(L){L[1].forEach(function(a){var r=fix(a.exhibitionHistory);if(r.n){nL+=r.n;nI++;}});});
+  if(!nL){toast("Nothing to change","i");bg.remove();return;}
+  if(!(await acConfirm(nL+" line"+(nL>1?"s":"")+" in "+nI+" item"+(nI>1?"s":"")+" will be rewritten with the chosen names.\n\nThe (#xx) item numbers stay exactly as written. ↶ Undo can reverse it.","Apply")))return;
+  var td=today();
+  _exhListsArr().forEach(function(L){L[1].forEach(function(a){var r=fix(a.exhibitionHistory);if(r.n){a.exhibitionHistory=r.t;a.updatedAt=td;}});});
+  var ta=document.querySelector('#aForm textarea[name="exhibitionHistory"]');if(ta){var r2=fix(ta.value);if(r2.n)ta.value=r2.t;}
+  saveAll();bg.remove();_exhSt=null;
+  if(view==="form"){var pk=document.querySelector(".exhpk");if(pk)pk.outerHTML=_exhPickerHTML();}else render();
+  toast("Exhibitions merged: "+nL+" line"+(nL>1?"s":"")+" in "+nI+" item"+(nI>1?"s":"")+" ✓","s");
+}
 function ordDefs(cat,mode){
   var all=allFDs(),F=_fo(mode);
   return F.o.map(function(k){return all.find(function(f){return f.k===k;});}).filter(function(f){return f&&!F.h.includes(f.k);}).filter(function(f){return!(f.artOnly&&!isArt(cat));}).filter(function(f){return!(f.coaOnly&&mode!=="coa")&&!(f.consOnly&&mode!=="consign")&&!(f.framOnly&&mode!=="framing")&&!(f.notWish&&(mode==="wish"||mode==="coa"));});
@@ -3194,7 +3278,7 @@ function rForm(){
     var isLnk=fd.t==="url";
     var parsed={url:"",text:""};if(isLnk){try{parsed=JSON.parse(val);}catch{parsed={url:val,text:val};}}
     var inp;
-    if(fd.t==="ta"){inp='<textarea name="'+fd.k+'" rows="'+(fd.k==="exhibitionHistory"?5:3)+'"'+(fd.k==="exhibitionHistory"?' placeholder="One exhibition per line, e.g.&#10;1964 · Exhibition title, Venue, City&#10;1972 · Exhibition title, Venue, City"':'')+' style="color:var(--tx);-webkit-text-fill-color:var(--tx);">'+esc(val)+'</textarea>';}
+    if(fd.t==="ta"){inp='<textarea name="'+fd.k+'" rows="'+(fd.k==="exhibitionHistory"?5:3)+'"'+(fd.k==="exhibitionHistory"?' placeholder="One exhibition per line, e.g.&#10;1964 · Exhibition title, Venue, City&#10;1972 · Exhibition title, Venue, City"':'')+' style="color:var(--tx);-webkit-text-fill-color:var(--tx);">'+esc(val)+'</textarea>'+(fd.k==="exhibitionHistory"?_exhPickerHTML():'');}
     else if(fd.t==="sel"){inp='<select name="'+fd.k+'"><option value="">— select —</option>'+fd.opts.map(function(o){return'<option'+(o===val?" selected":"")+">"+o+"</option>";}).join("")+'</select>';}
     else if(isLnk){inp='<div class="lrow"><input type="url" name="'+fd.k+'" value="'+esc(parsed.url)+'" placeholder="https://…"/><input type="text" name="'+fd.k+'_text" value="'+esc(parsed.text)+'" placeholder="Display text" style="max-width:138px;"/></div>'+(parsed.url?'<div style="font-size:11px;margin-top:2px;"><a href="'+esc(parsed.url)+'" target="_blank">🔗 '+esc(parsed.text||parsed.url)+'</a></div>':"");}
     else if(fd.k==="name"){inp='<input type="text" name="'+fd.k+'" value="'+esc(val)+'" oninput="this.value=this.value.toUpperCase()" style="text-transform:uppercase;" autocomplete="off"/>';}
@@ -4575,7 +4659,7 @@ var HELP_SECTIONS=[
 ["➕","Adding and editing items",
  "<ul><li><b>＋ Add</b> is on the <b>Dashboard</b> (adds to Inventory) and in the <b>Inventory</b>, <b>Wish List</b> and <b>Private COAs</b> lists. It asks “Add to the … List?”, then opens the form: fill the fields, add up to <b>two photos</b>, then Save. Consignment, Framing and Sold receive items only by moves (⇄ Actions).</li><li>In the edit form, the button next to “EDITING: <i>ID</i>” <b>changes the item’s ID</b> (its QR code stays the same).</li><li><b>Cancel</b> asks before throwing away what you typed.</li><li>Click an item’s <b>ID</b> (or its card in All Assets) to open the <b>Asset Detail</b> page.</li><li>Click a cell in a table to <b>edit it in place</b>. On a phone or tablet, the first touch anywhere else only closes the cell (what you typed is saved); touch again to do the next thing.</li><li><b>Photos</b>: <b>⇄ Swap</b> exchanges photo 1 and photo 2, and the <b>Default Photo</b> choice moves with its photo. An item with no photo at all shows a yellow <b>📷 NO PHOTO</b> tag in the list, a sticker on its detail page and edit box, a count on the Dashboard card and a <b>No photo</b> warning in Filters ▾ (also the <b>Photo</b> pull-down).</li><li>The order of the fields in the form: ☰ → <b>Field Order</b> (one order per list).</li></ul>"],
 ["🏛","Exhibition History",
- "<ul><li>Every list has an <b>Exhibition History</b> field (Artworks): Inventory, Consignment, Framing, Sold, Wish List and Private COAs.</li><li>Write <b>one exhibition per line</b>, e.g. <i>1964 · Exhibition title, Venue, City</i>. Fill it in the <b>✏ Edit</b> form, or click the cell in the list.</li><li>It is a column in every list (hide or move it with <b>▥ View</b>), in the list CSV exports and in Print list. The detail page shows it line by line.</li><li>It <b>always moves with the item</b>: to Consignment, Framing, Sold, back to Inventory, from the Wish List when bought, and on the copy from Private COAs to the Wish List.</li></ul>"],
+ "<ul><li>Every list has an <b>Exhibition History</b> field (Artworks): Inventory, Consignment, Framing, Sold, Wish List and Private COAs.</li><li>Write <b>one exhibition per line</b>, e.g. <i>1964 · Exhibition title, Venue, City</i>. Fill it in the <b>✏ Edit</b> form, or click the cell in the list.</li><li><b>Drop-down</b> (✏ Edit form, under the box): it lists every exhibition written in <b>all six lists</b>, very similar spellings shown once. Pick one, type the item’s number in that exhibition in <b># item no.</b> (saved as <b>(#xx)</b>), then <b>＋ Add</b>: a new line is added. <b>＋ New exhibition…</b> at the bottom adds a name that is not listed yet.</li><li><b>🏛 Merge / manage</b>: shows the groups of very similar spellings (only when their years and numbers match). Choose the name to keep (or untick a spelling to keep it apart), or rename any exhibition (to join two that were not grouped, give one the exact name of the other; the box offers the list), then <b>✓ Apply to all items</b>: the lines are rewritten in every list; the <b>(#xx)</b> numbers are never changed. ↶ Undo reverses it.</li><li>It is a column in every list (hide or move it with <b>▥ View</b>), in the list CSV exports and in Print list. The detail page shows it line by line.</li><li>It <b>always moves with the item</b>: to Consignment, Framing, Sold, back to Inventory, from the Wish List when bought, and on the copy from Private COAs to the Wish List.</li></ul>"],
 ["📜","Private COAs: retrieval reminder",
  "<ul><li><b>COA Retrieved On</b> = the date the owner collected the certificate (after COA Issue Date, in the form, the detail page and the list). New COAs start empty: fill it when the owner collects.</li><li>A red <b>NOT RETRIEVED</b> ribbon appears on the line, the detail page, the edit box and the printed list when the COA was issued <b>more than 7 days ago</b> and has no retrieval date. It disappears as soon as you fill the date.</li><li>An yellow <b>NO ISSUE DATE</b> ribbon appears on every COA without an issue date.</li><li>The Dashboard Private COAs card shows how many are <b>not retrieved</b> / have <b>no issue date</b>: tap it to see them. In the list: Filters → <b>Retrieval</b>.</li></ul>"],
 ["⏱","Consignment and Framing: periods and history",
