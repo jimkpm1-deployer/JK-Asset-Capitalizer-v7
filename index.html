@@ -4575,10 +4575,10 @@ var HELP_SECTIONS=[
 +"<li><b>Date (artwork)</b>: untick <i>Dated on the painting</i> → the line reads <b>circa 1963</b> and the Note no longer says “Dated”.</li>"
 +"<li><b>Dimensions</b>: “cm” is added automatically (50 × 44 → 50x44cm).</li>"
 +"<li><b>Signature</b>: Signed and dated / Signed only / Dated only / Unsigned, the text (J.Khalife 63 is proposed from the year) and the position (the last one used is proposed). The <b>Note</b> line is written from it; you can still type over it. Empty Note or Theme lines are left out.</li>"
-+"<li><b>Photos</b>: 1 photo, or 2 photos side by side (the item's default photo first). <b>Photo size</b>: each photo from 50% to 150% of the size that fills its box (the ratio is kept).</li><li><b>Hidden name</b>: printed behind the footer strip, so it does not show. By default the owner name, or the location when there is no owner name; you can change it.</li>"
++"<li><b>Photos</b>: 1 photo, or 2 photos side by side (the item's default photo first). For each photo: <b>Size</b> from 50% to 150% of the size that fills its box (the ratio is kept), <b>→</b> and <b>↓</b> move it in mm (negative = left / up), <b>↺</b> puts it back.</li><li><b>Hidden name</b>: printed behind the footer strip, so it does not show. By default the owner name, or the location when there is no owner name; you can change it.</li>"
 +"<li><b>Right footer QR</b>: jeankhalife.com or Facebook. The top-right QR is always the item's own QR (the same as its QR Verify sticker).</li>"
 +"<li><b>Changes</b>: <i>Save to the item</i> keeps the edited fields, the new <b>COA Note</b> / <b>COA Theme</b> fields and the COA Ref + date (Private COAs: COA Number, COA Issue Date, COA Issued = Yes; other lists: Cert. of Auth.). <i>Only for this print</i> changes nothing on the item.</li>"
-+"<li><b>📄 Save Word</b> downloads the Word file (your Word layout). <b>📑 Save PDF</b> opens the print window: choose <i>Save as PDF</i>. <b>🖨 Print COA</b>: A4 landscape, print at 100% (the certificate is printed at full size). The file name is like <i>2026PC42_UNTITLED_1963_Oil_on_Masonite_50x44cm_QR</i>.</li></ul>"],
++"<li><b>📄 Save Word</b> downloads the Word file (your Word layout). <b>📑 Save PDF</b> opens the print window: choose <i>Save as PDF</i>. <b>🖨 Print COA</b>: the certificate fills an A4 landscape page; print at 100% / Actual size. The file name is like <i>2026PC42_UNTITLED_1963_Oil_on_Masonite_50x44cm_QR</i>.</li></ul>"],
 ["🔳","QR codes and public pages",
  "<ul><li>Each item has its own QR code; it never changes, even when the item moves to another list.</li><li>The Asset Detail page saves the QR as <b>JPEG / PNG</b>; QR stickers, QR Verify and the QR letter are in its <b>🖨 Print ▾</b>. Its <b>Public page</b> setting: <i>Follow list setting</i>, <i>Force public</i> or <i>Force private</i> for that item only. Wish List items have no QR tools.</li><li>Import / Export → <b>Public QR pages</b>: choose which lists are public (the Wish List never is), then <b>Export only new / changed</b> and upload the ZIP to the verify site. <b>Export everything</b> rebuilds every public page (after many changes, or to start the repo again); <i>only new / changed</i> is the normal one. A public item moved to Inventory or Framing becomes private automatically (unless that list is itself switched public); after the next export and upload its scan shows the private message.</li><li>Its photo stays in the repo (uploads can\'t delete files). The export then opens <b>🗑 Photos to delete from the repo</b> (also a button in the Public QR pages box until done): delete those files on GitHub and tick ✓ Deleted.</li><li><b>✉ Envelope Stickers</b> (Sold and Private COAs: 🖨 Print &amp; QR ▾, also ★ marked; one item: detail page 🖨 Print ▾): Foundation logo, the owner’s name (Owner Name, or Location if there is none) and the QR reference. <b>Step 1</b> (the same for all, one sheet = one size): size <b>A</b> (99.1 × 38.1 mm, 14 per A4 — Avery L7163/J8163) or <b>B</b> (99.1 × 67.7 mm, 8 per A4 — Avery L7165/J8165), the “CERTIFICATE OF AUTHENTICITY” line, and how many labels of the first sheet are already used. <b>Then one step per sticker</b> with a live preview: the <b>title</b> (Mr., Mrs., Ms., Dr., M/s… or Other), the <b>name</b> as printed (changing it here does not change the item), the certificate line, and <i>Print this sticker</i> (untick to leave it out). <i>Use this title … for the next stickers</i> saves time. <b>Same person</b>: items whose owner name is the same (title, capitals and punctuation ignored) get <b>one sticker listing all their QR ids</b>; untick <i>One sticker for all</i> in that step to print one each. The title is remembered for that name next time. Print at 100 % / Actual size, margins None. Items without a name are listed and left out.</li><li>The <b>All QR codes list (CSV)</b> and <b>_private_index</b> files are private: never upload them.</li></ul><p class=\"hlpnote\">In buyer copies this part shows samples only.</p>"],
 ["🖼","Photos",
@@ -5256,7 +5256,7 @@ function _coaNextRef(){var y=new Date().getFullYear(),c=LS.get("acap_coanum_v1",
 function _coaUseRef(ref){var m=/^(\d{4})PC(\d+)$/i.exec(String(ref||"").trim());if(!m)return;var y=+m[1],n=+m[2],c=LS.get("acap_coanum_v1",null)||{y:2026,n:41};
   if(y<c.y)return;if(y>c.y||n>c.n)LS.set("acap_coanum_v1",{y:y,n:n});}
 function _coaItemRef(a){var s=String(a.coaNumber||a.authenticCert||"");var m=/\b(\d{4}PC\d+)\b/i.exec(s);return m?m[1].toUpperCase():"";}
-// ---- the page (A4 landscape sheet, Word page 256.5×210 mm at 100%)
+// ---- the page (A4 landscape sheet, A4 landscape 297×210 mm, full size)
 function coaPageHTML(d,K){
   function e(s){return esc(String(s==null?"":s));}
   function dot(s){s=String(s||"").trim();return s&&!/[.!?]$/.test(s)?s+".":s;}
@@ -5273,9 +5273,9 @@ function coaPageHTML(d,K){
    '<ul>'+rows+'</ul>'+
    '<p class="ind">This work is certified as an authentic original by <b>Jean Khalifé</b>, originating from the artist’s studio. This certificate is valid only if the artwork matches the attached photograph(s) without alteration.</p>'+
    '<div class="sigblk"><div class="signm">Jim&nbsp; Khalifé</div><img src="'+A.sig+'" alt=""></div></div>'+
-  '<div class="artbox'+(d.photo2?' two':'')+'">'+(d.photo?'<div><img src="'+d.photo+'" alt="" style="transform:scale('+((d.pc1||100)/100)+')"></div>':'<div class="noph">No photo</div>')+(d.photo2?'<div><img src="'+d.photo2+'" alt="" style="transform:scale('+((d.pc2||100)/100)+')"></div>':'')+'</div>'+
+  '<div class="artbox'+(d.photo2?' two':'')+'">'+(d.photo?'<div><img src="'+d.photo+'" alt="" style="transform:translate('+(d.x1||0)+'mm,'+(d.y1||0)+'mm) scale('+((d.pc1||100)/100)+')"></div>':'<div class="noph">No photo</div>')+(d.photo2?'<div><img src="'+d.photo2+'" alt="" style="transform:translate('+(d.x2||0)+'mm,'+(d.y2||0)+'mm) scale('+((d.pc2||100)/100)+')"></div>':'')+'</div>'+
   '<div class="cfoot"><div class="f1"><img src="'+A.copy+'" alt=""> All copyright, reproduction and publication rights are reserved by the artist’s estate management</div>'+
-   '<div class="f2">⚠ Valid only with related artwork | Reproduction or misuse is prohibited | If lost, a new ref. COA will be issued | Verification is mandatory upon our request | Misuse leads to legal action | If found, return to the JK Foundation</div>'+
+   '<div class="f2">⚠ Valid only with related unaltered artwork | Reproduction or misuse is prohibited | If lost, a new ref. COA to be issued | Verification is mandatory upon our request | Misuse leads to legal action | If found, return to the JK Foundation</div>'+
    '<div class="fstripwrap"><div class="fhid">'+e(d.hid!=null?d.hid:K.H)+'</div><div class="fstrip"><img class="stimg" src="'+A.strip+'" alt=""></div>'+
     '<img class="fq l" src="'+A.ig+'" alt=""><img class="fq r" src="'+(d.qr2==="fb"?A.fb:A.web)+'" alt="">'+
     '<div class="ftxt"><div>Jean KHALIFE FOUNDATION | ZOUK MOSBEH | LEBANON | WWW.JEANKHALIFE.COM | JEANKHALIFE.ART@GMAIL.COM</div>'+
@@ -5284,10 +5284,10 @@ function coaPageHTML(d,K){
 function _coaCSS(K){
   var S='"JK Script","Segoe Script",cursive';
   return (K.font?'@font-face{font-family:"JK Script";src:url(data:font/woff2;base64,'+K.font+') format("woff2")}':'')+
-  '.coa{position:relative;width:256.5mm;height:210mm;overflow:hidden;background:#fff;color:#000;font-family:Calibri,Carlito,"Segoe UI",Arial,sans-serif;font-size:11pt;line-height:1.17;text-align:left;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
+  '.coa{position:relative;width:297mm;height:210mm;overflow:hidden;background:#fff;color:#000;font-family:Calibri,Carlito,"Segoe UI",Arial,sans-serif;font-size:11pt;line-height:1.17;text-align:left;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
   '.coa *{box-sizing:border-box}'+
   '.coa .hstrip{position:absolute;left:-2mm;right:-2mm;top:6.6mm;height:18.5mm;overflow:hidden;background:#595959;box-shadow:0 -1.4mm 1.4mm rgba(64,64,64,.55);display:flex;align-items:center;justify-content:center}'+
-  '.coa .stimg{position:absolute;left:0;top:0;width:265.9mm;height:19.94mm;max-width:none;display:block}'+
+  '.coa .stimg{position:absolute;left:0;top:0;width:301.1mm;height:19.94mm;max-width:none;display:block}'+
   '.coa .hstrip span{position:relative;color:#fff;font-weight:700;font-size:26pt;letter-spacing:.2pt}'+
   '.coa .portrait{position:absolute;left:7.6mm;top:9.9mm;width:22.1mm;height:44.3mm;object-fit:cover;z-index:2}'+
   '.coa .vqrbox{position:absolute;right:10mm;top:26.8mm;height:29mm;display:flex;align-items:center;gap:0}'+
@@ -5297,17 +5297,17 @@ function _coaCSS(K){
   '.coa .ttl .sm{text-transform:none}'+
   '.coa .cmeta{position:absolute;left:7.6mm;right:10mm;top:58.2mm;display:grid;grid-template-columns:1fr auto;font-size:12pt;font-weight:700;line-height:1.17}'+
   '.coa .cmeta>div:nth-child(even){text-align:right}.coa .cmeta .clb{text-decoration:underline;font-variant:small-caps}.coa .cmeta .tb{display:inline-block;padding-left:3.6mm}'+
-  '.coa .cbody{position:absolute;left:7.6mm;top:73.6mm;width:111.8mm;text-align:justify}'+
+  '.coa .cbody{position:absolute;left:7.6mm;top:73.6mm;width:129.5mm;text-align:justify}'+
   '.coa .cbody p{margin:0 0 4.6mm}.coa .cbody .ind{text-indent:3.8mm}'+
   '.coa .cbody ul{margin:0 0 4.6mm;padding:0 0 0 11.2mm;list-style:none}.coa .cbody li{position:relative;text-align:left}'+
   '.coa .cbody li:before{content:"";position:absolute;left:-5.6mm;top:.5em;width:1.5mm;height:1.5mm;background:#000}'+
   '.coa .csc{font-variant:small-caps}'+
-  '.coa .sigblk{position:relative;margin-left:30.8mm;height:29mm}'+
+  '.coa .sigblk{position:relative;margin-left:35.7mm;height:29mm}'+
   '.coa .signm{position:absolute;left:7.4mm;top:-.6mm;font-family:'+S+';font-size:13pt;z-index:2}'+
   '.coa .sigblk img{position:absolute;left:0;top:-.6mm;width:51.7mm;height:27mm;object-fit:contain;object-position:left top}'+
-  '.coa .artbox{position:absolute;left:140.4mm;top:74.4mm;width:82.5mm;height:92.9mm;display:flex;align-items:center;justify-content:center}'+
+  '.coa .artbox{position:absolute;left:160mm;top:74.4mm;width:110mm;height:92.9mm;display:flex;align-items:center;justify-content:center}'+
   '.coa .artbox>div{width:100%;height:100%;display:flex;align-items:center;justify-content:center}.coa .artbox img{max-width:100%;max-height:100%;display:block}'+
-  '.coa .artbox.two{left:128mm;width:118.5mm;gap:2.5mm}.coa .artbox.two>div{width:50%}'+
+  '.coa .artbox.two{left:145mm;width:142mm;gap:2.5mm}.coa .artbox.two>div{width:50%}'+
   '.coa .noph{color:#999;border:.3mm dashed #bbb;width:100%;height:100%;display:flex;align-items:center;justify-content:center}'+
   '.coa .cfoot{position:absolute;left:0;right:0;top:172.1mm;text-align:center;color:#e00}'+
   '.coa .f1{font-family:"Calibri Light",Calibri,Carlito,sans-serif;font-weight:700;font-size:8pt;text-transform:uppercase;display:flex;align-items:center;justify-content:center;gap:.8mm}.coa .f1 img{width:4.2mm;height:4.2mm;filter:drop-shadow(.8mm .8mm .25mm #e00)}'+
@@ -5347,7 +5347,7 @@ function coaDocx(K,d,m){ // m: {vqr:{u8,ext}, photo, photo2, qr2}
   function x(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
   function dot(s){s=String(s||"").trim();return s&&!/[.!?]$/.test(s)?s+".":s;}
   var V={HID:d.hid!=null?d.hid:K.H,FROM:d.from,ADDR:d.addr,REF:d.ref,DATE:d.date,TITLE:dot(d.title),YEAR:dot(d.year),MEDIUM:dot(d.medium),DIMS:dot(d.dims),NOTE:dot(d.note),THEME:dot(d.theme)};
-  var BX=2969327,BY=3343987,PX0=4780280,two=!!(m.photo&&m.photo2);if(two){BX=2088000;PX0=4334400;}
+  var BX=3960000,BY=3343987,PX0=5486400,two=!!(m.photo&&m.photo2);if(two){BX=2511000;PX0=4946400;}var MM=36000;
   function fit(ph){if(!ph||!ph.w||!ph.h)return[BX,BY];var r=Math.min(BX/ph.w,BY/ph.h);return[Math.round(ph.w*r),Math.round(ph.h*r)];}
   var f1=fit(m.photo),f2=fit(m.photo2);function sc(f,p){p=(p||100)/100;return[Math.round(f[0]*p),Math.round(f[1]*p)];}f1=sc(f1,d.pc1);f2=sc(f2,d.pc2);var phName="photo."+(m.photo?m.photo.ext:"png"),ph2Name=two?"photo2."+m.photo2.ext:"",vqName="vqr."+m.vqr.ext;
   var out=[];
@@ -5361,8 +5361,8 @@ function coaDocx(K,d,m){ // m: {vqr:{u8,ext}, photo, photo2, qr2}
           if(dm){var d2=dm[0].replace('r:embed="rId11"','r:embed="rId911"').replace(/(<wp:docPr id=")\d+(" name=")[^"]*/,function(a,b,c){return b+"9110"+c+"Photo 2";}).replace(/(<pic:cNvPr id=")\d+(" name=")[^"]*/,function(a,b,c){return b+"9110"+c+"Photo 2";})
             .split("{{PCX}}").join("{{QCX}}").split("{{PCY}}").join("{{QCY}}").replace("{{PX}}","{{QX}}").replace("{{PY}}","{{QY}}");
           s=s.replace(dm[0],dm[0]+"</w:r><w:r>"+d2);}}
-        s=s.split("{{PCX}}").join(f1[0]).split("{{PCY}}").join(f1[1]).replace("{{PX}}",PX0+Math.round((BX-f1[0])/2)).replace("{{PY}}",21233+Math.round((BY-f1[1])/2))
-           .split("{{QCX}}").join(f2[0]).split("{{QCY}}").join(f2[1]).replace("{{QX}}",PX0+BX+90000+Math.round((BX-f2[0])/2)).replace("{{QY}}",21233+Math.round((BY-f2[1])/2));
+        s=s.split("{{PCX}}").join(f1[0]).split("{{PCY}}").join(f1[1]).replace("{{PX}}",PX0+Math.round((BX-f1[0])/2)+Math.round((d.x1||0)*MM)).replace("{{PY}}",21233+Math.round((BY-f1[1])/2)+Math.round((d.y1||0)*MM))
+           .split("{{QCX}}").join(f2[0]).split("{{QCY}}").join(f2[1]).replace("{{QX}}",PX0+BX+90000+Math.round((BX-f2[0])/2)+Math.round((d.x2||0)*MM)).replace("{{QY}}",21233+Math.round((BY-f2[1])/2)+Math.round((d.y2||0)*MM));
       }
       if(two&&p==="word/_rels/document.xml.rels")s=s.replace("</Relationships>",'<Relationship Id="rId911" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/'+ph2Name+'"/></Relationships>');
       s=s.replace(/\{\{(\w+)\}\}/g,function(a,k){return k==="VQR"?vqName:k==="PHOTO"?phName:k==="QR2"?(m.qr2==="fb"?"fb.jpg":"image4.jpg"):(k in V?x(V[k]):a);});
@@ -5389,7 +5389,7 @@ async function coaOpen(id){
   var p1=defPhotoFrom(a),pa=a.photo||_photoCache[a.id]||"",pb=a.photo2||(typeof _photoCache2!=="undefined"&&_photoCache2[a.id])||"",p2=p1===pb?pa:pb;
   var dated=so.dated!=null?!!so.dated:!yy.undated,sig=so.sig||(dated?"sd":"s");
   var I={ref:_coaNextRef(),date:coaFmtDate(),from:cfg.from||"Jim Jean Khalifé",addr:cfg.addr||"Zouk Mosbeh, Lebanon",title:a.name||"",year:yy.year,dated:dated,medium:a.medium||"",dims:a.dimensions||"",
-    sig:sig,stxt:so.txt!=null?so.txt:"J.Khalife"+((sig==="sd"||sig==="d")&&yy.year?" "+String(yy.year).slice(-2):""),spos:so.pos||cfg.pos||"lower right",theme:a.coaTheme||"",hid:a.coaHid!=null?a.coaHid:(_envName(a)||K.H),pc1:(a.coaLayout&&a.coaLayout.pc1)||100,pc2:(a.coaLayout&&a.coaLayout.pc2)||100,two:!!(a.coaLayout&&a.coaLayout.two&&p1&&p2),qr2:cfg.qr2||"web",save:cfg.save!=="print"};
+    sig:sig,stxt:so.txt!=null?so.txt:"J.Khalife"+((sig==="sd"||sig==="d")&&yy.year?" "+String(yy.year).slice(-2):""),spos:so.pos||cfg.pos||"lower right",theme:a.coaTheme||"",hid:a.coaHid!=null?a.coaHid:(_envName(a)||K.H),pc1:(a.coaLayout&&a.coaLayout.pc1)||100,pc2:(a.coaLayout&&a.coaLayout.pc2)||100,x1:(a.coaLayout&&a.coaLayout.x1)||0,y1:(a.coaLayout&&a.coaLayout.y1)||0,x2:(a.coaLayout&&a.coaLayout.x2)||0,y2:(a.coaLayout&&a.coaLayout.y2)||0,two:!!(a.coaLayout&&a.coaLayout.two&&p1&&p2),qr2:cfg.qr2||"web",save:cfg.save!=="print"};
   I.note=a.coaNote||coaNote(I.sig,I.stxt,I.spos);
   var st=JSON.parse(JSON.stringify(I)),noteTyped=!!a.coaNote&&a.coaNote!==coaNote(I.sig,I.stxt,I.spos),oldRef=_coaItemRef(a);
   var vqrUrl="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(qrSvg(qrPayload(a),2));
@@ -5411,7 +5411,7 @@ async function coaOpen(id){
     '<div class="rw"><span>Signature</span><span class="sg"><select data-k="sig">'+[["sd","Signed and dated"],["s","Signed only"],["d","Dated only"],["n","Unsigned"]].map(function(o){return '<option value="'+o[0]+'"'+(st.sig===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join("")+'</select>'+
       '<input type="text" data-k="stxt" value="'+esc(st.stxt)+'" style="width:110px"><select data-k="spos">'+POS.concat(POS.indexOf(st.spos)<0?[st.spos]:[]).map(function(p){return '<option'+(p===st.spos?' selected':'')+'>'+esc(p)+'</option>';}).join("")+'</select></span></div>'+
     tx("note","Note","built from the signature line — you can type over it")+tx("theme","Theme","empty line is left out")+tx("hid","Hidden name","printed behind the footer strip (not visible) — owner name or location by default")+
-    '<div class="rw"><span>Photos</span><span class="sg"><label><input type="radio" name="coaph" value="1"'+(st.two?'':' checked')+'> 1 photo</label><label'+(p1&&p2?'':' style="opacity:.45"')+'><input type="radio" name="coaph" value="2"'+(st.two?' checked':'')+(p1&&p2?'':' disabled')+'> 2 photos</label></span></div>'+'<div class="rw"><span>Photo size</span><span class="sg"><label>1 <input type="range" min="50" max="150" step="5" data-k="pc1" value="'+st.pc1+'" style="width:90px;vertical-align:middle"> <b data-o="pc1"></b></label><label data-o="pc2w">2 <input type="range" min="50" max="150" step="5" data-k="pc2" value="'+st.pc2+'" style="width:90px;vertical-align:middle"> <b data-o="pc2"></b></label></span><i>% of the fitted size, ratio kept (100% = fills its box)</i></div>'+
+    '<div class="rw"><span>Photos</span><span class="sg"><label><input type="radio" name="coaph" value="1"'+(st.two?'':' checked')+'> 1 photo</label><label'+(p1&&p2?'':' style="opacity:.45"')+'><input type="radio" name="coaph" value="2"'+(st.two?' checked':'')+(p1&&p2?'':' disabled')+'> 2 photos</label></span></div>'+'<div class="rw"><span>Photo 1</span><span class="sg"><label style="display:flex;align-items:center;gap:4px">Size <input type="range" min="50" max="150" step="5" data-k="pc1" value="'+st.pc1+'" style="width:72px"> <b data-o="pc1"></b></label><label style="display:flex;align-items:center;gap:4px">→ <input type="range" min="-60" max="60" step="1" data-k="x1" value="'+st.x1+'" style="width:72px"> <b data-o="x1"></b></label><label style="display:flex;align-items:center;gap:4px">↓ <input type="range" min="-40" max="40" step="1" data-k="y1" value="'+st.y1+'" style="width:72px"> <b data-o="y1"></b></label><button type="button" class="btn bg" style="padding:1px 7px;font-size:11px" data-a="r1">↺</button></span></div>'+'<div class="rw" data-o="ph2row"><span>Photo 2</span><span class="sg"><label style="display:flex;align-items:center;gap:4px">Size <input type="range" min="50" max="150" step="5" data-k="pc2" value="'+st.pc2+'" style="width:72px"> <b data-o="pc2"></b></label><label style="display:flex;align-items:center;gap:4px">→ <input type="range" min="-60" max="60" step="1" data-k="x2" value="'+st.x2+'" style="width:72px"> <b data-o="x2"></b></label><label style="display:flex;align-items:center;gap:4px">↓ <input type="range" min="-40" max="40" step="1" data-k="y2" value="'+st.y2+'" style="width:72px"> <b data-o="y2"></b></label><button type="button" class="btn bg" style="padding:1px 7px;font-size:11px" data-a="r2">↺</button></span></div>'+'<div class="rw"><span></span><i style="grid-column:2">Size: % of the size that fills its box (ratio kept). → / ↓: move in mm (negative = left / up).</i></div>'+
     '<div class="rw"><span>Right footer QR</span><span class="sg"><label><input type="radio" name="coaq2" value="web"'+(st.qr2!=="fb"?' checked':'')+'> jeankhalife.com</label><label><input type="radio" name="coaq2" value="fb"'+(st.qr2==="fb"?' checked':'')+'> Facebook</label></span></div>'+
     '<div style="border:1px solid var(--b);border-radius:7px;padding:6px 8px;margin-top:2px"><b>Changes</b><label style="display:flex;gap:6px;margin-top:3px"><input type="radio" name="coasv" value="save"'+(st.save?' checked':'')+'> Save to the item (and the COA Ref + date)</label><label style="display:flex;gap:6px"><input type="radio" name="coasv" value="print"'+(st.save?'':' checked')+'> Only for this print</label></div>'+
     '</div><div class="cpv"><div class="coasheet"></div></div></div><div class="cfn">File name: <b data-o="fn"></b></div>'+
@@ -5421,13 +5421,13 @@ async function coaOpen(id){
   function data(){
     var y=coaYear(st.year).year,dims=coaDims(st.dims);
     return{ref:st.ref.trim(),date:st.date,from:st.from,addr:st.addr,title:st.title,year:coaDateLine(y,st.dated),yearRaw:y,medium:st.medium,dims:dims,note:st.note,theme:st.theme,
-      photo:p1||"",photo2:st.two&&p2?p2:"",vqr:vqrUrl,qr2:st.qr2,hid:st.hid,pc1:+st.pc1||100,pc2:+st.pc2||100};
+      photo:p1||"",photo2:st.two&&p2?p2:"",vqr:vqrUrl,qr2:st.qr2,hid:st.hid,pc1:+st.pc1||100,pc2:+st.pc2||100,x1:+st.x1||0,y1:+st.y1||0,x2:+st.x2||0,y2:+st.y2||0};
   }
   function fitPv(){var pv=bg.querySelector(".cpv"),sh=bg.querySelector(".coasheet");if(!pv||!sh)return;var W=pv.clientWidth,s=W/sh.offsetWidth;sh.style.transform="scale("+s+")";pv.style.height=Math.round(sh.offsetHeight*s)+"px";}
   function draw(){
     var d=data();bg.querySelector('[data-o="dims"]').textContent=d.dims;
     bg.querySelector('[data-o="fn"]').textContent=coaFileName({ref:d.ref,title:d.title,year:d.yearRaw,medium:d.medium,dims:d.dims})+" (.docx / .pdf)";
-    q("stxt").disabled=q("spos").disabled=st.sig==="n";bg.querySelector('[data-o="pc1"]').textContent=st.pc1+"%";bg.querySelector('[data-o="pc2"]').textContent=st.pc2+"%";bg.querySelector('[data-o="pc2w"]').style.display=st.two?"":"none";
+    q("stxt").disabled=q("spos").disabled=st.sig==="n";["pc1","pc2","x1","y1","x2","y2"].forEach(function(k){var o=bg.querySelector('[data-o="'+k+'"]');if(o)o.textContent=st[k]+(k[0]==="p"?"%":" mm");});bg.querySelector('[data-o="ph2row"]').style.display=st.two?"":"none";
     bg.querySelector(".coasheet").innerHTML=coaPageHTML(d,K);fitPv();
   }
   function onIn(e){
@@ -5465,11 +5465,12 @@ async function coaOpen(id){
     _coaUseRef(d.ref);
     var c2=LS.get("acap_coa_v1",null)||{};c2.pos=st.spos;c2.qr2=st.qr2;c2.save=st.save?"save":"print";c2.from=st.from;c2.addr=st.addr;LS.set("acap_coa_v1",c2);
     if(st.save)coaSaveItem(a.id,{title:st.title!==I.title?st.title:null,year:st.year!==I.year||st.dated!==I.dated?(st.dated?st.year:"c. "+st.year):null,medium:st.medium!==I.medium?st.medium:null,dims:st.dims!==I.dims?st.dims:null,
-      note:st.note,theme:st.theme,sig:{sig:st.sig,txt:st.stxt,pos:st.spos,dated:st.dated},hid:st.hid,layout:{two:st.two,pc1:+st.pc1||100,pc2:+st.pc2||100},ref:d.ref,date:d.date});
+      note:st.note,theme:st.theme,sig:{sig:st.sig,txt:st.stxt,pos:st.spos,dated:st.dated},hid:st.hid,layout:{two:st.two,pc1:+st.pc1||100,pc2:+st.pc2||100,x1:+st.x1||0,y1:+st.y1||0,x2:+st.x2||0,y2:+st.y2||0},ref:d.ref,date:d.date});
   }
   bg.addEventListener("click",function(e){
     var b=e.target.closest("[data-a]");if(!b)return;var act=b.dataset.a;
     if(act==="x"){close();return;}
+    if(act==="r1"||act==="r2"){var n=act[1];st["pc"+n]=100;st["x"+n]=0;st["y"+n]=0;["pc","x","y"].forEach(function(p){q(p+n).value=st[p+n];});draw();return;}
     if(act==="old"){e.preventDefault();st.ref=oldRef;q("ref").value=oldRef;draw();return;}
     if(act==="reset"){st=JSON.parse(JSON.stringify(I));noteTyped=!!a.coaNote&&a.coaNote!==coaNote(I.sig,I.stxt,I.spos);close();coaOpen(id);return;}
     if(act==="word"||act==="pdf"||act==="print")out(act);
