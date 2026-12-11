@@ -4571,7 +4571,7 @@ var HELP_SECTIONS=[
 ["📜","Certificate of Authenticity (COA)",
  "<p>Open an item (Inventory, Consignment, Framing, Sold or Private COAs) → <b>🖨 Print ▾ → 📜 Certificate of Authenticity</b>. A window shows the fields on the left and the certificate on the right; the preview changes as you type.</p>"
 +"<ul><li><b>COA kit (one time per device)</b>: the certificate images, the signature and the Word layout are in the private file <b>JK_COA_kit_PRIVATE.json</b>. Load it with <b>⋯ → 📜 COA kit</b> (or when the app asks). Keep the file on your PC / USB — <b>never upload it to GitHub</b>. It is not in JSON backups.</li>"
-+"<li><b>COA Ref</b>: the next free number <b>yyyyPCxx</b> is proposed (2026PC42, 2026PC43…; a new year starts again at PC01). You can type another one. If the item already has a COA number, <i>use it</i> puts it back.</li>"
++"<li><b>COA Ref</b>: the next free number <b>yyyyPCxx</b> is proposed (2026PC42, 2026PC43…; a new year starts again at PC01). You can type another one. <b>Item that already has a COA</b> (COA Number + COA Issue Date, or a COA ref in Cert. of Auth.): a warning opens first — <b>Use the existing</b> keeps the same number and date; <b>New COA number</b> only for a new or replacement certificate (the existing one can still be put back with <i>use it</i>).</li>"
 +"<li><b>Date (artwork)</b>: untick <i>Dated on the painting</i> → the line reads <b>circa 1963</b> and the Note no longer says “Dated”.</li>"
 +"<li><b>Dimensions</b>: “cm” is added automatically (50 × 44 → 50x44cm).</li>"
 +"<li><b>Signature</b>: Signed and dated / Signed only / Dated only / Unsigned, the text (J.Khalife 63 is proposed from the year) and the position (the last one used is proposed). The <b>Note</b> line is written from it; you can still type over it. Empty Note or Theme lines are left out.</li>"
@@ -5228,7 +5228,7 @@ function coaKitLoad(){
     var inp=document.createElement("input");inp.type="file";inp.accept=".json,application/json";inp.style.display="none";document.body.appendChild(inp);
     inp.onchange=function(){var f=inp.files&&inp.files[0];inp.remove();if(!f){done(false);return;}
       var r=new FileReader();r.onload=async function(){var k=null;try{k=JSON.parse(r.result);}catch(e){}
-        if(!_coaKitOk(k)){await acAlert("This is not the COA kit file. Choose <b>JK_COA_kit_PRIVATE.json</b>.");done(false);return;}
+        if(!_coaKitOk(k)){await acAlert("This is not the COA kit file. Choose JK_COA_kit_PRIVATE.json.");done(false);return;}
         try{var db=await _coaDB();await new Promise(function(res,rej){var t=db.transaction("kit","readwrite");t.objectStore("kit").put(k,"kit");t.oncomplete=res;t.onerror=rej;});}
         catch(e){await acAlert("Could not store the COA kit on this device.");done(false);return;}
         COA_KIT=k;toast("📜 COA kit loaded on this device");done(true);};
@@ -5238,7 +5238,7 @@ function coaKitLoad(){
 }
 async function coaKitMenu(){
   var k=await coaKitGet();
-  if(await acConfirm(k?"📜 The COA kit is loaded on this device (version "+esc(k.ver||"1")+").<br><br>Load a newer kit file?":"📜 The COA kit is not loaded on this device.<br><br>It holds the certificate images, the signature and the Word layout. It is a <b>private file</b> (JK_COA_kit_PRIVATE.json): keep it on your PC / USB, never upload it to GitHub.","Choose the kit file"))await coaKitLoad();
+  if(await acConfirm(k?"📜 The COA kit is loaded on this device (version "+(k.ver||"1")+").\n\nLoad a newer kit file?":"📜 The COA kit is not loaded on this device.\n\nIt holds the certificate images, the signature and the Word layout. It is a private file (JK_COA_kit_PRIVATE.json): keep it on your PC / USB, never upload it to GitHub.","Choose the kit file"))await coaKitLoad();
 }
 // ---- formatting helpers
 function coaFmtDate(dt){dt=dt||new Date();return dt.getDate()+" "+COA_MONTHS[dt.getMonth()]+" "+dt.getFullYear();}
@@ -5255,6 +5255,12 @@ function coaFileName(d){return [d.ref,d.title,d.year,d.medium,d.dims].map(functi
 function _coaNextRef(){var y=new Date().getFullYear(),c=LS.get("acap_coanum_v1",null)||{y:2026,n:41},n=(c.y===y?c.n:0)+1;return y+"PC"+(n<10?"0":"")+n;}
 function _coaUseRef(ref){var m=/^(\d{4})PC(\d+)$/i.exec(String(ref||"").trim());if(!m)return;var y=+m[1],n=+m[2],c=LS.get("acap_coanum_v1",null)||{y:2026,n:41};
   if(y<c.y)return;if(y>c.y||n>c.n)LS.set("acap_coanum_v1",{y:y,n:n});}
+function _coaExisting(a){ // existing COA number + date on the item (COA Number / COA Issue Date, else Cert. of Auth. "ref — date")
+  var ref=String(a.coaNumber||"").trim(),date="",m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(a.coaDate||""));
+  if(m)date=coaFmtDate(new Date(+m[1],+m[2]-1,+m[3]));
+  if(!ref){var c=String(a.authenticCert||""),r2=/\b(\d{4}PC\d+)\b/i.exec(c);if(r2){ref=r2[1].toUpperCase();var p=c.split(/\s+[—–-]\s+/);if(p.length>1&&!date)date=p.slice(1).join(" — ").trim();}}
+  return{ref:ref,date:date};
+}
 function _coaItemRef(a){var s=String(a.coaNumber||a.authenticCert||"");var m=/\b(\d{4}PC\d+)\b/i.exec(s);return m?m[1].toUpperCase():"";}
 // ---- the page (A4 landscape sheet, A4 landscape 297×210 mm, full size)
 function coaPageHTML(d,K){
@@ -5384,14 +5390,17 @@ async function coaOpen(id){
   if(_isBuyer()){toast("Certificates of Authenticity are Foundation-only","i");return;}
   var a=_findAsset(id);if(!a)return;
   var K=await coaKitGet();
-  if(!K){if(!(await acConfirm("📜 To make a COA, load the <b>COA kit</b> on this device first (one time).<br><br>Choose the private file <b>JK_COA_kit_PRIVATE.json</b>.","Choose the kit file")))return;if(!(await coaKitLoad()))return;K=COA_KIT;}
+  if(!K){if(!(await acConfirm("📜 To make a COA, load the COA kit on this device first (one time).\n\nChoose the private file JK_COA_kit_PRIVATE.json.","Choose the kit file")))return;if(!(await coaKitLoad()))return;K=COA_KIT;}
   var cfg=LS.get("acap_coa_v1",null)||{},yy=coaYear(a.yearCreated),so=a.coaSig||{};
   var p1=defPhotoFrom(a),pa=a.photo||_photoCache[a.id]||"",pb=a.photo2||(typeof _photoCache2!=="undefined"&&_photoCache2[a.id])||"",p2=p1===pb?pa:pb;
   var dated=so.dated!=null?!!so.dated:!yy.undated,sig=so.sig||(dated?"sd":"s");
   var I={ref:_coaNextRef(),date:coaFmtDate(),from:cfg.from||"Jim Jean Khalifé",addr:cfg.addr||"Zouk Mosbeh, Lebanon",title:a.name||"",year:yy.year,dated:dated,medium:a.medium||"",dims:a.dimensions||"",
     sig:sig,stxt:so.txt!=null?so.txt:"J.Khalife"+((sig==="sd"||sig==="d")&&yy.year?" "+String(yy.year).slice(-2):""),spos:so.pos||cfg.pos||"lower right",theme:a.coaTheme||"",hid:a.coaHid!=null?a.coaHid:(_envName(a)||K.H),pc1:(a.coaLayout&&a.coaLayout.pc1)||100,pc2:(a.coaLayout&&a.coaLayout.pc2)||100,x1:(a.coaLayout&&a.coaLayout.x1)||0,y1:(a.coaLayout&&a.coaLayout.y1)||0,x2:(a.coaLayout&&a.coaLayout.x2)||0,y2:(a.coaLayout&&a.coaLayout.y2)||0,two:!!(a.coaLayout&&a.coaLayout.two&&p1&&p2),qr2:cfg.qr2||"web",save:cfg.save!=="print"};
+  var ex=_coaExisting(a);
+  if(ex.ref){var useEx=await acDialog({msg:"⚠ This item already has a COA\n\nCOA Ref "+ex.ref+""+(ex.date?" — date "+ex.date+"":" (no date recorded)")+".\n\nUse the existing prints this certificate with the same number"+(ex.date?" and date":"")+". Choose New COA number only for a new or replacement certificate (e.g. the first one was lost).",ok:"Use the existing",cancel:"New COA number"});
+    if(useEx){I.ref=ex.ref;if(ex.date)I.date=ex.date;}}
   I.note=a.coaNote||coaNote(I.sig,I.stxt,I.spos);
-  var st=JSON.parse(JSON.stringify(I)),noteTyped=!!a.coaNote&&a.coaNote!==coaNote(I.sig,I.stxt,I.spos),oldRef=_coaItemRef(a);
+  var st=JSON.parse(JSON.stringify(I)),noteTyped=!!a.coaNote&&a.coaNote!==coaNote(I.sig,I.stxt,I.spos),oldRef=_coaExisting(a).ref;
   var vqrUrl="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(qrSvg(qrPayload(a),2));
   if(!G("coaCss")){var cs=document.createElement("style");cs.id="coaCss";cs.textContent=_coaCSS(K)+
     '#mCoa .mdl{max-width:1180px;width:96vw}#mCoa .cw{display:flex;gap:14px;flex-wrap:wrap}#mCoa .cf{flex:1 1 360px;max-width:440px;display:flex;flex-direction:column;gap:6px;font-size:13px}'+
@@ -5405,7 +5414,7 @@ async function coaOpen(id){
   function tx(k,l,hint){return '<label><span>'+l+'</span><input type="text" data-k="'+k+'" value="'+esc(st[k])+'">'+(hint?'<i>'+hint+'</i>':'')+'</label>';}
   var POS=["lower right","lower left","lower center","upper right","upper left","upper center","on the reverse"];
   var h='<div class="mdl"><div class="mhd"><h3>📜 Certificate of Authenticity <span style="font-weight:400;font-size:12px;opacity:.75">'+esc(_undoListName(_viewOfItem(a.id)))+' · '+esc(_qrRef(a.id))+'</span></h3><button class="mcls" data-a="x">✕</button></div><div class="mbd"><div class="cw"><div class="cf">'+
-    tx("ref","COA Ref","Next free number (yyyyPCxx) — editable"+(oldRef?' · this item already has <b>'+esc(oldRef)+'</b> <a href="#" data-a="old">use it</a>':''))+tx("date","Date","")+tx("from","From","")+tx("addr","Addr","")+tx("title","Title","from Asset Name")+
+    tx("ref","COA Ref",(ex.ref&&I.ref===ex.ref?'⚠ <b>Existing COA</b> of this item — same number'+(ex.date&&I.date===ex.date?' and date':''):"Next free number (yyyyPCxx) — editable")+(oldRef&&I.ref!==oldRef?' · this item already has <b>'+esc(oldRef)+'</b> <a href="#" data-a="old">use it</a>':''))+tx("date","Date","")+tx("from","From","")+tx("addr","Addr","")+tx("title","Title","from Asset Name")+
     '<label><span>Date (artwork)</span><input type="text" data-k="year" value="'+esc(st.year)+'"><i><label style="display:inline-flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" data-k="dated"'+(st.dated?' checked':'')+'> Dated on the painting</label> — untick → “circa”</i></label>'+
     tx("medium","Medium","from Medium")+'<label><span>Dimensions</span><input type="text" data-k="dims" value="'+esc(st.dims)+'"><i>“cm” added automatically → <b data-o="dims"></b></i></label>'+
     '<div class="rw"><span>Signature</span><span class="sg"><select data-k="sig">'+[["sd","Signed and dated"],["s","Signed only"],["d","Dated only"],["n","Unsigned"]].map(function(o){return '<option value="'+o[0]+'"'+(st.sig===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join("")+'</select>'+
@@ -5471,7 +5480,7 @@ async function coaOpen(id){
     var b=e.target.closest("[data-a]");if(!b)return;var act=b.dataset.a;
     if(act==="x"){close();return;}
     if(act==="r1"||act==="r2"){var n=act[1];st["pc"+n]=100;st["x"+n]=0;st["y"+n]=0;["pc","x","y"].forEach(function(p){q(p+n).value=st[p+n];});draw();return;}
-    if(act==="old"){e.preventDefault();st.ref=oldRef;q("ref").value=oldRef;draw();return;}
+    if(act==="old"){e.preventDefault();st.ref=ex.ref;q("ref").value=ex.ref;if(ex.date){st.date=ex.date;q("date").value=ex.date;}draw();return;}
     if(act==="reset"){st=JSON.parse(JSON.stringify(I));noteTyped=!!a.coaNote&&a.coaNote!==coaNote(I.sig,I.stxt,I.spos);close();coaOpen(id);return;}
     if(act==="word"||act==="pdf"||act==="print")out(act);
   });
@@ -5482,7 +5491,7 @@ function coaSaveItem(id,p){ // data-changing → LIC_RO_FUNCS + Undo
   var a=_findAsset(id);if(!a)return;
   if(p.title!=null)a.name=p.title;if(p.year!=null)a.yearCreated=p.year;if(p.medium!=null)a.medium=p.medium;if(p.dims!=null)a.dimensions=p.dims;
   if(p.note!=null)a.coaNote=p.note;if(p.hid!=null)a.coaHid=p.hid;if(p.layout)a.coaLayout=p.layout;if(p.theme!=null)a.coaTheme=p.theme;if(p.sig)a.coaSig=p.sig;
-  if(_viewOfItem(id)==="coa"){a.coaNumber=p.ref;var t=new Date();a.coaDate=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");a.coaIssued="Yes";}
+  if(_viewOfItem(id)==="coa"){var same=a.coaNumber===p.ref&&a.coaDate;a.coaNumber=p.ref;var t=new Date();if(!same)a.coaDate=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");a.coaIssued="Yes";}
   else a.authenticCert=p.ref+" — "+p.date;
   saveAll();render();
 }
