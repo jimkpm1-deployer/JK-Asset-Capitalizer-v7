@@ -226,6 +226,8 @@ body{background:var(--bg);font-family:var(--sa);color:var(--tx);height:100vh;ove
 .coastk span{font-weight:500;letter-spacing:0;font-size:12px;opacity:.95}
 .coastk.nodate{background:#d99a16;color:#3b2500}
 .coastk.ylw{background:#f2cf1d;color:#3a3000}
+.coaduptag{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:#c0281c;color:#fff;font:800 10px/1 system-ui,sans-serif;flex-shrink:0;box-shadow:1px 1px 2px var(--shd)}
+#CT table.tbl tr:has(.coaduptag)>td{box-shadow:inset 0 2px 0 #c0281c,inset 0 -2px 0 #c0281c!important}
 .fr.frwarn-a input{outline:2px solid #d99a16;outline-offset:1px}
 .fr.frwarn-y input{outline:2px solid #f2cf1d;outline-offset:1px}.fr.frwarn-y .frhint{color:#7a6400}
 .fr.frwarn-r input{outline:2px solid #c0281c;outline-offset:1px}
@@ -721,6 +723,7 @@ body.app-locked .shell * { pointer-events: none !important; }
       <select class="sel" id="fPer" onchange="doFilter()" style="display:none"><option value="">All periods</option><option value="soon">⏳ Ending soon</option><option value="over">⏰ Overdue</option><option value="nostart">⚠ No start date</option></select>
       <select class="sel" id="fRet" onchange="doFilter()" style="display:none"><option value="">All retrieval states</option><option value="notret">⏰ Not retrieved (over 7 days)</option><option value="nodate">⚠ No issue date</option></select>
       <select class="sel" id="fPh" onchange="doFilter()" style="display:none"><option value="">All photo states</option><option value="none">📷 No photo</option></select>
+      <select class="sel" id="fDup" onchange="doFilter()" style="display:none"><option value="">All COA numbers</option><option value="dup">⚠ Duplicate COA No.</option></select>
       <select class="sel" id="fFrame" onchange="doFilter()" style="display:none"><option value="">All Frame Status</option></select>
       <button class="btn bg" id="bFClr" onclick="clearFilters()">✕ Clear all</button>
       </div>
@@ -1125,6 +1128,7 @@ let undoStack=[],undoTmr=null,undoCnt=null;
 let isAuth=false,sessTmr=null,pinEntry="";
 
 function saveAll(){
+  _coaDupDirty=true;setTimeout(function(){try{_coaDupCheck();}catch(e){}},400);
   ensureTokens();
   _trackDataMod();
   // Keep all lists sorted by ID at all times
@@ -1429,7 +1433,7 @@ function _applyViewChrome(v){
   const isL=v==="list"||v==="table"||v==="sold"||v==="consign"||v==="framing"||v==="wish"||v==="coa";
   ["srchWrap","fCat","fCond","fLoc","fAsgn","fSort","fMed","fYear"].forEach(id=>{const el=G(id);if(el)el.style.display=isL?"":"none";});
   var flEl=G("fList");if(flEl)flEl.style.display=v==="list"?"":"none";
-  var foEl=G("fOwner");if(foEl)foEl.style.display=v==="coa"?"":"none";var frEl=G("fRet");if(frEl)frEl.style.display=v==="coa"?"":"none";var fphEl=G("fPh");if(fphEl)fphEl.style.display=(LIST_VIEWS.indexOf(v)>=0&&v!=="list")?"":"none";var fpEl=G("fPer");if(fpEl){var _pl=(v==="consign"||v==="framing");fpEl.style.display=_pl?"":"none";if(_pl){var _C=PER_CFG[v];fpEl.options[1].text="⏳ "+_C.soonW;fpEl.options[2].text="⏰ "+_C.overW;}}
+  var foEl=G("fOwner");if(foEl)foEl.style.display=v==="coa"?"":"none";var frEl=G("fRet");if(frEl)frEl.style.display=v==="coa"?"":"none";var fphEl=G("fPh");if(fphEl)fphEl.style.display=(LIST_VIEWS.indexOf(v)>=0&&v!=="list")?"":"none";var fdEl=G("fDup");if(fdEl)fdEl.style.display=(typeof COA_LISTS!=="undefined"&&COA_LISTS.indexOf(v)>=0)?"":"none";var fpEl=G("fPer");if(fpEl){var _pl=(v==="consign"||v==="framing");fpEl.style.display=_pl?"":"none";if(_pl){var _C=PER_CFG[v];fpEl.options[1].text="⏳ "+_C.soonW;fpEl.options[2].text="⏰ "+_C.overW;}}
   var flcEl=G("fLoc");if(flcEl&&v==="coa")flcEl.style.display="none"; // Owner replaces Location in Private COAs
   var ffEl=G("fFrame");if(ffEl)ffEl.style.display=v==="table"?"":"none";
   var bMk=G("bMarked");if(bMk){bMk.style.display=LIST_VIEWS.indexOf(v)>=0?"":"none";}
@@ -1527,10 +1531,10 @@ function getFS(v){
   v=v||_fview();
   function g(id){const el=G(id);return el?el.value:"";}
   return{q:(g("srchIn")||"").trim(),cat:g("fCat"),cond:g("fCond"),loc:v==="coa"?"":g("fLoc"),asgn:g("fAsgn"),med:g("fMed"),year:g("fYear"),
-    owner:v==="coa"?g("fOwner"):"",ret:v==="coa"?g("fRet"):"",per:(v==="consign"||v==="framing")?g("fPer"):"",ph:(LIST_VIEWS.indexOf(v)>=0&&v!=="list")?g("fPh"):"",_v:v,frame:v==="table"?g("fFrame"):"",
+    owner:v==="coa"?g("fOwner"):"",ret:v==="coa"?g("fRet"):"",per:(v==="consign"||v==="framing")?g("fPer"):"",ph:(LIST_VIEWS.indexOf(v)>=0&&v!=="list")?g("fPh"):"",dup:(typeof COA_LISTS!=="undefined"&&COA_LISTS.indexOf(v)>=0)?g("fDup"):"",_v:v,frame:v==="table"?g("fFrame"):"",
     marked:!!(markedOnly&&LIST_VIEWS.indexOf(v)>=0),list:v==="list"?g("fList"):"",sort:g("fSort")||"name"};
 }
-function _anyFilter(f){return !!(f.q||f.cat||f.cond||f.loc||f.asgn||f.med||f.year||f.owner||f.ret||f.per||f.ph||f.frame||f.marked);}
+function _anyFilter(f){return !!(f.q||f.cat||f.cond||f.loc||f.asgn||f.med||f.year||f.owner||f.ret||f.per||f.ph||f.dup||f.frame||f.marked);}
 function hasFilter(){return _anyFilter(getFS());}
 // Search text = every stored field value of the item (incl. all COA columns), minus photos/internal flags
 function _searchText(a){
@@ -1548,7 +1552,7 @@ function _searchTerms(q){return(q||"").toLowerCase().split(/\s+/).filter(Boolean
 function _passes(a,f,terms){
   if(terms.length){var t=_searchText(a);for(var i=0;i<terms.length;i++){if(t.indexOf(terms[i])<0)return false;}}
   function eq(x,y){return !y||String(x==null?"":x).trim()===y;}
-  return eq(a.category,f.cat)&&eq(a.condition,f.cond)&&eq(a.location,f.loc)&&eq(a.assignedTo,f.asgn)&&eq(a.medium,f.med)&&eq(a.yearCreated,f.year)&&eq(a.ownerName,f.owner)&&eq(a.framed,f.frame)&&(!f.marked||!!a.marked)&&(!f.ph||_noPh(a))&&(!f.ret||_coaFlag(a)===f.ret)&&(!f.per||_perFlag(a,f._v)===f.per);
+  return eq(a.category,f.cat)&&eq(a.condition,f.cond)&&eq(a.location,f.loc)&&eq(a.assignedTo,f.asgn)&&eq(a.medium,f.med)&&eq(a.yearCreated,f.year)&&eq(a.ownerName,f.owner)&&eq(a.framed,f.frame)&&(!f.marked||!!a.marked)&&(!f.ph||_noPh(a))&&(!f.dup||_coaIsDup(a))&&(!f.ret||_coaFlag(a)===f.ret)&&(!f.per||_perFlag(a,f._v)===f.per);
 }
 function viewItems(v){
   v=v||_fview();
@@ -1571,7 +1575,7 @@ function doFilter(keepScroll){
 }
 function toggleMarkedFilter(){markedOnly=!markedOnly;_syncMarkBtn();doFilter();}
 // Mark (star) - works for items in ANY of the six lists; the flag lives on the item so it moves with it
-function markStar(a){var m=!!a.marked;return '<span class="no-print mstar" style="cursor:pointer;font-size:16px;line-height:1;color:'+(m?"var(--gold)":"#aaa")+';flex-shrink:0;" onclick="event.stopPropagation();toggleMark(\''+esc(a.id)+'\')" title="'+(m?"Unmark":"Mark")+'">'+(m?"★":"☆")+'</span>';}
+function markStar(a){var m=!!a.marked;return (typeof _coaDupTag==="function"?_coaDupTag(a):'')+'<span class="no-print mstar" style="cursor:pointer;font-size:16px;line-height:1;color:'+(m?"var(--gold)":"#aaa")+';flex-shrink:0;" onclick="event.stopPropagation();toggleMark(\''+esc(a.id)+'\')" title="'+(m?"Unmark":"Mark")+'">'+(m?"★":"☆")+'</span>';}
 function markRowAttr(a){return a.marked?' style="background:linear-gradient(rgba(200,150,30,.24),rgba(200,150,30,.24)),var(--s);"':'';}
 function toggleMark(id){
   const a=_findAsset(id);
@@ -1968,7 +1972,7 @@ async function licBoot(){
   // pre-warning popup once a day during the warning period (banner stays visible)
   if(_lic.state==="warn"||_lic.state==="ro"){var d=_licToday();if(LS.get("acap_lic_popup","")!==d){LS.set("acap_lic_popup",d);setTimeout(function(){acAlert((_lic.state==="ro"?"🔒 ":"⚠ ")+_lic.msg);},900);}}
 }
-function _afterRender(){try{_fwUpd();}catch(e){}try{_ownBar();var si=G("sbIc"),bi=document.querySelector(".brand-ic");if(si&&bi&&!si.src)si.src=bi.src;}catch(e){}if(view!=="form")_formSnap=null;else if(_formSnap===null)setTimeout(function(){if(view==="form"&&_formSnap===null)_formSnap=_formSer();},150);try{document.documentElement.style.setProperty("--rowh",rowH+"px");_initColResize();}catch(e){}try{_tbSync();_scrN=_scrCount();_scrUpd(false);}catch(e){}}
+function _afterRender(){try{if(_coaDupKnown===null&&typeof _coaDupCheck==="function")_coaDupCheck();}catch(e){}try{_fwUpd();}catch(e){}try{_ownBar();var si=G("sbIc"),bi=document.querySelector(".brand-ic");if(si&&bi&&!si.src)si.src=bi.src;}catch(e){}if(view!=="form")_formSnap=null;else if(_formSnap===null)setTimeout(function(){if(view==="form"&&_formSnap===null)_formSnap=_formSer();},150);try{document.documentElement.style.setProperty("--rowh",rowH+"px");_initColResize();}catch(e){}try{_tbSync();_scrN=_scrCount();_scrUpd(false);}catch(e){}}
 function _cn(n){return _pmask?'<span class="pmc" title="Hidden with the prices">**</span>':n;}
 function togglePriceMask(ev){if(ev)ev.stopPropagation();_pmask=!_pmask;document.documentElement.classList.toggle("pmask",_pmask);render();toast(_pmask?"Prices hidden":"Prices shown until the app is closed \u2014 click In Possession to hide them again","i",4500);}
 function render(){
@@ -2002,7 +2006,7 @@ function render(){
   _applyListTint(ct);
   _afterRender();
 
-  ["fCat","fCond","fLoc","fAsgn","fMed","fYear","fOwner","fRet","fPer","fPh","fFrame","fList"].forEach(function(id){var el=G(id);if(el)el.classList.toggle("active-filter",!!(el.value));});var _si=G("srchIn");if(_si)_si.classList.toggle("active-filter",!!_si.value);}
+  ["fCat","fCond","fLoc","fAsgn","fMed","fYear","fOwner","fRet","fPer","fPh","fDup","fFrame","fList"].forEach(function(id){var el=G(id);if(el)el.classList.toggle("active-filter",!!(el.value));});var _si=G("srchIn");if(_si)_si.classList.toggle("active-filter",!!_si.value);}
 
 // Consignment
 function rConsign(){
@@ -2513,12 +2517,12 @@ function rDash(){
     +'<div class="dl"><b>Tracked</b> (Poss+Sold)</div><div class="dn">'+_cn(_T.trk.n)+' items</div><div class="dv">'+_money(_T.trk.v)+'</div>'
     +'<div class="dl"><b>All Items</b> (Track+Wish+COAs)</div><div class="dn">'+_cn(_T.all.n)+' items</div><div class="dv">'+_money(_T.all.v)+'</div>'
     +'</div></div>';
-  h+='<div class="sc sc3d d-inv" style="cursor:pointer;border-left:5px solid var(--l-inv);" onclick="goTo(\'table\')" title="Inventory"><div class="sl" style="color:var(--t-inv)">Inventory ('+_cn(total)+')</div><div class="sv" style="color:var(--t-inv)">$'+val.toLocaleString(undefined,{maximumFractionDigits:0})+_pctPos(val)+'</div>'+_noPhDash('table')+'</div>';
-  h+='<div class="sc sc3d d-cons" style="cursor:pointer;border-left:5px solid var(--l-con);" onclick="goTo(\'consign\')" title="Consignment"><div class="sl" style="color:var(--t-con)">Consignment ('+_cn(conTotal)+')</div><div class="sv" style="color:var(--t-con)">$'+conVal.toLocaleString(undefined,{maximumFractionDigits:0})+_pctPos(conVal)+'</div>'+_perDash('consign')+_noPhDash('consign')+'</div>';
-  h+='<div class="sc sc3d d-fram" style="cursor:pointer;border-left:5px solid var(--l-fram);" onclick="goTo(\'framing\')" title="Framing"><div class="sl" style="color:var(--t-fram)">Framing ('+_cn(framTotal)+')</div><div class="sv" style="color:var(--t-fram)">$'+framVal.toLocaleString(undefined,{maximumFractionDigits:0})+_pctPos(framVal)+'</div>'+_perDash('framing')+_noPhDash('framing')+'</div>';
+  h+='<div class="sc sc3d d-inv" style="cursor:pointer;border-left:5px solid var(--l-inv);" onclick="goTo(\'table\')" title="Inventory"><div class="sl" style="color:var(--t-inv)">Inventory ('+_cn(total)+')</div><div class="sv" style="color:var(--t-inv)">$'+val.toLocaleString(undefined,{maximumFractionDigits:0})+_pctPos(val)+'</div>'+_noPhDash('table')+_coaDupDash('table')+'</div>';
+  h+='<div class="sc sc3d d-cons" style="cursor:pointer;border-left:5px solid var(--l-con);" onclick="goTo(\'consign\')" title="Consignment"><div class="sl" style="color:var(--t-con)">Consignment ('+_cn(conTotal)+')</div><div class="sv" style="color:var(--t-con)">$'+conVal.toLocaleString(undefined,{maximumFractionDigits:0})+_pctPos(conVal)+'</div>'+_perDash('consign')+_noPhDash('consign')+_coaDupDash('consign')+'</div>';
+  h+='<div class="sc sc3d d-fram" style="cursor:pointer;border-left:5px solid var(--l-fram);" onclick="goTo(\'framing\')" title="Framing"><div class="sl" style="color:var(--t-fram)">Framing ('+_cn(framTotal)+')</div><div class="sv" style="color:var(--t-fram)">$'+framVal.toLocaleString(undefined,{maximumFractionDigits:0})+_pctPos(framVal)+'</div>'+_perDash('framing')+_noPhDash('framing')+_coaDupDash('framing')+'</div>';
   h+='<div class="sc sc3d d-wish" style="cursor:pointer;border-left:5px solid var(--l-wish);" onclick="goTo(\'wish\')" title="Wish List"><div class="sl" style="color:var(--t-wish)">Wish List ('+_cn(wishTotal)+')</div><div class="sv" style="color:var(--t-wish)">$'+wishValD.toLocaleString(undefined,{maximumFractionDigits:0})+'</div>'+_noPhDash('wish')+'</div>';
-  h+='<div class="sc sc3d d-sold" style="grid-column:span 2;cursor:pointer;border-left:5px solid var(--l-sold);" onclick="goTo(\'sold\')" title="Ratios = sale amount \u00f7 face value of the sold items that have a price"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;"><div><div class="sl" style="color:var(--t-sold)">Sold ('+_cn(soldTotal)+')</div><div class="sv" style="color:var(--t-sold);opacity:.65;font-size:11px;">$'+soldFaceVal.toLocaleString(undefined,{maximumFractionDigits:0})+' face</div>'+_noPhDash('sold')+'</div><div style="display:flex;flex-direction:column;gap:3px;align-items:flex-end;"><span class="sv" style="color:var(--t-sold);font-size:13px;">'+SOLD_NET_LBL+' $'+soldVal.toLocaleString(undefined,{maximumFractionDigits:0})+' <span style="font-size:11px;opacity:.85;">\u00b7 '+soldRatio+'</span></span><span class="sv" style="color:var(--t-sold);font-size:13px;">'+SOLD_GROSS_LBL+' $'+soldGrossVal.toLocaleString(undefined,{maximumFractionDigits:0})+' <span style="font-size:11px;opacity:.85;">\u00b7 '+soldGrossRatio+'</span></span></div></div></div>';
-  h+='<div class="sc sc3d d-coa" style="grid-column:span 2;cursor:pointer;border-left:5px solid var(--l-coa);" onclick="goTo(\'coa\')" title="Private COAs"><div style="display:flex;justify-content:space-between;align-items:center;"><div><div class="sl" style="color:var(--t-coa)">Private COAs <span style="font-size:10px;color:var(--mu);">(not owned \u2014 COA)</span></div><div class="sv" style="font-size:13px;color:var(--t-coa);">'+_cn(coaTotal)+' pieces</div>'+(function(){var c=_coaCounts(),s="";if(c.notret)s+='<div class="coadash r" onclick="_coaGoFilter(\'notret\',event)" title="Show them">⏰ '+c.notret+' not retrieved</div>';if(c.nodate)s+='<div class="coadash y" onclick="_coaGoFilter(\'nodate\',event)" title="Show them">⚠ '+c.nodate+' no issue date</div>';return s+_noPhDash('coa');})()+'</div><div class="sv" style="color:var(--t-coa);font-size:14px;text-align:right;">'+_money(_T.coa.v)+'<div style="font-size:10px;font-weight:500;opacity:.75;">authentication fees</div></div></div></div>';
+  h+='<div class="sc sc3d d-sold" style="grid-column:span 2;cursor:pointer;border-left:5px solid var(--l-sold);" onclick="goTo(\'sold\')" title="Ratios = sale amount \u00f7 face value of the sold items that have a price"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;"><div><div class="sl" style="color:var(--t-sold)">Sold ('+_cn(soldTotal)+')</div><div class="sv" style="color:var(--t-sold);opacity:.65;font-size:11px;">$'+soldFaceVal.toLocaleString(undefined,{maximumFractionDigits:0})+' face</div>'+_noPhDash('sold')+_coaDupDash('sold')+'</div><div style="display:flex;flex-direction:column;gap:3px;align-items:flex-end;"><span class="sv" style="color:var(--t-sold);font-size:13px;">'+SOLD_NET_LBL+' $'+soldVal.toLocaleString(undefined,{maximumFractionDigits:0})+' <span style="font-size:11px;opacity:.85;">\u00b7 '+soldRatio+'</span></span><span class="sv" style="color:var(--t-sold);font-size:13px;">'+SOLD_GROSS_LBL+' $'+soldGrossVal.toLocaleString(undefined,{maximumFractionDigits:0})+' <span style="font-size:11px;opacity:.85;">\u00b7 '+soldGrossRatio+'</span></span></div></div></div>';
+  h+='<div class="sc sc3d d-coa" style="grid-column:span 2;cursor:pointer;border-left:5px solid var(--l-coa);" onclick="goTo(\'coa\')" title="Private COAs"><div style="display:flex;justify-content:space-between;align-items:center;"><div><div class="sl" style="color:var(--t-coa)">Private COAs <span style="font-size:10px;color:var(--mu);">(not owned \u2014 COA)</span></div><div class="sv" style="font-size:13px;color:var(--t-coa);">'+_cn(coaTotal)+' pieces</div>'+(function(){var c=_coaCounts(),s="";if(c.notret)s+='<div class="coadash r" onclick="_coaGoFilter(\'notret\',event)" title="Show them">⏰ '+c.notret+' not retrieved</div>';if(c.nodate)s+='<div class="coadash y" onclick="_coaGoFilter(\'nodate\',event)" title="Show them">⚠ '+c.nodate+' no issue date</div>';return s+_noPhDash('coa')+_coaDupDash('coa');})()+'</div><div class="sv" style="color:var(--t-coa);font-size:14px;text-align:right;">'+_money(_T.coa.v)+'<div style="font-size:10px;font-weight:500;opacity:.75;">authentication fees</div></div></div></div>';
   h+='</div><div class="dpanel" style="border:1px solid var(--b);border-radius:var(--r);padding:13px;margin-bottom:11px;">';
   h+='<div style="font-family:var(--mo);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin-bottom:8px;font-weight:600;">Assets by Category</div><div class="cbar">';
   // All lists - inventory, consignment, sold, etc.
@@ -3322,7 +3326,7 @@ function viewDetail(id){
   detailId=id;view="detail";_scrollReset=true;
   if(!window._detailList||!window._detailList.length)window._detailList=(hasFilter()?filtered:assets).map(function(a){return a.id;});
   var t=G("pgTit");if(t)t.textContent="Asset Detail";
-  ["srchWrap","fCat","fCond","fLoc","fAsgn","fSort","fMed","fYear","fOwner","fRet","fPer","fPh","fFrame","fList","bMarked","vtgl","vtCols","bPrint","bAddCol","bUnhide","bBC","bBCpdf","bScan","bStickerList","bBCList","bPrintAll"].forEach(function(id2){var el=G(id2);if(el)el.style.display="none";});
+  ["srchWrap","fCat","fCond","fLoc","fAsgn","fSort","fMed","fYear","fOwner","fRet","fPer","fPh","fDup","fFrame","fList","bMarked","vtgl","vtCols","bPrint","bAddCol","bUnhide","bBC","bBCpdf","bScan","bStickerList","bBCList","bPrintAll"].forEach(function(id2){var el=G(id2);if(el)el.style.display="none";});
   document.querySelectorAll(".sbi").forEach(function(el){el.classList.remove("on");});
   closeSB();render();
 }
@@ -3553,6 +3557,7 @@ function _fwItems(){var g=[];
   if(view==="consign"||view==="framing"){var p=_perCounts(view),C=PER_CFG[view];
     g.push({sel:"fPer",it:[["over","⏰ "+C.overW,"r",p.over],["soon","⏳ "+C.soonW,"a",p.soon],["nostart","⚠ No start date","y",p.nostart]]});}
   if(LIST_VIEWS.indexOf(view)>=0&&view!=="list")g.push({sel:"fPh",it:[["none","📷 No photo","y",_noPhCount(view)]]});
+  if(typeof COA_LISTS!=="undefined"&&COA_LISTS.indexOf(view)>=0)g.push({sel:"fDup",it:[["dup","⚠ Duplicate COA No.","r",_coaDupCount(view)]]});
   return g;}
 function _fwUpd(){var box=G("FWARN");if(!box)return;var gs=_fwItems(),h="";
   var col={r:["#c0281c","#fff"],a:["#d99a16","#3b2500"],y:["#f2cf1d","#3a3000"]};
@@ -3876,6 +3881,7 @@ function rDetail(){
   }
   var appUrl=location.origin+location.pathname+"?asset="+encodeURIComponent(a.id);
   var h='<div class="dw">';
+  h+=_coaDupSticker(a);
   if(_noPh(a))h+='<div class="coastk ylw">📷 NO PHOTO <span>Tap ✏ Edit and add at least one photo.</span></div>';
   if(_detailSrc==="coa")h+=_coaSticker(a);
   if(_detailSrc==="consign"||_detailSrc==="framing")h+=_perSticker(a,_detailSrc);
@@ -4296,7 +4302,7 @@ if(_tbMQ){if(_tbMQ.addEventListener)_tbMQ.addEventListener("change",_tbPlace);el
 // ---- Toolbar regroup (session 10, Jim): app tools in row 1; list bar = Search · Filters (n) · Marked (n) · Sort · Print & QR ▾ · View ▾ · ＋ Add;
 // filter pull-downs live in the Filters panel (#FP); active filters shown as chips (#FCH); phone: Night/Calculator/Storage under ⋯.
 var _fpOpen=false;
-var FILT_IDS=[["fCat","Category"],["fCond","Condition"],["fLoc","Location"],["fAsgn","Assigned"],["fList","List"],["fMed","Medium"],["fYear","Year"],["fOwner","Owner"],["fRet","Retrieval"],["fPer","Period"],["fPh","Photo"],["fFrame","Frame"]];
+var FILT_IDS=[["fCat","Category"],["fCond","Condition"],["fLoc","Location"],["fAsgn","Assigned"],["fList","List"],["fMed","Medium"],["fYear","Year"],["fOwner","Owner"],["fRet","Retrieval"],["fPer","Period"],["fPh","Photo"],["fDup","COA No."],["fFrame","Frame"]];
 function _tbLK(v){return v==="table"?"inventory":v;}
 function _tbVis(id){var el=G(id);return el&&el.style.display!=="none"?el:null;}
 function toggleFiltPanel(){_fpOpen=!_fpOpen;_tbSync();}
@@ -4577,7 +4583,7 @@ var HELP_SECTIONS=[
 ["📜","Certificate of Authenticity (COA)",
  "<p>Open an item (Inventory, Consignment, Framing, Sold or Private COAs) → <b>🖨 Print ▾ → 📜 Certificate of Authenticity</b>. A window shows the fields on the left and the certificate on the right; the preview changes as you type.</p>"
 +"<ul><li><b>COA kit (one time per device)</b>: the certificate images, the signature and the Word layout are in the private file <b>JK_COA_kit_PRIVATE.json</b>. Load it with <b>⋯ → 📜 COA kit</b> (or when the app asks). Keep the file on your PC / USB — <b>never upload it to GitHub</b>. It is not in JSON backups.</li>"
-+"<li><b>COA Ref</b>: the next free number <b>yyyyPCxx</b> is proposed (2026PC42, 2026PC43…; a new year starts again at PC01). You can type another one. <b>Where the COA number and date are kept</b>: Private COAs → <b>COA Number</b> + <b>COA Issue Date</b>; Inventory, Consignment, Framing and Sold → <b>Cert. of Auth.</b> (the number) + <b>COA Issued Date</b> (Artwork section, also a list column next to Cert. of Auth.). <b>Item that already has a COA</b>: a warning opens first — <b>Use the existing</b> keeps the same number and date; <b>New COA number</b> only for a new or replacement certificate (the existing one can still be put back with <i>use it</i>).</li>"
++"<li><b>Duplicate COA numbers</b>: each COA number must be unique in the whole app. When the same number appears on two items (typed, imported or printed), a warning tells you which items share it. They are marked <b>⚠ DUP COA</b> next to their ID in the lists, with a red sticker on the item page (links to the other item) and a red <b>⚠ N duplicate COA No.</b> chip on the Dashboard cards (tap it to list them). The Filters panel has a <b>COA No.</b> filter and warning button. The COA window also warns when the COA Ref you typed is already used.</li><li><b>Changing existing data</b>: with <i>Save to the item</i>, if you changed data the item already had (COA Ref or date, title, date, medium, dimensions, note, theme, hidden name), the app lists the changes and asks you to confirm before saving; <i>No, only for this print</i> prints without changing the item.</li><li><b>COA Ref</b>: the next free number <b>yyyyPCxx</b> is proposed (2026PC42, 2026PC43…; a new year starts again at PC01). You can type another one. <b>Where the COA number and date are kept</b>: Private COAs → <b>COA Number</b> + <b>COA Issue Date</b>; Inventory, Consignment, Framing and Sold → <b>Cert. of Auth.</b> (the number) + <b>COA Issued Date</b> (Artwork section, also a list column next to Cert. of Auth.). <b>Item that already has a COA</b>: a warning opens first — <b>Use the existing</b> keeps the same number and date; <b>New COA number</b> only for a new or replacement certificate (the existing one can still be put back with <i>use it</i>).</li>"
 +"<li><b>Date (artwork)</b>: untick <i>Dated on the painting</i> → the line reads <b>circa 1963</b> and the Note no longer says “Dated”.</li>"
 +"<li><b>Dimensions</b>: “cm” is added automatically (50 × 44 → 50x44cm).</li>"
 +"<li><b>Signature</b>: Signed and dated / Signed only / Dated only / Unsigned, the text (J.Khalife 63 is proposed from the year) and the position (the last one used is proposed). The <b>Note</b> line is written from it; you can still type over it. Empty Note or Theme lines are left out.</li>"
@@ -5247,6 +5253,31 @@ async function coaKitMenu(){
   var k=await coaKitGet();
   if(await acConfirm(k?"📜 The COA kit is loaded on this device (version "+(k.ver||"1")+").\n\nLoad a newer kit file?":"📜 The COA kit is not loaded on this device.\n\nIt holds the certificate images, the signature and the Word layout. It is a private file (JK_COA_kit_PRIVATE.json): keep it on your PC / USB, never upload it to GitHub.","Choose the kit file"))await coaKitLoad();
 }
+// ---- duplicate COA numbers (Jim): one COA number per item across Inventory, Consignment, Framing, Sold, Private COAs
+var _coaDupDirty=true,_coaDupM={},_coaDupKnown=null;
+function _coaKey(r){return String(r||"").trim().toUpperCase().replace(/\s+/g,"");}
+function _coaDupAll(){ // {KEY:[{id,ref,list}]} for keys used by 2+ items
+  if(!_coaDupDirty)return _coaDupM;var m={};
+  COA_LISTS.forEach(function(l){(_listArr(l)||[]).forEach(function(a){var r=_coaExisting(a).ref,k=_coaKey(r);if(!k)return;(m[k]=m[k]||[]).push({id:a.id,ref:r,list:l,name:a.name||""});});});
+  Object.keys(m).forEach(function(k){if(m[k].length<2)delete m[k];});
+  _coaDupM=m;_coaDupDirty=false;return m;
+}
+function _coaIsDup(a){var k=_coaKey(_coaExisting(a).ref);return !!(k&&_coaDupAll()[k]);}
+function _coaRefUsers(ref,exceptId){var k=_coaKey(ref),out=[];if(!k)return out;
+  COA_LISTS.forEach(function(l){(_listArr(l)||[]).forEach(function(a){if(a.id!==exceptId&&_coaKey(_coaExisting(a).ref)===k)out.push({id:a.id,list:l,name:a.name||""});});});return out;}
+function _coaUsersTxt(u){return u.map(function(x){return x.id+" — "+(x.name||"untitled")+" ("+_undoListName(x.list)+")";}).join("\n");}
+function _coaDupTag(a){return _coaIsDup(a)?'<span class="coaduptag" title="Duplicate COA number: also used by another item — open the item to correct it">⚠</span>':'';}
+function _coaDupCount(v){var n=0;(_listArr(v)||[]).forEach(function(a){if(_coaIsDup(a))n++;});return n;}
+function _coaDupDash(v){if(COA_LISTS.indexOf(v)<0)return '';var n=_coaDupCount(v);return n?'<div class="coadash r" onclick="_coaDupGo(\''+v+'\',event)" title="Show them">⚠ '+n+' duplicate COA No.</div>':'';}
+function _coaDupGo(v,e){if(e)e.stopPropagation();goTo(v);setTimeout(function(){var s=G("fDup");if(s){s.value="dup";doFilter();}},50);}
+function _coaDupSticker(a){if(!_coaIsDup(a))return '';var r=_coaExisting(a).ref,u=_coaRefUsers(r,a.id);
+  return '<div class="coastk">⚠ DUPLICATE COA No. '+esc(r)+' <span>Also on: '+u.map(function(x){return '<a href="#" style="color:#fff;text-decoration:underline" onclick="event.preventDefault();viewDetail(\''+esc(x.id)+'\')">'+esc(x.id)+'</a> ('+esc(_undoListName(x.list))+')';}).join(", ")+' — correct one of them (✏ Edit: '+(_viewOfItem(a.id)==="coa"?'COA Number':'Cert. of Auth.')+').</span></div>';}
+function _coaDupCheck(){ // after a save: tell Jim when a NEW duplicate appears (new number, or one more item on a duplicated number)
+  _coaDupDirty=true;var m=_coaDupAll(),cur={};Object.keys(m).forEach(function(k){cur[k]=m[k].map(function(x){return x.id;});});
+  if(_coaDupKnown===null){_coaDupKnown=cur;return;}
+  var nw=Object.keys(cur).filter(function(k){var o=_coaDupKnown[k];return !o||cur[k].some(function(id){return o.indexOf(id)<0;});});_coaDupKnown=cur;
+  if(nw.length&&!_isBuyer())acAlert("⚠ Duplicate COA number\n\n"+nw.map(function(k){return m[k][0].ref+" is used by:\n"+_coaUsersTxt(m[k]);}).join("\n\n")+"\n\nEach COA number must be unique. Please correct one of them (Private COAs: COA Number; other lists: Cert. of Auth.). They are marked ⚠ DUP COA in their lists and on the Dashboard.");
+}
 // ---- formatting helpers
 function coaFmtDate(dt){dt=dt||new Date();return dt.getDate()+" "+COA_MONTHS[dt.getMonth()]+" "+dt.getFullYear();}
 function coaDims(s){ // "50 × 44" → "50x44cm" (cm added when no unit is written)
@@ -5427,7 +5458,7 @@ async function coaOpen(id){
   function tx(k,l,hint){return '<label><span>'+l+'</span><input type="text" data-k="'+k+'" value="'+esc(st[k])+'">'+(hint?'<i>'+hint+'</i>':'')+'</label>';}
   var POS=["lower right","lower left","lower center","upper right","upper left","upper center","on the reverse"];
   var h='<div class="mdl"><div class="mhd"><h3>📜 Certificate of Authenticity <span style="font-weight:400;font-size:12px;opacity:.75">'+esc(_undoListName(_viewOfItem(a.id)))+' · '+esc(_qrRef(a.id))+'</span></h3><button class="mcls" data-a="x">✕</button></div><div class="mbd"><div class="cw"><div class="cf">'+
-    tx("ref","COA Ref",(ex.ref&&I.ref===ex.ref?'⚠ <b>Existing COA</b> of this item — same number'+(ex.date&&I.date===ex.date?' and date':''):"Next free number (yyyyPCxx) — editable")+(oldRef&&I.ref!==oldRef?' · this item already has <b>'+esc(oldRef)+'</b> <a href="#" data-a="old">use it</a>':''))+tx("date","Date","")+tx("from","From","")+tx("addr","Addr","")+tx("title","Title","from Asset Name")+
+    '<div class="rw" data-o="dupw" style="display:none"><span></span><b style="color:#c0281c;font-size:12px"></b></div>'+tx("ref","COA Ref",(ex.ref&&I.ref===ex.ref?'⚠ <b>Existing COA</b> of this item — same number'+(ex.date&&I.date===ex.date?' and date':''):"Next free number (yyyyPCxx) — editable")+(oldRef&&I.ref!==oldRef?' · this item already has <b>'+esc(oldRef)+'</b> <a href="#" data-a="old">use it</a>':''))+tx("date","Date","")+tx("from","From","")+tx("addr","Addr","")+tx("title","Title","from Asset Name")+
     '<label><span>Date (artwork)</span><input type="text" data-k="year" value="'+esc(st.year)+'"><i><label style="display:inline-flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" data-k="dated"'+(st.dated?' checked':'')+'> Dated on the painting</label> — untick → “circa”</i></label>'+
     tx("medium","Medium","from Medium")+'<label><span>Dimensions</span><input type="text" data-k="dims" value="'+esc(st.dims)+'"><i>“cm” added automatically → <b data-o="dims"></b></i></label>'+
     '<div class="rw"><span>Signature</span><span class="sg"><select data-k="sig">'+[["sd","Signed and dated"],["s","Signed only"],["d","Dated only"],["n","Unsigned"]].map(function(o){return '<option value="'+o[0]+'"'+(st.sig===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join("")+'</select>'+
@@ -5449,7 +5480,7 @@ async function coaOpen(id){
   function draw(){
     var d=data();bg.querySelector('[data-o="dims"]').textContent=d.dims;
     bg.querySelector('[data-o="fn"]').textContent=coaFileName({ref:d.ref,title:d.title,year:d.yearRaw,medium:d.medium,dims:d.dims})+" (.docx / .pdf)";
-    q("stxt").disabled=q("spos").disabled=st.sig==="n";["pc1","pc2","x1","y1","x2","y2"].forEach(function(k){var o=bg.querySelector('[data-o="'+k+'"]');if(o)o.textContent=st[k]+(k[0]==="p"?"%":" mm");});bg.querySelector('[data-o="ph2row"]').style.display=st.two?"":"none";
+    q("stxt").disabled=q("spos").disabled=st.sig==="n";var _du=_coaRefUsers(d.ref,a.id),_dw=bg.querySelector('[data-o="dupw"]');_dw.style.display=_du.length?"":"none";_dw.querySelector("b").textContent=_du.length?"⚠ COA Ref "+d.ref+" is already used by "+_du.map(function(x){return x.id+" ("+_undoListName(x.list)+")";}).join(", "):"";["pc1","pc2","x1","y1","x2","y2"].forEach(function(k){var o=bg.querySelector('[data-o="'+k+'"]');if(o)o.textContent=st[k]+(k[0]==="p"?"%":" mm");});bg.querySelector('[data-o="ph2row"]').style.display=st.two?"":"none";
     bg.querySelector(".coasheet").innerHTML=coaPageHTML(d,K);fitPv();
   }
   function onIn(e){
@@ -5466,6 +5497,14 @@ async function coaOpen(id){
   bg.addEventListener("input",onIn);bg.addEventListener("change",onIn);
   async function out(kind){
     var d=data();if(!d.ref){toast("Type the COA Ref","e");return;}
+    var du=_coaRefUsers(d.ref,a.id);
+    if(du.length&&!(await acDialog({msg:"⚠ This COA Ref is already used\n\nCOA Ref "+d.ref+" is already on:\n"+_coaUsersTxt(du)+"\n\nEach COA number must be unique. Change the number before printing?",ok:"Use it anyway",cancel:"Change the number"}))){q("ref").focus();q("ref").select();return;}
+    var saveIt=st.save;
+    if(saveIt){var ch=[],cmp=function(lbl,o,n){o=String(o==null?"":o).trim();n=String(n==null?"":n).trim();if(o&&o!==n)ch.push("• "+lbl+": "+o+" → "+(n||"(empty)"));};
+      if(ex.ref)cmp("COA Ref",ex.ref,d.ref);if(ex.date&&_coaKey(d.ref)===_coaKey(ex.ref))cmp("COA date",ex.date,d.date);
+      cmp("Title",I.title,st.title);if(st.year!==I.year||st.dated!==I.dated)cmp("Date (artwork)",a.yearCreated,st.dated?st.year:"c. "+st.year);cmp("Medium",I.medium,st.medium);cmp("Dimensions",I.dims,st.dims);
+      cmp("Note",a.coaNote,st.note);cmp("Theme",a.coaTheme,st.theme);cmp("Hidden name",a.coaHid,st.hid);
+      if(ch.length&&!(await acDialog({msg:"⚠ You changed data that already exists on this item\n\n"+ch.join("\n")+"\n\nAre you sure you want to save these changes to the item?",ok:"Yes, save to the item",cancel:"No, only for this print"})))saveIt=false;}
     var fn=coaFileName({ref:d.ref,title:d.title,year:d.yearRaw,medium:d.medium,dims:d.dims});
     var ph1=d.photo?await _coaJpeg(d.photo,1600):null,ph2=d.photo2?await _coaJpeg(d.photo2,1600):null;
     if(kind==="word"){
@@ -5486,7 +5525,7 @@ async function coaOpen(id){
     }
     _coaUseRef(d.ref);
     var c2=LS.get("acap_coa_v1",null)||{};c2.pos=st.spos;c2.qr2=st.qr2;c2.save=st.save?"save":"print";c2.from=st.from;c2.addr=st.addr;LS.set("acap_coa_v1",c2);
-    if(st.save)coaSaveItem(a.id,{title:st.title!==I.title?st.title:null,year:st.year!==I.year||st.dated!==I.dated?(st.dated?st.year:"c. "+st.year):null,medium:st.medium!==I.medium?st.medium:null,dims:st.dims!==I.dims?st.dims:null,
+    if(saveIt)coaSaveItem(a.id,{title:st.title!==I.title?st.title:null,year:st.year!==I.year||st.dated!==I.dated?(st.dated?st.year:"c. "+st.year):null,medium:st.medium!==I.medium?st.medium:null,dims:st.dims!==I.dims?st.dims:null,
       note:st.note,theme:st.theme,sig:{sig:st.sig,txt:st.stxt,pos:st.spos,dated:st.dated},hid:st.hid,layout:{two:st.two,pc1:+st.pc1||100,pc2:+st.pc2||100,x1:+st.x1||0,y1:+st.y1||0,x2:+st.x2||0,y2:+st.y2||0},ref:d.ref,date:d.date});
   }
   bg.addEventListener("click",function(e){
