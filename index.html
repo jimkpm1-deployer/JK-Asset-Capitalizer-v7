@@ -894,6 +894,7 @@ const CFIELDS=[
   {k:"edition",lbl:"Edition / Number",sec:"Artwork",t:"text",artOnly:true},
   {k:"framed",lbl:"Framed?",sec:"Artwork",t:"sel",opts:["Yes","Old","No","N/A"],artOnly:true},
   {k:"authenticCert",lbl:"Cert. of Auth.",sec:"Artwork",t:"text",artOnly:true},
+  {k:"coaIssueDate",lbl:"COA Issued Date",sec:"Artwork",t:"date",artOnly:true,notWish:true},
   {k:"coaNote",lbl:"COA Note",sec:"Artwork",t:"text",artOnly:true},
   {k:"coaTheme",lbl:"COA Theme",sec:"Artwork",t:"text",artOnly:true},
   {k:"provenance",lbl:"Provenance",sec:"Artwork",t:"ta",artOnly:true},
@@ -1061,7 +1062,7 @@ var FO_LISTS=["inventory","consign","framing","wish","sold","coa"];
 let foL=LS.get("acap_fo_lists_v1",null);
 if(!foL||typeof foL!=="object"){foL={};FO_LISTS.forEach(function(l){foL[l]={o:fOrder.slice(),h:hiddenFlds.slice()};});}
 function _fo(l){l=FO_LISTS.indexOf(l)>=0?l:"inventory";if(!foL[l]||!Array.isArray(foL[l].o))foL[l]={o:(foL.inventory&&foL.inventory.o?foL.inventory.o:DORDER).slice(),h:(foL.inventory&&foL.inventory.h?foL.inventory.h:[]).slice()};return foL[l];}
-function _foNormalize(){var _crm=!LS.get("acap_coaret_fo_v1",false);FO_LISTS.forEach(function(l){var F=_fo(l);if(_crm&&F.o.indexOf("coaRetrieved")<0){var _ix=F.o.indexOf("coaDate");if(_ix>=0)F.o.splice(_ix+1,0,"coaRetrieved");}DORDER.forEach(function(k){if(F.o.indexOf(k)<0)F.o.push(k);});F.o=F.o.filter(function(k){return DORDER.includes(k)||customCols.find(function(c){return c.key===k;});});if(!Array.isArray(F.h))F.h=[];});if(_crm)LS.set("acap_coaret_fo_v1",true);}
+function _foNormalize(){var _crm=!LS.get("acap_coaret_fo_v1",false),_cim=!LS.get("acap_coaid_fo_v1",false);FO_LISTS.forEach(function(l){var F=_fo(l);if(_cim&&F.o.indexOf("coaIssueDate")<0){var _ia=F.o.indexOf("authenticCert");if(_ia>=0)F.o.splice(_ia+1,0,"coaIssueDate");}if(_crm&&F.o.indexOf("coaRetrieved")<0){var _ix=F.o.indexOf("coaDate");if(_ix>=0)F.o.splice(_ix+1,0,"coaRetrieved");}DORDER.forEach(function(k){if(F.o.indexOf(k)<0)F.o.push(k);});F.o=F.o.filter(function(k){return DORDER.includes(k)||customCols.find(function(c){return c.key===k;});});if(!Array.isArray(F.h))F.h=[];});if(_crm)LS.set("acap_coaret_fo_v1",true);if(_cim){try{LS.set("acap_fo_lists_v1",foL);}catch(e){}LS.set("acap_coaid_fo_v1",true);}}
 let _foList="inventory";
 let customCols=LS.get("acap_custom_v3",[]);
 // Sold-price columns: soldAt = my net share, soldGross = full price incl. auction/gallery fees & commissions (>= net)
@@ -1073,12 +1074,13 @@ const LIST_COLS_KEYS={inventory:"acap_tcols_v3",consign:"acap_tcols_consign_v3",
 let _listCols={};
 // Custom columns hidden per list (session 7): {listName:[keys]} so a custom column can be off in one list and on in another
 let _colsOff=LS.get("acap_tcols_off_v1",{})||{};
+function _coaIdIns(a){a=a.slice();var i=a.indexOf("authenticCert");if(i>=0&&a.indexOf("coaIssueDate")<0)a.splice(i+1,0,"coaIssueDate");return a;}
 function _defaultListCols(listName){
-  if(listName==="sold")return["photo","category","artist","serialNumber","name","yearCreated","medium","dimensions","condition","framed","authenticCert","currentValue","soldAt","soldGross","soldDate","location","assignedTo","notes"];
+  if(listName==="sold")return _coaIdIns(["photo","category","artist","serialNumber","name","yearCreated","medium","dimensions","condition","framed","authenticCert","currentValue","soldAt","soldGross","soldDate","location","assignedTo","notes"]);
   if(listName==="coa")return["photo","artist","name","yearCreated","medium","dimensions","condition","ownerName","ownerContact","dateSubmitted","authResult","coaIssued","coaNumber","coaDate","coaRetrieved","fee","notes"];
-  if(listName==="consign")return LIST_DEFAULT16.concat(["consignDate","consignPeriod"]);
-  if(listName==="framing")return LIST_DEFAULT16.concat(["framingDate","framingPeriod"]);
-  return LIST_DEFAULT16.slice();
+  if(listName==="consign")return _coaIdIns(LIST_DEFAULT16.concat(["consignDate","consignPeriod"]));
+  if(listName==="framing")return _coaIdIns(LIST_DEFAULT16.concat(["framingDate","framingPeriod"]));
+  return listName==="wish"?LIST_DEFAULT16.slice():_coaIdIns(LIST_DEFAULT16);
 }
 function _viewList(v){return(v==="table"||v==="list")?"inventory":(LIST_COLS_KEYS[v]?v:"inventory");}
 function getListCols(listName){
@@ -1096,6 +1098,10 @@ function getListCols(listName){
     if(listName==="coa"&&stored&&stored.length&&!LS.get("acap_coaret_col_v1",false)){
       if(stored.indexOf("coaRetrieved")<0){var _ic=stored.indexOf("coaDate");stored.splice(_ic>=0?_ic+1:stored.length,0,"coaRetrieved");LS.set(LIST_COLS_KEYS[listName],stored);}
       LS.set("acap_coaret_col_v1",true);
+    }
+    if((listName==="inventory"||listName==="consign"||listName==="framing"||listName==="sold")&&stored&&stored.length&&!LS.get("acap_coaid_col_v1_"+listName,false)){
+      if(stored.indexOf("coaIssueDate")<0&&stored.indexOf("authenticCert")>=0){stored=_coaIdIns(stored);LS.set(LIST_COLS_KEYS[listName],stored);}
+      LS.set("acap_coaid_col_v1_"+listName,true);
     }
     _listCols[listName]=(stored&&stored.length)?stored.slice():_defaultListCols(listName);
   }
@@ -3155,7 +3161,7 @@ function editAsset(id){
 }
 function ordDefs(cat,mode){
   var all=allFDs(),F=_fo(mode);
-  return F.o.map(function(k){return all.find(function(f){return f.k===k;});}).filter(function(f){return f&&!F.h.includes(f.k);}).filter(function(f){return!(f.artOnly&&!isArt(cat));}).filter(function(f){return!(f.coaOnly&&mode!=="coa")&&!(f.consOnly&&mode!=="consign")&&!(f.framOnly&&mode!=="framing");});
+  return F.o.map(function(k){return all.find(function(f){return f.k===k;});}).filter(function(f){return f&&!F.h.includes(f.k);}).filter(function(f){return!(f.artOnly&&!isArt(cat));}).filter(function(f){return!(f.coaOnly&&mode!=="coa")&&!(f.consOnly&&mode!=="consign")&&!(f.framOnly&&mode!=="framing")&&!(f.notWish&&(mode==="wish"||mode==="coa"));});
 }
 function rForm(){
   var _formArr=editMode==="consign"?consignAssets:editMode==="framing"?framingAssets:editMode==="wish"?wishAssets:editMode==="coa"?coaAssets:editMode==="sold"?soldAssets:assets;
@@ -3167,7 +3173,7 @@ function rForm(){
   var allF=allFDs();
   tblKeys.forEach(function(k){
     var fd=allF.find(function(f){return f.k===k;});
-    if(fd&&!fds.find(function(f){return f.k===k;})&&!(fd.artOnly&&!isArt(cat))&&!(fd.coaOnly&&editMode!=="coa"&&!a[fd.k])&&!(fd.consOnly&&editMode!=="consign")&&!(fd.framOnly&&editMode!=="framing"))fds.push(fd);
+    if(fd&&!fds.find(function(f){return f.k===k;})&&!(fd.artOnly&&!isArt(cat))&&!(fd.coaOnly&&editMode!=="coa"&&!a[fd.k])&&!(fd.consOnly&&editMode!=="consign")&&!(fd.framOnly&&editMode!=="framing")&&!(fd.notWish&&(editMode==="wish"||editMode==="coa")))fds.push(fd);
   });
   var sMap={},sOrd=[],seen=new Set();
   fds.forEach(function(fd){if(!sMap[fd.sec])sMap[fd.sec]=[];sMap[fd.sec].push(fd);if(!seen.has(fd.sec)){seen.add(fd.sec);sOrd.push(fd.sec);}});
@@ -3989,7 +3995,7 @@ function rCols(){
   // Default columns for this list, then extras
   var DEFAULT16=_defaultListCols(listName);
   var defFds=DEFAULT16.map(function(k){return allFds2.find(function(f){return f.k===k;});}).filter(Boolean);
-  var extFds=allFds2.filter(function(fd){return DEFAULT16.indexOf(fd.k)<0&&(listName==="coa"||listName==="sold"||!fd.coaOnly)&&(listName==="consign"||!fd.consOnly)&&(listName==="framing"||!fd.framOnly);});
+  var extFds=allFds2.filter(function(fd){return DEFAULT16.indexOf(fd.k)<0&&(listName==="coa"||listName==="sold"||!fd.coaOnly)&&(listName==="consign"||!fd.consOnly)&&(listName==="framing"||!fd.framOnly)&&!(fd.notWish&&(listName==="wish"||listName==="coa"));});
   h+='<div style="padding:4px 12px;font-size:9px;font-family:var(--mo);letter-spacing:.08em;text-transform:uppercase;color:var(--mu);background:var(--s2);border-bottom:1px solid var(--b);">Default columns</div>';
   defFds.forEach(function(fd){
     var vis=cols.includes(fd.k);
@@ -4446,7 +4452,7 @@ function tbMenu(btn,kind){
       else{it.push(["✔ QR Verify",function(){printQRSheet([one],"QR Verify "+_qrRef(one.id),1);}]);
       it.push(["✉ QR letter",function(){printQRLetter([one.id]);}]);}
       }
-      var _ov=_viewOfItem(one.id);if(_ov!=="wish"&&!_isBuyer())it.push(["📜 Certificate of Authenticity",function(){coaOpen(one.id);}]);
+      var _ov=_viewOfItem(one.id);if(COA_LISTS.indexOf(_ov)>=0&&!_isBuyer())it.push(["📜 Certificate of Authenticity",function(){coaOpen(one.id);}]);
       if(_ov==="sold"||_ov==="coa")it.push(["✉ Envelope Sticker",function(){envOpen([one],"Envelope Sticker "+_qrRef(one.id));}]);
     }else{
       if(v!=="list")it.push(["🖨 Print list",function(){openPrintDlg();}]);
@@ -4571,13 +4577,13 @@ var HELP_SECTIONS=[
 ["📜","Certificate of Authenticity (COA)",
  "<p>Open an item (Inventory, Consignment, Framing, Sold or Private COAs) → <b>🖨 Print ▾ → 📜 Certificate of Authenticity</b>. A window shows the fields on the left and the certificate on the right; the preview changes as you type.</p>"
 +"<ul><li><b>COA kit (one time per device)</b>: the certificate images, the signature and the Word layout are in the private file <b>JK_COA_kit_PRIVATE.json</b>. Load it with <b>⋯ → 📜 COA kit</b> (or when the app asks). Keep the file on your PC / USB — <b>never upload it to GitHub</b>. It is not in JSON backups.</li>"
-+"<li><b>COA Ref</b>: the next free number <b>yyyyPCxx</b> is proposed (2026PC42, 2026PC43…; a new year starts again at PC01). You can type another one. <b>Item that already has a COA</b> (COA Number + COA Issue Date, or a COA ref in Cert. of Auth.): a warning opens first — <b>Use the existing</b> keeps the same number and date; <b>New COA number</b> only for a new or replacement certificate (the existing one can still be put back with <i>use it</i>).</li>"
++"<li><b>COA Ref</b>: the next free number <b>yyyyPCxx</b> is proposed (2026PC42, 2026PC43…; a new year starts again at PC01). You can type another one. <b>Where the COA number and date are kept</b>: Private COAs → <b>COA Number</b> + <b>COA Issue Date</b>; Inventory, Consignment, Framing and Sold → <b>Cert. of Auth.</b> (the number) + <b>COA Issued Date</b> (Artwork section, also a list column next to Cert. of Auth.). <b>Item that already has a COA</b>: a warning opens first — <b>Use the existing</b> keeps the same number and date; <b>New COA number</b> only for a new or replacement certificate (the existing one can still be put back with <i>use it</i>).</li>"
 +"<li><b>Date (artwork)</b>: untick <i>Dated on the painting</i> → the line reads <b>circa 1963</b> and the Note no longer says “Dated”.</li>"
 +"<li><b>Dimensions</b>: “cm” is added automatically (50 × 44 → 50x44cm).</li>"
 +"<li><b>Signature</b>: Signed and dated / Signed only / Dated only / Unsigned, the text (J.Khalife 63 is proposed from the year) and the position (the last one used is proposed). The <b>Note</b> line is written from it; you can still type over it. Empty Note or Theme lines are left out.</li>"
 +"<li><b>Photos</b>: 1 photo, or 2 photos side by side (the item's default photo first). For each photo: <b>Size</b> from 50% to 150% of the size that fills its box (the ratio is kept), <b>→</b> and <b>↓</b> move it in mm (negative = left / up), <b>↺</b> puts it back.</li><li><b>Hidden name</b>: printed behind the footer strip, so it does not show. By default the owner name, or the location when there is no owner name; you can change it.</li>"
 +"<li><b>Right footer QR</b>: jeankhalife.com or Facebook. The top-right QR is always the item's own QR (the same as its QR Verify sticker).</li>"
-+"<li><b>Changes</b>: <i>Save to the item</i> keeps the edited fields, the new <b>COA Note</b> / <b>COA Theme</b> fields and the COA Ref + date (Private COAs: COA Number, COA Issue Date, COA Issued = Yes; other lists: Cert. of Auth.). <i>Only for this print</i> changes nothing on the item.</li>"
++"<li><b>Changes</b>: <i>Save to the item</i> keeps the edited fields, the new <b>COA Note</b> / <b>COA Theme</b> fields and the COA Ref + date (Private COAs: COA Number, COA Issue Date, COA Issued = Yes; other lists: Cert. of Auth. + COA Issued Date; an existing number keeps its date). <i>Only for this print</i> changes nothing on the item.</li>"
 +"<li><b>📄 Save Word</b> downloads the Word file (your Word layout). <b>📑 Save PDF</b> opens the print window: choose <i>Save as PDF</i>. <b>🖨 Print COA</b>: the certificate fills an A4 landscape page; print at 100% / Actual size. The file name is like <i>2026PC42_UNTITLED_1963_Oil_on_Masonite_50x44cm_QR</i>.</li></ul>"],
 ["🔳","QR codes and public pages",
  "<ul><li>Each item has its own QR code; it never changes, even when the item moves to another list.</li><li>The Asset Detail page saves the QR as <b>JPEG / PNG</b>; QR stickers, QR Verify and the QR letter are in its <b>🖨 Print ▾</b>. Its <b>Public page</b> setting: <i>Follow list setting</i>, <i>Force public</i> or <i>Force private</i> for that item only. Wish List items have no QR tools.</li><li>Import / Export → <b>Public QR pages</b>: choose which lists are public (the Wish List never is), then <b>Export only new / changed</b> and upload the ZIP to the verify site. <b>Export everything</b> rebuilds every public page (after many changes, or to start the repo again); <i>only new / changed</i> is the normal one. A public item moved to Inventory or Framing becomes private automatically (unless that list is itself switched public); after the next export and upload its scan shows the private message.</li><li>Its photo stays in the repo (uploads can\'t delete files). The export then opens <b>🗑 Photos to delete from the repo</b> (also a button in the Public QR pages box until done): delete those files on GitHub and tick ✓ Deleted.</li><li><b>✉ Envelope Stickers</b> (Sold and Private COAs: 🖨 Print &amp; QR ▾, also ★ marked; one item: detail page 🖨 Print ▾): Foundation logo, the owner’s name (Owner Name, or Location if there is none) and the QR reference. <b>Step 1</b> (the same for all, one sheet = one size): size <b>A</b> (99.1 × 38.1 mm, 14 per A4 — Avery L7163/J8163) or <b>B</b> (99.1 × 67.7 mm, 8 per A4 — Avery L7165/J8165), the “CERTIFICATE OF AUTHENTICITY” line, and how many labels of the first sheet are already used. <b>Then one step per sticker</b> with a live preview: the <b>title</b> (Mr., Mrs., Ms., Dr., M/s… or Other), the <b>name</b> as printed (changing it here does not change the item), the certificate line, and <i>Print this sticker</i> (untick to leave it out). <i>Use this title … for the next stickers</i> saves time. <b>Same person</b>: items whose owner name is the same (title, capitals and punctuation ignored) get <b>one sticker listing all their QR ids</b>; untick <i>One sticker for all</i> in that step to print one each. The title is remembered for that name next time. Print at 100 % / Actual size, margins None. Items without a name are listed and left out.</li><li>The <b>All QR codes list (CSV)</b> and <b>_private_index</b> files are private: never upload them.</li></ul><p class=\"hlpnote\">In buyer copies this part shows samples only.</p>"],
@@ -5215,6 +5221,7 @@ var STICKER_CSS='*{box-sizing:border-box;margin:0;padding:0;}@page{size:A4 portr
 // Images, signature, Word template, footer text and font come from a PRIVATE kit file (JK_COA_kit_PRIVATE.json) that Jim loads once
 // per device (⋯ → 📜 COA kit). It is stored in IndexedDB "acap_coa" (never in index.html, never in JSON backups), so nothing of it is
 // published on GitHub Pages or inside buyer copies. COA numbers yyyyPCxx: acap_coanum_v1 {y,n}; settings acap_coa_v1 {pos,qr2,save}.
+var COA_LISTS=["table","consign","framing","sold","coa"]; // lists with 📜 COA printing (Jim: every list except the Wish List; ask Jim for any new list)
 var COA_KIT=null,COA_MONTHS=["Jan.","Feb.","Mar.","Apr.","May","Jun.","Jul.","Aug.","Sep.","Oct.","Nov.","Dec."];
 function _coaDB(){return new Promise(function(res,rej){var r=indexedDB.open("acap_coa",1);r.onupgradeneeded=function(e){e.target.result.createObjectStore("kit");};r.onsuccess=function(e){res(e.target.result);};r.onerror=function(e){rej(e);};});}
 async function coaKitGet(){
@@ -5255,10 +5262,15 @@ function coaFileName(d){return [d.ref,d.title,d.year,d.medium,d.dims].map(functi
 function _coaNextRef(){var y=new Date().getFullYear(),c=LS.get("acap_coanum_v1",null)||{y:2026,n:41},n=(c.y===y?c.n:0)+1;return y+"PC"+(n<10?"0":"")+n;}
 function _coaUseRef(ref){var m=/^(\d{4})PC(\d+)$/i.exec(String(ref||"").trim());if(!m)return;var y=+m[1],n=+m[2],c=LS.get("acap_coanum_v1",null)||{y:2026,n:41};
   if(y<c.y)return;if(y>c.y||n>c.n)LS.set("acap_coanum_v1",{y:y,n:n});}
-function _coaExisting(a){ // existing COA number + date on the item (COA Number / COA Issue Date, else Cert. of Auth. "ref — date")
-  var ref=String(a.coaNumber||"").trim(),date="",m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(a.coaDate||""));
-  if(m)date=coaFmtDate(new Date(+m[1],+m[2]-1,+m[3]));
-  if(!ref){var c=String(a.authenticCert||""),r2=/\b(\d{4}PC\d+)\b/i.exec(c);if(r2){ref=r2[1].toUpperCase();var p=c.split(/\s+[—–-]\s+/);if(p.length>1&&!date)date=p.slice(1).join(" — ").trim();}}
+function _coaISO2txt(v){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(v||""));return m?coaFmtDate(new Date(+m[1],+m[2]-1,+m[3])):"";}
+function _coaTxt2ISO(t){var m=/^(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?\s+(\d{4})$/.exec(String(t||"").trim()),M=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+  var d=new Date();if(m&&M.indexOf(m[2].toLowerCase())>=0)d=new Date(+m[3],M.indexOf(m[2].toLowerCase()),+m[1]);
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function _coaExisting(a){ // existing COA number + date: Private COAs = COA Number + COA Issue Date; other lists = Cert. of Auth. + COA Issued Date
+  var ref=String(a.coaNumber||"").trim(),date=_coaISO2txt(a.coaDate)||_coaISO2txt(a.coaIssueDate);
+  if(!ref){var c=String(a.authenticCert||"").trim(),p=c.split(/\s+[—–-]\s+/),r2=/\b(\d{4}PC\d+)\b/i.exec(c);
+    if(r2)ref=r2[1].toUpperCase();else if(a.coaIssueDate&&c&&!/^(yes|no|n\/a)$/i.test(c))ref=p[0].trim();
+    if(ref&&!date&&p.length>1)date=p.slice(1).join(" — ").trim();}
   return{ref:ref,date:date};
 }
 function _coaItemRef(a){var s=String(a.coaNumber||a.authenticCert||"");var m=/\b(\d{4}PC\d+)\b/i.exec(s);return m?m[1].toUpperCase():"";}
@@ -5389,6 +5401,7 @@ function coaDocx(K,d,m){ // m: {vqr:{u8,ext}, photo, photo2, qr2}
 async function coaOpen(id){
   if(_isBuyer()){toast("Certificates of Authenticity are Foundation-only","i");return;}
   var a=_findAsset(id);if(!a)return;
+  if(COA_LISTS.indexOf(_viewOfItem(id))<0){toast("No COA for this list","i");return;}
   var K=await coaKitGet();
   if(!K){if(!(await acConfirm("📜 To make a COA, load the COA kit on this device first (one time).\n\nChoose the private file JK_COA_kit_PRIVATE.json.","Choose the kit file")))return;if(!(await coaKitLoad()))return;K=COA_KIT;}
   var cfg=LS.get("acap_coa_v1",null)||{},yy=coaYear(a.yearCreated),so=a.coaSig||{};
@@ -5491,8 +5504,9 @@ function coaSaveItem(id,p){ // data-changing → LIC_RO_FUNCS + Undo
   var a=_findAsset(id);if(!a)return;
   if(p.title!=null)a.name=p.title;if(p.year!=null)a.yearCreated=p.year;if(p.medium!=null)a.medium=p.medium;if(p.dims!=null)a.dimensions=p.dims;
   if(p.note!=null)a.coaNote=p.note;if(p.hid!=null)a.coaHid=p.hid;if(p.layout)a.coaLayout=p.layout;if(p.theme!=null)a.coaTheme=p.theme;if(p.sig)a.coaSig=p.sig;
-  if(_viewOfItem(id)==="coa"){var same=a.coaNumber===p.ref&&a.coaDate;a.coaNumber=p.ref;var t=new Date();if(!same)a.coaDate=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");a.coaIssued="Yes";}
-  else a.authenticCert=p.ref+" — "+p.date;
+  var ex=_coaExisting(a),same=ex.ref&&ex.ref===p.ref&&ex.date;
+  if(_viewOfItem(id)==="coa"){a.coaNumber=p.ref;if(!same||!a.coaDate)a.coaDate=_coaTxt2ISO(p.date);a.coaIssued="Yes";}
+  else if(!same){a.authenticCert=p.ref;a.coaIssueDate=_coaTxt2ISO(p.date);}
   saveAll();render();
 }
 
