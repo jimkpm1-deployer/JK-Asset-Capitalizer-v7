@@ -195,6 +195,7 @@ body{background:var(--bg);font-family:var(--sa);color:var(--tx);height:100vh;ove
 .df:last-child{border-bottom:none;}
 .df .dl{color:var(--mu);flex-shrink:0;}
 .df .dv{font-weight:500;text-align:right;word-break:break-word;}
+.df.dexh{flex-direction:column;gap:3px;}td[data-k="exhibitionHistory"] .tdin>span{white-space:pre-line!important;}.df.dexh .dv{text-align:left;white-space:pre-wrap;line-height:1.5;}
 .df .dv a{color:var(--ac);}
 .bcs{background:var(--s);border:1px solid var(--b);border-radius:var(--r);padding:13px;display:flex;align-items:center;gap:13px;margin-bottom:11px;flex-wrap:wrap;}
 .sw{max-width:680px;margin:0 auto;}
@@ -1065,7 +1066,7 @@ var FO_LISTS=["inventory","consign","framing","wish","sold","coa"];
 let foL=LS.get("acap_fo_lists_v1",null);
 if(!foL||typeof foL!=="object"){foL={};FO_LISTS.forEach(function(l){foL[l]={o:fOrder.slice(),h:hiddenFlds.slice()};});}
 function _fo(l){l=FO_LISTS.indexOf(l)>=0?l:"inventory";if(!foL[l]||!Array.isArray(foL[l].o))foL[l]={o:(foL.inventory&&foL.inventory.o?foL.inventory.o:DORDER).slice(),h:(foL.inventory&&foL.inventory.h?foL.inventory.h:[]).slice()};return foL[l];}
-function _foNormalize(){var _crm=!LS.get("acap_coaret_fo_v1",false),_cim=!LS.get("acap_coaid_fo_v1",false);FO_LISTS.forEach(function(l){var F=_fo(l);if(_cim&&F.o.indexOf("coaIssueDate")<0){var _ia=F.o.indexOf("authenticCert");if(_ia>=0)F.o.splice(_ia+1,0,"coaIssueDate");}if(_crm&&F.o.indexOf("coaRetrieved")<0){var _ix=F.o.indexOf("coaDate");if(_ix>=0)F.o.splice(_ix+1,0,"coaRetrieved");}DORDER.forEach(function(k){if(F.o.indexOf(k)<0)F.o.push(k);});F.o=F.o.filter(function(k){return DORDER.includes(k)||customCols.find(function(c){return c.key===k;});});if(!Array.isArray(F.h))F.h=[];});if(_crm)LS.set("acap_coaret_fo_v1",true);if(_cim){try{LS.set("acap_fo_lists_v1",foL);}catch(e){}LS.set("acap_coaid_fo_v1",true);}}
+function _foNormalize(){var _crm=!LS.get("acap_coaret_fo_v1",false),_cim=!LS.get("acap_coaid_fo_v1",false),_exm=!LS.get("acap_exh_fo_v1",false);FO_LISTS.forEach(function(l){var F=_fo(l);if(_exm&&Array.isArray(F.h))F.h=F.h.filter(function(k){return k!=="exhibitionHistory";});if(_cim&&F.o.indexOf("coaIssueDate")<0){var _ia=F.o.indexOf("authenticCert");if(_ia>=0)F.o.splice(_ia+1,0,"coaIssueDate");}if(_crm&&F.o.indexOf("coaRetrieved")<0){var _ix=F.o.indexOf("coaDate");if(_ix>=0)F.o.splice(_ix+1,0,"coaRetrieved");}DORDER.forEach(function(k){if(F.o.indexOf(k)<0)F.o.push(k);});F.o=F.o.filter(function(k){return DORDER.includes(k)||customCols.find(function(c){return c.key===k;});});if(!Array.isArray(F.h))F.h=[];});if(_crm)LS.set("acap_coaret_fo_v1",true);if(_exm){try{LS.set("acap_fo_lists_v1",foL);}catch(e){}LS.set("acap_exh_fo_v1",true);}if(_cim){try{LS.set("acap_fo_lists_v1",foL);}catch(e){}LS.set("acap_coaid_fo_v1",true);}}
 let _foList="inventory";
 let customCols=LS.get("acap_custom_v3",[]);
 // Sold-price columns: soldAt = my net share, soldGross = full price incl. auction/gallery fees & commissions (>= net)
@@ -1077,10 +1078,11 @@ const LIST_COLS_KEYS={inventory:"acap_tcols_v3",consign:"acap_tcols_consign_v3",
 let _listCols={};
 // Custom columns hidden per list (session 7): {listName:[keys]} so a custom column can be off in one list and on in another
 let _colsOff=LS.get("acap_tcols_off_v1",{})||{};
+function _exhIns(a){a=a.slice();var i=a.indexOf("coaIssueDate");if(i<0)i=a.indexOf("authenticCert");if(i<0)i=a.indexOf("provenance");if(i>=0){a.splice(i+1,0,"exhibitionHistory");return a;}var n=a.indexOf("notes");a.splice(n>=0?n:a.length,0,"exhibitionHistory");return a;}
 function _coaIdIns(a){a=a.slice();var i=a.indexOf("authenticCert");if(i>=0&&a.indexOf("coaIssueDate")<0)a.splice(i+1,0,"coaIssueDate");return a;}
 function _defaultListCols(listName){
-  if(listName==="sold")return _coaIdIns(["photo","category","artist","serialNumber","name","yearCreated","medium","dimensions","condition","framed","authenticCert","currentValue","soldAt","soldGross","soldDate","location","assignedTo","notes"]);
-  if(listName==="coa")return["photo","artist","name","yearCreated","medium","dimensions","condition","ownerName","ownerContact","dateSubmitted","authResult","coaIssued","coaNumber","coaDate","coaRetrieved","fee","notes"];
+  if(listName==="sold")return _coaIdIns(["photo","category","artist","serialNumber","name","yearCreated","medium","dimensions","condition","framed","authenticCert","exhibitionHistory","currentValue","soldAt","soldGross","soldDate","location","assignedTo","notes"]);
+  if(listName==="coa")return["photo","artist","name","yearCreated","medium","dimensions","condition","ownerName","ownerContact","dateSubmitted","authResult","coaIssued","coaNumber","coaDate","coaRetrieved","fee","exhibitionHistory","notes"];
   if(listName==="consign")return _coaIdIns(LIST_DEFAULT16.concat(["consignDate","consignPeriod"]));
   if(listName==="framing")return _coaIdIns(LIST_DEFAULT16.concat(["framingDate","framingPeriod"]));
   return listName==="wish"?LIST_DEFAULT16.slice():_coaIdIns(LIST_DEFAULT16);
@@ -1105,6 +1107,10 @@ function getListCols(listName){
     if((listName==="inventory"||listName==="consign"||listName==="framing"||listName==="sold")&&stored&&stored.length&&!LS.get("acap_coaid_col_v1_"+listName,false)){
       if(stored.indexOf("coaIssueDate")<0&&stored.indexOf("authenticCert")>=0){stored=_coaIdIns(stored);LS.set(LIST_COLS_KEYS[listName],stored);}
       LS.set("acap_coaid_col_v1_"+listName,true);
+    }
+    if(stored&&stored.length&&!LS.get("acap_exh_col_v1_"+listName,false)){ // Exhibition History in every list (session 15, Jim)
+      if(stored.indexOf("exhibitionHistory")<0){stored=_exhIns(stored);LS.set(LIST_COLS_KEYS[listName],stored);}
+      LS.set("acap_exh_col_v1_"+listName,true);
     }
     _listCols[listName]=(stored&&stored.length)?stored.slice():_defaultListCols(listName);
   }
@@ -3188,7 +3194,7 @@ function rForm(){
     var isLnk=fd.t==="url";
     var parsed={url:"",text:""};if(isLnk){try{parsed=JSON.parse(val);}catch{parsed={url:val,text:val};}}
     var inp;
-    if(fd.t==="ta"){inp='<textarea name="'+fd.k+'" rows="3" style="color:var(--tx);-webkit-text-fill-color:var(--tx);">'+esc(val)+'</textarea>';}
+    if(fd.t==="ta"){inp='<textarea name="'+fd.k+'" rows="'+(fd.k==="exhibitionHistory"?5:3)+'"'+(fd.k==="exhibitionHistory"?' placeholder="One exhibition per line, e.g.&#10;1964 · Exhibition title, Venue, City&#10;1972 · Exhibition title, Venue, City"':'')+' style="color:var(--tx);-webkit-text-fill-color:var(--tx);">'+esc(val)+'</textarea>';}
     else if(fd.t==="sel"){inp='<select name="'+fd.k+'"><option value="">— select —</option>'+fd.opts.map(function(o){return'<option'+(o===val?" selected":"")+">"+o+"</option>";}).join("")+'</select>';}
     else if(isLnk){inp='<div class="lrow"><input type="url" name="'+fd.k+'" value="'+esc(parsed.url)+'" placeholder="https://…"/><input type="text" name="'+fd.k+'_text" value="'+esc(parsed.text)+'" placeholder="Display text" style="max-width:138px;"/></div>'+(parsed.url?'<div style="font-size:11px;margin-top:2px;"><a href="'+esc(parsed.url)+'" target="_blank">🔗 '+esc(parsed.text||parsed.url)+'</a></div>':"");}
     else if(fd.k==="name"){inp='<input type="text" name="'+fd.k+'" value="'+esc(val)+'" oninput="this.value=this.value.toUpperCase()" style="text-transform:uppercase;" autocomplete="off"/>';}
@@ -3936,7 +3942,7 @@ function rDetail(){
   }
   h+='<div class="dgrid">';
   sOrd.forEach(function(sec){
-    var rows=sMap[sec].map(function(fd){var v=fv(fd,fd.k==="__marked"?"★ Yes":a[fd.k]);return v?'<div class="df"><span class="dl">'+fd.lbl+'</span><span class="dv">'+v+'</span></div>':"";}).join("");
+    var rows=sMap[sec].map(function(fd){var v=fv(fd,fd.k==="__marked"?"★ Yes":a[fd.k]);return v?'<div class="df'+(fd.k==="exhibitionHistory"?' dexh':'')+'"><span class="dl">'+fd.lbl+'</span><span class="dv">'+v+'</span></div>':"";}).join("");
     var extra=sec==="Financial"&&dep?'<div class="df"><span class="dl">Annual Depreciation</span><span class="dv">$'+dep+'</span></div>':"";
     if((sec==="Consignment"&&_detailSrc==="consign")||(sec==="Framing"&&_detailSrc==="framing")){var _pi=_perInfo(a,_detailSrc),_pc=PER_CFG[_detailSrc];
       if(!_pi.pe)extra+='<div class="df"><span class="dl">Period</span><span class="dv">'+_pi.p+' days (default)</span></div>';
@@ -4568,6 +4574,8 @@ var HELP_SECTIONS=[
  "<ul><li><b>Dashboard</b>: totals per list, <b>In Possession</b> (Inventory + Consignment + Framing), Tracked and All Items. Prices are <b>hidden ($*****)</b> each time the app opens: click the <b>In Possession</b> line (👁 / 🙈) to show or hide them. The item counts on the Dashboard and in the left menu (**) are hidden and shown with them.</li><li><b>All Assets</b>: every list together, as cards; use the chips to show In Possession or Tracked only.</li><li>The left menu shows <b>Items in Possession | N</b> and the count per category.</li></ul>"],
 ["➕","Adding and editing items",
  "<ul><li><b>＋ Add</b> is on the <b>Dashboard</b> (adds to Inventory) and in the <b>Inventory</b>, <b>Wish List</b> and <b>Private COAs</b> lists. It asks “Add to the … List?”, then opens the form: fill the fields, add up to <b>two photos</b>, then Save. Consignment, Framing and Sold receive items only by moves (⇄ Actions).</li><li>In the edit form, the button next to “EDITING: <i>ID</i>” <b>changes the item’s ID</b> (its QR code stays the same).</li><li><b>Cancel</b> asks before throwing away what you typed.</li><li>Click an item’s <b>ID</b> (or its card in All Assets) to open the <b>Asset Detail</b> page.</li><li>Click a cell in a table to <b>edit it in place</b>. On a phone or tablet, the first touch anywhere else only closes the cell (what you typed is saved); touch again to do the next thing.</li><li><b>Photos</b>: <b>⇄ Swap</b> exchanges photo 1 and photo 2, and the <b>Default Photo</b> choice moves with its photo. An item with no photo at all shows a yellow <b>📷 NO PHOTO</b> tag in the list, a sticker on its detail page and edit box, a count on the Dashboard card and a <b>No photo</b> warning in Filters ▾ (also the <b>Photo</b> pull-down).</li><li>The order of the fields in the form: ☰ → <b>Field Order</b> (one order per list).</li></ul>"],
+["🏛","Exhibition History",
+ "<ul><li>Every list has an <b>Exhibition History</b> field (Artworks): Inventory, Consignment, Framing, Sold, Wish List and Private COAs.</li><li>Write <b>one exhibition per line</b>, e.g. <i>1964 · Exhibition title, Venue, City</i>. Fill it in the <b>✏ Edit</b> form, or click the cell in the list.</li><li>It is a column in every list (hide or move it with <b>▥ View</b>), in the list CSV exports and in Print list. The detail page shows it line by line.</li><li>It <b>always moves with the item</b>: to Consignment, Framing, Sold, back to Inventory, from the Wish List when bought, and on the copy from Private COAs to the Wish List.</li></ul>"],
 ["📜","Private COAs: retrieval reminder",
  "<ul><li><b>COA Retrieved On</b> = the date the owner collected the certificate (after COA Issue Date, in the form, the detail page and the list). New COAs start empty: fill it when the owner collects.</li><li>A red <b>NOT RETRIEVED</b> ribbon appears on the line, the detail page, the edit box and the printed list when the COA was issued <b>more than 7 days ago</b> and has no retrieval date. It disappears as soon as you fill the date.</li><li>An yellow <b>NO ISSUE DATE</b> ribbon appears on every COA without an issue date.</li><li>The Dashboard Private COAs card shows how many are <b>not retrieved</b> / have <b>no issue date</b>: tap it to see them. In the list: Filters → <b>Retrieval</b>.</li></ul>"],
 ["⏱","Consignment and Framing: periods and history",
