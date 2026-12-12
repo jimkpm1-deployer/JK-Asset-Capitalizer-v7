@@ -195,7 +195,7 @@ body{background:var(--bg);font-family:var(--sa);color:var(--tx);height:100vh;ove
 .df:last-child{border-bottom:none;}
 .df .dl{color:var(--mu);flex-shrink:0;}
 .df .dv{font-weight:500;text-align:right;word-break:break-word;}
-.df.dexh{flex-direction:column;gap:3px;}td[data-k="exhibitionHistory"] .tdin>span{white-space:pre-line!important;}.exhpk{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}.exhpk select{flex:1 1 260px;min-width:0;max-width:100%}.exhpk input{width:96px;flex:0 0 96px}@media (max-width:680px){.exhpk select{flex:1 1 100%}.exhpk input{flex:1 1 80px;width:auto}}.tbver{font-size:11px;color:var(--mu);padding:6px 12px 4px;border-top:1px solid var(--b);margin-top:4px;text-align:center;font-family:var(--mo)}.exhh{font-family:var(--mo);font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--mu);margin:12px 0 6px;text-transform:uppercase}.exhg{border:1px solid var(--b);border-radius:6px;padding:7px 9px;margin-bottom:6px;background:var(--s2)}.exhg.mrg{border-color:var(--gold);box-shadow:inset 3px 0 0 var(--gold)}.exhnm{width:100%;font-weight:600;font-size:13px;padding:6px 8px;border:1px solid var(--b);border-radius:5px;background:var(--s);color:var(--tx);box-sizing:border-box}.exhv{display:flex;flex-direction:column;gap:2px;margin-top:5px;font-size:12px}.exhv span{color:var(--mu);font-size:11px}.df.dexh .dv{text-align:left;white-space:pre-wrap;line-height:1.5;}
+.df.dexh{flex-direction:column;gap:3px;}td[data-k="exhibitionHistory"] .tdin>span{white-space:pre-line!important;}.exhpk{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}.exhpk select{flex:1 1 260px;min-width:0;max-width:100%}.exhpk input{width:96px;flex:0 0 96px}@media (max-width:680px){.exhpk select{flex:1 1 100%}.exhpk input{flex:1 1 80px;width:auto}}.exhban{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:6px 0 10px;padding:8px 12px;border:1px solid var(--gold);border-left:5px solid var(--gold);border-radius:6px;background:var(--s);box-shadow:var(--shd-soft)}.exhban>div:first-child{flex:1 1 260px;font-size:14px}.exhbn{font-family:var(--mo);font-size:11px;color:var(--mu);margin-left:8px}.exhbl{font-size:12px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}.lpill{display:inline-block;padding:1px 7px;border-radius:9px;color:#fff;font-family:var(--mo);font-size:9.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;vertical-align:middle}.aexh{margin:3px 0;font-size:12px;font-family:var(--mo)}.tbver{font-size:11px;color:var(--mu);padding:6px 12px 4px;border-top:1px solid var(--b);margin-top:4px;text-align:center;font-family:var(--mo)}.exhh{font-family:var(--mo);font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--mu);margin:12px 0 6px;text-transform:uppercase}.exhg{border:1px solid var(--b);border-radius:6px;padding:7px 9px;margin-bottom:6px;background:var(--s2)}.exhg.mrg{border-color:var(--gold);box-shadow:inset 3px 0 0 var(--gold)}.exhnm{width:100%;font-weight:600;font-size:13px;padding:6px 8px;border:1px solid var(--b);border-radius:5px;background:var(--s);color:var(--tx);box-sizing:border-box}.exhv{display:flex;flex-direction:column;gap:2px;margin-top:5px;font-size:12px}.exhv span{color:var(--mu);font-size:11px}.df.dexh .dv{text-align:left;white-space:pre-wrap;line-height:1.5;}
 .df .dv a{color:var(--ac);}
 .bcs{background:var(--s);border:1px solid var(--b);border-radius:var(--r);padding:13px;display:flex;align-items:center;gap:13px;margin-bottom:11px;flex-wrap:wrap;}
 .sw{max-width:680px;margin:0 auto;}
@@ -718,6 +718,7 @@ body.app-locked .shell * { pointer-events: none !important; }
       <select class="sel" id="fLoc"  onchange="doFilter()" style="display:none"></select>
       <select class="sel" id="fAsgn" onchange="doFilter()" style="display:none"></select>
       <select class="sel" id="fList" onchange="doFilter()" style="display:none"><option value="">All Lists</option><option value="pos">In Possession (Inv+Cons+Fram)</option><option value="trk">Tracked (Poss+Sold)</option><option value="inventory">Inventory</option><option value="consign">Consignment</option><option value="framing">Framing</option><option value="sold">Sold</option><option value="wish">Wish List</option><option value="coa">Private COAs</option></select>
+      <select class="sel" id="fExh" onchange="doFilter()" style="display:none" title="Exhibition — all six lists"><option value="">All Exhibitions</option></select>
       <select class="sel" id="fMed" onchange="doFilter()" style="display:none"><option value="">All Mediums</option></select>
       <select class="sel" id="fYear" onchange="doFilter()" style="display:none"><option value="">All Years</option></select>
       <select class="sel" id="fOwner" onchange="doFilter()" style="display:none"><option value="">All Owners</option></select>
@@ -1441,6 +1442,7 @@ function _applyViewChrome(v){
   const isL=v==="list"||v==="table"||v==="sold"||v==="consign"||v==="framing"||v==="wish"||v==="coa";
   ["srchWrap","fCat","fCond","fLoc","fAsgn","fSort","fMed","fYear"].forEach(id=>{const el=G(id);if(el)el.style.display=isL?"":"none";});
   var flEl=G("fList");if(flEl)flEl.style.display=v==="list"?"":"none";
+  var fxEl=G("fExh");if(fxEl)fxEl.style.display=v==="list"?"":"none"; // Exhibition filter: All Assets (all six lists)
   var foEl=G("fOwner");if(foEl)foEl.style.display=v==="coa"?"":"none";var frEl=G("fRet");if(frEl)frEl.style.display=v==="coa"?"":"none";var fphEl=G("fPh");if(fphEl)fphEl.style.display=(LIST_VIEWS.indexOf(v)>=0&&v!=="list")?"":"none";var fdEl=G("fDup");if(fdEl)fdEl.style.display=(typeof COA_LISTS!=="undefined"&&COA_LISTS.indexOf(v)>=0)?"":"none";var fpEl=G("fPer");if(fpEl){var _pl=(v==="consign"||v==="framing");fpEl.style.display=_pl?"":"none";if(_pl){var _C=PER_CFG[v];fpEl.options[1].text="⏳ "+_C.soonW;fpEl.options[2].text="⏰ "+_C.overW;}}
   var flcEl=G("fLoc");if(flcEl&&v==="coa")flcEl.style.display="none"; // Owner replaces Location in Private COAs
   var ffEl=G("fFrame");if(ffEl)ffEl.style.display=v==="table"?"":"none";
@@ -1518,6 +1520,9 @@ function updSidebar(){
   var _svf=ff?ff.value:"";
   if(ff){var frames=[...new Set(assets.map(a=>(a.framed||"").trim()).filter(Boolean))];var frameOrder=getUserFramed();frames.sort(function(a,b){var ia=frameOrder.indexOf(a),ib=frameOrder.indexOf(b);if(ia===-1)ia=99;if(ib===-1)ib=99;return ia-ib;});ff.innerHTML='<option value="">All Frame Status</option>'+frames.map(fr=>'<option>'+esc(fr)+'</option>').join("");}
   if(ff&&_svf)ff.value=_svf;
+  var fx=G("fExh"),_svx=fx?fx.value:"";
+  if(fx){try{fx.innerHTML='<option value="">All Exhibitions</option>'+_exhGroupsC().map(function(g){var n=_exhItemCount(g.name);return'<option value="'+esc(g.name)+'">'+esc(g.name)+' ('+n+')</option>';}).join("");}catch(e){}}
+  if(fx&&_svx){fx.value=_svx;if(fx.value!==_svx){var ox=document.createElement("option");ox.value=_svx;ox.textContent=_svx;fx.appendChild(ox);fx.value=_svx;}}
   // Safety net: if a selected value is not in a rebuilt list, keep it as an option so filters keep combining
   [[fc,_sv.cat],[fd,_sv.cond],[fl,_sv.loc],[fa,_sv.asgn],[fm,_svm],[fy,_svy],[fo,_svo],[ff,_svf]].forEach(function(p){
     var el=p[0],val=p[1];
@@ -1540,9 +1545,9 @@ function getFS(v){
   function g(id){const el=G(id);return el?el.value:"";}
   return{q:(g("srchIn")||"").trim(),cat:g("fCat"),cond:g("fCond"),loc:v==="coa"?"":g("fLoc"),asgn:g("fAsgn"),med:g("fMed"),year:g("fYear"),
     owner:v==="coa"?g("fOwner"):"",ret:v==="coa"?g("fRet"):"",per:(v==="consign"||v==="framing")?g("fPer"):"",ph:(LIST_VIEWS.indexOf(v)>=0&&v!=="list")?g("fPh"):"",dup:(typeof COA_LISTS!=="undefined"&&COA_LISTS.indexOf(v)>=0)?g("fDup"):"",_v:v,frame:v==="table"?g("fFrame"):"",
-    marked:!!(markedOnly&&LIST_VIEWS.indexOf(v)>=0),list:v==="list"?g("fList"):"",sort:g("fSort")||"name"};
+    marked:!!(markedOnly&&LIST_VIEWS.indexOf(v)>=0),list:v==="list"?g("fList"):"",exh:v==="list"?g("fExh"):"",sort:g("fSort")||"name"};
 }
-function _anyFilter(f){return !!(f.q||f.cat||f.cond||f.loc||f.asgn||f.med||f.year||f.owner||f.ret||f.per||f.ph||f.dup||f.frame||f.marked);}
+function _anyFilter(f){return !!(f.exh||f.q||f.cat||f.cond||f.loc||f.asgn||f.med||f.year||f.owner||f.ret||f.per||f.ph||f.dup||f.frame||f.marked);}
 function hasFilter(){return _anyFilter(getFS());}
 // Search text = every stored field value of the item (incl. all COA columns), minus photos/internal flags
 function _searchText(a){
@@ -1560,7 +1565,7 @@ function _searchTerms(q){return(q||"").toLowerCase().split(/\s+/).filter(Boolean
 function _passes(a,f,terms){
   if(terms.length){var t=_searchText(a);for(var i=0;i<terms.length;i++){if(t.indexOf(terms[i])<0)return false;}}
   function eq(x,y){return !y||String(x==null?"":x).trim()===y;}
-  return eq(a.category,f.cat)&&eq(a.condition,f.cond)&&eq(a.location,f.loc)&&eq(a.assignedTo,f.asgn)&&eq(a.medium,f.med)&&eq(a.yearCreated,f.year)&&eq(a.ownerName,f.owner)&&eq(a.framed,f.frame)&&(!f.marked||!!a.marked)&&(!f.ph||_noPh(a))&&(!f.dup||_coaIsDup(a))&&(!f.ret||_coaFlag(a)===f.ret)&&(!f.per||_perFlag(a,f._v)===f.per);
+  return eq(a.category,f.cat)&&eq(a.condition,f.cond)&&eq(a.location,f.loc)&&eq(a.assignedTo,f.asgn)&&eq(a.medium,f.med)&&eq(a.yearCreated,f.year)&&eq(a.ownerName,f.owner)&&eq(a.framed,f.frame)&&(!f.marked||!!a.marked)&&(!f.ph||_noPh(a))&&(!f.dup||_coaIsDup(a))&&(!f.ret||_coaFlag(a)===f.ret)&&(!f.per||_perFlag(a,f._v)===f.per)&&(!f.exh||_exhHas(a,f.exh));
 }
 function viewItems(v){
   v=v||_fview();
@@ -2014,7 +2019,7 @@ function render(){
   _applyListTint(ct);
   _afterRender();
 
-  ["fCat","fCond","fLoc","fAsgn","fMed","fYear","fOwner","fRet","fPer","fPh","fDup","fFrame","fList"].forEach(function(id){var el=G(id);if(el)el.classList.toggle("active-filter",!!(el.value));});var _si=G("srchIn");if(_si)_si.classList.toggle("active-filter",!!_si.value);}
+  ["fCat","fCond","fLoc","fAsgn","fMed","fYear","fOwner","fRet","fPer","fPh","fDup","fFrame","fList","fExh"].forEach(function(id){var el=G(id);if(el)el.classList.toggle("active-filter",!!(el.value));});var _si=G("srchIn");if(_si)_si.classList.toggle("active-filter",!!_si.value);}
 
 // Consignment
 function rConsign(){
@@ -2531,7 +2536,7 @@ function rDash(){
   h+='<div class="sc sc3d d-wish" style="cursor:pointer;border-left:5px solid var(--l-wish);" onclick="goTo(\'wish\')" title="Wish List"><div class="sl" style="color:var(--t-wish)">Wish List ('+_cn(wishTotal)+')</div><div class="sv" style="color:var(--t-wish)">$'+wishValD.toLocaleString(undefined,{maximumFractionDigits:0})+'</div>'+_noPhDash('wish')+'</div>';
   h+='<div class="sc sc3d d-sold" style="grid-column:span 2;cursor:pointer;border-left:5px solid var(--l-sold);" onclick="goTo(\'sold\')" title="Ratios = sale amount \u00f7 face value of the sold items that have a price"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;"><div><div class="sl" style="color:var(--t-sold)">Sold ('+_cn(soldTotal)+')</div><div class="sv" style="color:var(--t-sold);opacity:.65;font-size:11px;">$'+soldFaceVal.toLocaleString(undefined,{maximumFractionDigits:0})+' face</div>'+_noPhDash('sold')+_coaDupDash('sold')+'</div><div style="display:flex;flex-direction:column;gap:3px;align-items:flex-end;"><span class="sv" style="color:var(--t-sold);font-size:13px;">'+SOLD_NET_LBL+' $'+soldVal.toLocaleString(undefined,{maximumFractionDigits:0})+' <span style="font-size:11px;opacity:.85;">\u00b7 '+soldRatio+'</span></span><span class="sv" style="color:var(--t-sold);font-size:13px;">'+SOLD_GROSS_LBL+' $'+soldGrossVal.toLocaleString(undefined,{maximumFractionDigits:0})+' <span style="font-size:11px;opacity:.85;">\u00b7 '+soldGrossRatio+'</span></span></div></div></div>';
   h+='<div class="sc sc3d d-coa" style="grid-column:span 2;cursor:pointer;border-left:5px solid var(--l-coa);" onclick="goTo(\'coa\')" title="Private COAs"><div style="display:flex;justify-content:space-between;align-items:center;"><div><div class="sl" style="color:var(--t-coa)">Private COAs <span style="font-size:10px;color:var(--mu);">(not owned \u2014 COA)</span></div><div class="sv" style="font-size:13px;color:var(--t-coa);">'+_cn(coaTotal)+' pieces</div>'+(function(){var c=_coaCounts(),s="";if(c.notret)s+='<div class="coadash r" onclick="_coaGoFilter(\'notret\',event)" title="Show them">⏰ '+c.notret+' not retrieved</div>';if(c.nodate)s+='<div class="coadash y" onclick="_coaGoFilter(\'nodate\',event)" title="Show them">⚠ '+c.nodate+' no issue date</div>';return s+_noPhDash('coa')+_coaDupDash('coa');})()+'</div><div class="sv" style="color:var(--t-coa);font-size:14px;text-align:right;">'+_money(_T.coa.v)+'<div style="font-size:10px;font-weight:500;opacity:.75;">authentication fees</div></div></div></div>';
-  h+='</div><div class="dpanel" style="border:1px solid var(--b);border-radius:var(--r);padding:13px;margin-bottom:11px;">';
+  h+='</div>'+_exhDashHTML()+'<div class="dpanel" style="border:1px solid var(--b);border-radius:var(--r);padding:13px;margin-bottom:11px;">';
   h+='<div style="font-family:var(--mo);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin-bottom:8px;font-weight:600;">Assets by Category</div><div class="cbar">';
   // All lists - inventory, consignment, sold, etc.
   var allListCats=getUserCats();
@@ -2632,7 +2637,9 @@ function rList(){
   var GROUP_TX={inventory:"var(--t-inv)",consign:"var(--t-con)",framing:"var(--t-fram)",sold:"var(--t-sold)",wish:"var(--t-wish)",coa:"var(--t-coa)"};
   var GROUP_NAMES={inventory:"Inventory",consign:"Consignment",framing:"Framing / Restoration",sold:"Sold Assets",wish:"Wish List",coa:"Private COAs"};
   function _hexA(hex,a){var h=hex.replace('#','');var r=parseInt(h.substr(0,2),16),g=parseInt(h.substr(2,2),16),b=parseInt(h.substr(4,2),16);return 'rgba('+r+','+g+','+b+','+a+')';}
+  var _EX=f.exh||"";
   allItems.sort(function(a,b){
+    if(_EX){var na=_exhNoNum(a,_EX),nb=_exhNoNum(b,_EX);if(na!==nb)return na-nb;return (a.name||"").localeCompare(b.name||"");} // one group, by (#xx) then name
     var go=GROUP_ORDER[a._src]-GROUP_ORDER[b._src];
     if(go!==0)return go;
     if(f.sort==="val")return parseFloat(b.currentValue||0)-parseFloat(a.currentValue||0);
@@ -2650,21 +2657,25 @@ function rList(){
   var h='<div style="margin-bottom:7px;font-family:var(--mo);font-size:11px;color:var(--mu);">'+total+' items shown'+(_flTxt?' ('+esc(_flTxt)+')':'')+'</div>';
   var _statsHtml=_allAssetsStats(f.list||"");
   h+=_statsHtml;
+  function _lpill(k){return '<span class="lpill" style="background:'+GROUP_HEX[k]+';">'+GROUP_NAMES[k]+'</span>';}
+  if(_EX){var _cnt={};allItems.forEach(function(a){_cnt[a._src]=(_cnt[a._src]||0)+1;});
+    h+='<div class="exhban"><div>🏛 <b>'+esc(_EX)+'</b><span class="exhbn">'+total+' item'+(total===1?'':'s')+'</span></div><div class="exhbl">'+Object.keys(GROUP_ORDER).filter(function(k){return _cnt[k];}).map(function(k){return _lpill(k)+' <b>'+_cnt[k]+'</b>';}).join(" &nbsp;")+'</div><button class="btn bg" onclick="_clrOne(\'fExh\')" title="Show all exhibitions">✕</button></div>';}
   if(!total)return h+'<div class="empty"><div class="big">📦</div>No items match.</div>';
   if(listMode==="tbl"){
   h+='<div class="scrollbox" style="height:calc(100vh - 195px);overflow:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;table-layout:auto;">';
-    h+='<thead><tr style="background:var(--s2);"><th style="padding:5px 7px;text-align:left;">Name</th><th style="padding:5px 7px;text-align:left;">Artist</th><th style="padding:5px 7px;text-align:left;">Cat</th><th style="padding:5px 7px;text-align:left;">List</th><th style="padding:5px 7px;text-align:right;">Value</th></tr></thead><tbody>';
+    h+='<thead><tr style="background:var(--s2);"><th style="padding:5px 7px;text-align:left;">'+(_EX?'No.</th><th style="padding:5px 7px;text-align:left;">':'')+'Name</th><th style="padding:5px 7px;text-align:left;">Artist</th><th style="padding:5px 7px;text-align:left;">Cat</th><th style="padding:5px 7px;text-align:left;">List</th><th style="padding:5px 7px;text-align:right;">Value</th></tr></thead><tbody>';
     var _lastGrp=null;
     allItems.forEach(function(a){
-      if(a._src!==_lastGrp){
+      if(!_EX&&a._src!==_lastGrp){
         _lastGrp=a._src;
         h+='<tr><td colspan="5" style="padding:6px 7px 4px;background:'+_hexA(GROUP_HEX[a._src],.16)+';border-left:3px solid '+GROUP_HEX[a._src]+';font-family:var(--mo);font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:'+GROUP_TX[a._src]+';">'+GROUP_NAMES[a._src]+'</td></tr>';
       }
       h+='<tr style="border-bottom:1px solid var(--b);'+srcColors[a._src]+'" onclick="viewDetail(\''+esc(a.id)+'\')">';
+      if(_EX)h+='<td style="padding:5px 7px;font-family:var(--mo);font-weight:700;white-space:nowrap;">'+esc(_exhNo(a,_EX)||"—")+'</td>';
       h+='<td style="padding:5px 7px;font-weight:500;">'+esc(a.name)+'</td>';
       h+='<td style="padding:5px 7px;color:var(--ar);">'+esc(a.artist||"")+'</td>';
       h+='<td style="padding:5px 7px;">'+esc(a.category||"")+'</td>';
-      h+='<td style="padding:5px 7px;">'+srcLabels[a._src]+'</td>';
+      h+='<td style="padding:5px 7px;">'+(_EX?_lpill(a._src):srcLabels[a._src])+'</td>';
       h+='<td style="padding:5px 7px;text-align:right;color:var(--ac);">$'+parseFloat(a.currentValue||0).toLocaleString()+'</td>';
       h+='</tr>';
     });
@@ -2677,7 +2688,7 @@ function rList(){
   h+='<div class="agrid'+_gcClass+'"'+_gcStyle+'>';
   var _lastGrpG=null;
   allItems.forEach(function(a,idx){
-    if(a._src!==_lastGrpG){
+    if(!_EX&&a._src!==_lastGrpG){
       _lastGrpG=a._src;
       h+='<div style="grid-column:1/-1;margin:'+(idx===0?'0':'8px')+' 0 2px;padding:5px 10px;background:'+_hexA(GROUP_HEX[a._src],.16)+';border-left:3px solid '+GROUP_HEX[a._src]+';border-radius:4px;font-family:var(--mo);font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:'+GROUP_TX[a._src]+';">'+GROUP_NAMES[a._src]+' ('+allItems.filter(function(x){return x._src===a._src;}).length+')</div>';
     }
@@ -2687,6 +2698,7 @@ function rList(){
     h+='<div class="aphoto">'+(_ap?'<img src="'+_ap+'" alt="" onclick="showPhoto(this.src,event)" style="cursor:zoom-in;"/>':isArt(a.category)?"🖼":"📦")+'</div>';
     h+='<div class="abody"><div class="aid">'+esc(a.id)+srcLabels[a._src]+'</div>';
     h+='<div class="aname">'+esc(a.name)+'</div>';
+    if(_EX)h+='<div class="aexh">'+_lpill(a._src)+(_exhNo(a,_EX)?' <b>'+esc(_exhNo(a,_EX))+'</b>':'')+'</div>';
     h+='<div class="aar">'+esc(a.artist||"")+'</div>';
     h+='<div class="acat"><span class="tag tcat'+(isArt(a.category)?" art":"")+'">'+esc(a.category)+'</span></div>';
     h+='<div class="aval">$'+parseFloat(a.currentValue||0).toLocaleString()+'</div>';
@@ -3220,6 +3232,21 @@ function _exhGroups(){
   out.forEach(function(g){g.d=_exhDate(g.name);});out.sort(function(x,y){if(x.d!==null&&y.d!==null&&x.d!==y.d)return x.d-y.d;if((x.d===null)!==(y.d===null))return x.d===null?1:-1;return x.name.localeCompare(y.name,undefined,{numeric:true,sensitivity:"base"});}); // by date, oldest first; no year → bottom A–Z
   return out;
 }
+// ---- Exhibition filter (session 15, Jim): All Assets view, all six lists in ONE group, each item showing its list and its (#xx)
+var _exhGC=null,_exhGCsig="";
+function _exhGroupsC(){var sig=_exhListsArr().map(function(L){return L[1].length+":"+L[1].map(function(a){return a.exhibitionHistory||"";}).join("|").length;}).join(",");
+  if(!_exhGC||sig!==_exhGCsig){_exhGC=_exhGroups();_exhGCsig=sig;_exhVS={};}return _exhGC;}
+function _exhVarSet(name){var g=_exhGroupsC().find(function(x){return x.name===name;});var S={};if(g)g.vars.forEach(function(v){S[v.name]=1;});else{var k=_exhKey(name);_exhGroupsC().forEach(function(x){x.vars.forEach(function(v){if(_exhSimilar(v.key,k))S[v.name]=1;});});}return S;}
+var _exhVS={};
+function _exhLinesOf(a,name){var S=_exhVS[name]||(_exhVS[name]=_exhVarSet(name));return _exhLines(a&&a.exhibitionHistory).filter(function(l){return S[_exhParse(l).name];});}
+function _exhHas(a,name){return _exhLinesOf(a,name).length>0;}
+function _exhNo(a,name){var t=[];_exhLinesOf(a,name).forEach(function(l){(_exhParse(l).tags||[]).forEach(function(x){t.push(x.replace(/^\(\s*|\s*\)$/g,"").replace(/#\s+/,"#"));});});return t.join(", ");}
+function _exhNoNum(a,name){var m=_exhNo(a,name).match(/\d+/);return m?+m[0]:1e9;}
+function _exhItemCount(name){var n=0;_exhListsArr().forEach(function(L){L[1].forEach(function(a){if(_exhHas(a,name))n++;});});return n;}
+function exhGo(name){if(!name)return;goTo("list");setTimeout(function(){var fl=G("fList");if(fl)fl.value="";updSidebar();var fx=G("fExh");if(fx){fx.value=name;if(fx.value!==name){var o=document.createElement("option");o.value=name;o.textContent=name;fx.appendChild(o);fx.value=name;}}doFilter();},60);}
+function _exhDashHTML(){var gs=_exhGroupsC();if(!gs.length)return"";
+  return '<div class="dpanel exhdash" style="border:1px solid var(--b);border-radius:var(--r);padding:11px 13px;margin-bottom:11px;"><div style="font-family:var(--mo);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin-bottom:7px;font-weight:600;">🏛 Exhibitions — all lists</div>'
+   +'<select class="sel" onchange="exhGo(this.value)" style="width:100%;max-width:640px;"><option value="">Pick an exhibition to see its items and where they are ('+gs.length+')</option>'+gs.map(function(g){return'<option value="'+esc(g.name)+'">'+esc(g.name)+' ('+_exhItemCount(g.name)+')</option>';}).join("")+'</select></div>';}
 function _exhPickerHTML(){
   var gs=_exhGroups();
   return '<div class="exhpk no-print"><select id="exhSel" class="sel"><option value="">— Pick an exhibition ('+gs.length+') —</option>'+gs.map(function(g){return'<option value="'+esc(g.name)+'">'+esc(g.name)+(g.vars.length>1?' ('+g.vars.length+' spellings merged)':'')+'</option>';}).join("")+'<option value="__new">＋ New exhibition…</option></select>'
@@ -3443,7 +3470,7 @@ function viewDetail(id){
   detailId=id;view="detail";_scrollReset=true;
   if(!window._detailList||!window._detailList.length)window._detailList=(hasFilter()?filtered:assets).map(function(a){return a.id;});
   var t=G("pgTit");if(t)t.textContent="Asset Detail";
-  ["srchWrap","fCat","fCond","fLoc","fAsgn","fSort","fMed","fYear","fOwner","fRet","fPer","fPh","fDup","fFrame","fList","bMarked","vtgl","vtCols","bPrint","bAddCol","bUnhide","bBC","bBCpdf","bScan","bStickerList","bBCList","bPrintAll"].forEach(function(id2){var el=G(id2);if(el)el.style.display="none";});
+  ["srchWrap","fCat","fCond","fLoc","fAsgn","fSort","fMed","fYear","fOwner","fRet","fPer","fPh","fDup","fFrame","fList","fExh","bMarked","vtgl","vtCols","bPrint","bAddCol","bUnhide","bBC","bBCpdf","bScan","bStickerList","bBCList","bPrintAll"].forEach(function(id2){var el=G(id2);if(el)el.style.display="none";});
   document.querySelectorAll(".sbi").forEach(function(el){el.classList.remove("on");});
   closeSB();render();
 }
@@ -4419,7 +4446,7 @@ if(_tbMQ){if(_tbMQ.addEventListener)_tbMQ.addEventListener("change",_tbPlace);el
 // ---- Toolbar regroup (session 10, Jim): app tools in row 1; list bar = Search · Filters (n) · Marked (n) · Sort · Print & QR ▾ · View ▾ · ＋ Add;
 // filter pull-downs live in the Filters panel (#FP); active filters shown as chips (#FCH); phone: Night/Calculator/Storage under ⋯.
 var _fpOpen=false;
-var FILT_IDS=[["fCat","Category"],["fCond","Condition"],["fLoc","Location"],["fAsgn","Assigned"],["fList","List"],["fMed","Medium"],["fYear","Year"],["fOwner","Owner"],["fRet","Retrieval"],["fPer","Period"],["fPh","Photo"],["fDup","COA No."],["fFrame","Frame"]];
+var FILT_IDS=[["fCat","Category"],["fCond","Condition"],["fLoc","Location"],["fAsgn","Assigned"],["fList","List"],["fMed","Medium"],["fYear","Year"],["fOwner","Owner"],["fRet","Retrieval"],["fPer","Period"],["fPh","Photo"],["fDup","COA No."],["fFrame","Frame"],["fExh","Exhibition"]];
 function _tbLK(v){return v==="table"?"inventory":v;}
 function _tbVis(id){var el=G(id);return el&&el.style.display!=="none"?el:null;}
 function toggleFiltPanel(){_fpOpen=!_fpOpen;_tbSync();}
@@ -4672,8 +4699,8 @@ async function resetMoves(){if(!(await acConfirm("Allow all moves again?","Allow
 function _syncMoveWin(){[["mvSold","sold"],["mvCons","consign"],["mvFram","framing"]].forEach(function(x){var b=G(x[0]);if(b)b.style.display=_mvOK("inventory",x[1])?"":"none";});}
 function openMoveWin(id){confirmId=id;_syncMoveWin();var m=G("mConfirm");if(m)m.style.display="flex";}
 // ---- Help & Guide (session 11, Jim). RULE: update HELP_SECTIONS (and HELP_UPDATED) in the same delivery as any change to buttons or functions.
-var HELP_UPDATED="11 Dec 2026";
-var APP_VERSION="15.6 · 11 Dec 2026"; // shown at the bottom of the ⋯ menu and in Help & Guide — bump it on every delivery
+var HELP_UPDATED="12 Dec 2026";
+var APP_VERSION="15.7 · 12 Dec 2026"; // shown at the bottom of the ⋯ menu and in Help & Guide — bump it on every delivery
 var HELP_SECTIONS=[
 ["🚀","Getting started",
  "<p>Asset Capitalizer keeps your collection in <b>six lists</b>: Inventory, Consignment, Framing / Restoration, Sold, Wish List and Private COAs. Use the <b>☰ menu</b> (left) to open a list or page, and the <b>⋯ menu</b> (top right) for app settings.</p>"
@@ -4688,7 +4715,7 @@ var HELP_SECTIONS=[
 ["➕","Adding and editing items",
  "<ul><li><b>＋ Add</b> is on the <b>Dashboard</b> (adds to Inventory) and in the <b>Inventory</b>, <b>Wish List</b> and <b>Private COAs</b> lists. It asks “Add to the … List?”, then opens the form: fill the fields, add up to <b>two photos</b>, then Save. Consignment, Framing and Sold receive items only by moves (⇄ Actions).</li><li>In the edit form, the button next to “EDITING: <i>ID</i>” <b>changes the item’s ID</b> (its QR code stays the same).</li><li><b>Cancel</b> asks before throwing away what you typed.</li><li>Click an item’s <b>ID</b> (or its card in All Assets) to open the <b>Asset Detail</b> page.</li><li>Click a cell in a table to <b>edit it in place</b>. On a phone or tablet, the first touch anywhere else only closes the cell (what you typed is saved); touch again to do the next thing.</li><li><b>Photos</b>: <b>⇄ Swap</b> exchanges photo 1 and photo 2, and the <b>Default Photo</b> choice moves with its photo. An item with no photo at all shows a yellow <b>📷 NO PHOTO</b> tag in the list, a sticker on its detail page and edit box, a count on the Dashboard card and a <b>No photo</b> warning in Filters ▾ (also the <b>Photo</b> pull-down).</li><li>The order of the fields in the form: ☰ → <b>Field Order</b> (one order per list).</li></ul>"],
 ["🏛","Exhibition History",
- "<ul><li>Every list has an <b>Exhibition History</b> field (Artworks): Inventory, Consignment, Framing, Sold, Wish List and Private COAs.</li><li>Write <b>one exhibition per line</b>, e.g. <i>▪ Exhibition title, Venue, City, March 1964</i> (month if known, then the year, at the end). Every line gets a small square bullet <b>▪</b> automatically: pressing Enter in the box starts the next line with ▪, and lines typed without it (also in a list cell) get it when saved. Fill it in the <b>✏ Edit</b> form, or click the cell in the list.</li><li><b>Drop-down</b> (✏ Edit form, under the box): it lists every exhibition written in <b>all six lists</b>, very similar spellings shown once. The list is in <b>date order, oldest first</b>: the date is the <b>last year</b> in the line and the month written just before it if any (English or French, short or full, or 03/1964; seasons too: Spring = March, Summer = June, Autumn/Fall = September, Winter = December); exhibitions without a year are at the bottom, A–Z. Pick one, type the item’s number in that exhibition in <b># item no.</b> (saved as <b>(#xx)</b>), then <b>＋ Add</b>: the line is <b>placed automatically by date</b> among the item’s exhibitions (oldest first). Lines typed in the box are also put in date order when you leave the box; lines without a year keep their place. <b>＋ New exhibition…</b> at the bottom adds a name that is not listed yet.</li><li><b>🏛 Merge / manage</b>: shows the groups of very similar spellings (only when their years and numbers match). Choose the name to keep (or untick a spelling to keep it apart), or rename any exhibition (to join two that were not grouped, give one the exact name of the other; the box offers the list), then <b>✓ Apply to all items</b>: the lines are rewritten in every list; the <b>(#xx)</b> numbers are never changed. ↶ Undo reverses it.</li><li>It is a column in every list (hide or move it with <b>▥ View</b>), in the list CSV exports and in Print list. The detail page shows it line by line.</li><li>It <b>always moves with the item</b>: to Consignment, Framing, Sold, back to Inventory, from the Wish List when bought, and on the copy from Private COAs to the Wish List.</li></ul>"],
+ "<ul><li>Every list has an <b>Exhibition History</b> field (Artworks): Inventory, Consignment, Framing, Sold, Wish List and Private COAs.</li><li>Write <b>one exhibition per line</b>, e.g. <i>▪ Exhibition title, Venue, City, March 1964</i> (month if known, then the year, at the end). Every line gets a small square bullet <b>▪</b> automatically: pressing Enter in the box starts the next line with ▪, and lines typed without it (also in a list cell) get it when saved. Fill it in the <b>✏ Edit</b> form, or click the cell in the list.</li><li><b>Drop-down</b> (✏ Edit form, under the box): it lists every exhibition written in <b>all six lists</b>, very similar spellings shown once. The list is in <b>date order, oldest first</b>: the date is the <b>last year</b> in the line and the month written just before it if any (English or French, short or full, or 03/1964; seasons too: Spring = March, Summer = June, Autumn/Fall = September, Winter = December); exhibitions without a year are at the bottom, A–Z. Pick one, type the item’s number in that exhibition in <b># item no.</b> (saved as <b>(#xx)</b>), then <b>＋ Add</b>: the line is <b>placed automatically by date</b> among the item’s exhibitions (oldest first). Lines typed in the box are also put in date order when you leave the box; lines without a year keep their place. <b>＋ New exhibition…</b> at the bottom adds a name that is not listed yet.</li><li><b>Filter by exhibition (all lists)</b>: on the <b>Dashboard</b>, panel <b>🏛 Exhibitions — all lists</b>, pick an exhibition (date order, with its number of items); or in <b>All Assets → Filters → All Exhibitions</b>. All Assets then shows the items of <b>every list in one group</b>, sorted by their <b>(#xx)</b> number: each card (or table row) shows the coloured <b>list name</b> where the item is now and its number; the banner on top counts the items per list. It combines with the other filters (e.g. List: In Possession). <b>✕</b> on the banner or the filter chip shows everything again.</li><li><b>🏛 Merge / manage</b>: shows the groups of very similar spellings (only when their years and numbers match). Choose the name to keep (or untick a spelling to keep it apart), or rename any exhibition (to join two that were not grouped, give one the exact name of the other; the box offers the list), then <b>✓ Apply to all items</b>: the lines are rewritten in every list; the <b>(#xx)</b> numbers are never changed. ↶ Undo reverses it.</li><li>It is a column in every list (hide or move it with <b>▥ View</b>), in the list CSV exports and in Print list. The detail page shows it line by line.</li><li>It <b>always moves with the item</b>: to Consignment, Framing, Sold, back to Inventory, from the Wish List when bought, and on the copy from Private COAs to the Wish List.</li></ul>"],
 ["📜","Private COAs: retrieval reminder",
  "<ul><li><b>COA Retrieved On</b> = the date the owner collected the certificate (after COA Issue Date, in the form, the detail page and the list). New COAs start empty: fill it when the owner collects.</li><li>A red <b>NOT RETRIEVED</b> ribbon appears on the line, the detail page, the edit box and the printed list when the COA was issued <b>more than 7 days ago</b> and has no retrieval date. It disappears as soon as you fill the date.</li><li>An yellow <b>NO ISSUE DATE</b> ribbon appears on every COA without an issue date.</li><li>The Dashboard Private COAs card shows how many are <b>not retrieved</b> / have <b>no issue date</b>: tap it to see them. In the list: Filters → <b>Retrieval</b>.</li></ul>"],
 ["⏱","Consignment and Framing: periods and history",
