@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"/>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"/>
 <meta http-equiv="Pragma" content="no-cache"/>
 <meta http-equiv="Expires" content="0"/>
@@ -31,7 +32,7 @@ if(window.caches)caches.keys().then(function(k){k.forEach(function(n){if(n.index
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
 :root{--bg:#f6f3ec;--s:#fffdf8;--s2:#f3eee3;--s3:#e9e2d3;--b:#dcd5c4;--ac:#9a3b2c;--ar:#9a3b2c;--ok:#9a3b2c;--wn:#a8741f;--tx:#1d1b16;--mu:#6f6a5e;--l-inv:#2f4a6d;--l-con:#2f7a74;--l-fram:#a8741f;--l-sold:#7d2e3a;--l-wish:#4f7a3a;--l-coa:#6e4a86;--danger:#b42318;--gold:#c8961e;--new:#d4651c;--paper:#efe7d6;--zebra:#f7f2e8;--hover:#efe7d6;--rowline:#e5ddcc;--hair:#f0eadf;--edit:#fffef5;--t-inv:#2f4a6d;--t-con:#2f7a74;--t-fram:#a8741f;--t-sold:#7d2e3a;--t-wish:#4f7a3a;--t-coa:#6e4a86;--tint-inv:rgba(47,74,109,.09);--tint-con:rgba(47,122,116,.10);--tint-fram:rgba(168,116,31,.10);--tint-sold:rgba(125,46,58,.08);--tint-wish:rgba(79,122,58,.10);--tint-coa:rgba(110,74,134,.09);--ok-bg:#e8f5e9;--ok-tx:#2e6b3a;--coa-bg:#efe6f3;--cat-bg:#fff3e0;--cat-tx:#c25b00;--art-bg:#f3e3df;--filt:#f5e7b8;--filt-b:#c8a640;--mo:'Courier New',monospace;--sa:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;--r:6px;}
 body{background:var(--bg);font-family:var(--sa);color:var(--tx);height:100vh;overflow:hidden;}
-#LS{position:fixed;inset:0;background:linear-gradient(135deg,#1d1b16,#2e2b23,#1d1b16);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;}
+#LS{position:fixed;inset:0;background:linear-gradient(135deg,#1d1b16,#2e2b23,#1d1b16);z-index:200000;display:flex;align-items:center;justify-content:center;padding:20px;}
 .lb{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:34px 30px;max-width:330px;width:100%;text-align:center;}
 .lb h1{font-family:var(--mo);font-size:15px;color:#ece7d9;letter-spacing:.1em;margin-bottom:4px;}
 .lb p{font-size:11px;color:#6b6655;margin-bottom:20px;}
@@ -1050,6 +1051,28 @@ function loadAssets(){
   return[];
 }
 function hashStr(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h)^s.charCodeAt(i);return(h>>>0).toString(36);}
+// ===== Security (session 16, Jim): PBKDF2-SHA256 password/PIN, wrong-try lock, default warning, 15-min idle lock, AES-256 backups =====
+var AUTH_ITER=210000,LOCK_MIN=15,FAIL_MAX=5;
+function _b64(buf){var u=buf instanceof Uint8Array?buf:new Uint8Array(buf),s="",C=0x8000;for(var i=0;i<u.length;i+=C)s+=String.fromCharCode.apply(null,u.subarray(i,i+C));return btoa(s);}
+function _ub64(b){var s=atob(b),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;}
+function _hasSubtle(){try{return !!(window.crypto&&crypto.subtle&&crypto.getRandomValues);}catch(e){return false;}}
+async function _pbkBits(secret,salt,iter,len){var k=await crypto.subtle.importKey("raw",new TextEncoder().encode(String(secret)),"PBKDF2",false,["deriveBits"]);return crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:salt,iterations:iter},k,len||256);}
+async function _mkHash(secret){var salt=crypto.getRandomValues(new Uint8Array(16));return{s:_b64(salt),i:AUTH_ITER,h:_b64(await _pbkBits(secret,salt,AUTH_ITER))};}
+async function _authOk(secret,rec){if(!rec)return false;if(typeof rec==="string")return hashStr(String(secret))===rec; // old simple hash (upgraded at the next good login)
+  try{return _b64(await _pbkBits(secret,_ub64(rec.s),rec.i||AUTH_ITER))===rec.h;}catch(e){return false;}}
+async function _authUpgrade(field,secret){try{if(typeof authCfg[field]==="string"&&_hasSubtle()){authCfg[field]=await _mkHash(secret);LS.set("acap_auth_v3",authCfg);}}catch(e){}}
+async function _authSet(field,secret){authCfg[field]=_hasSubtle()?await _mkHash(secret):hashStr(String(secret));LS.set("acap_auth_v3",authCfg);}
+// wrong tries: 5 in a row → locked 30 s, then twice as long after each new wrong try (max 15 min); shared by password, PIN, Legal Info and Security checks
+function _failSt(){return LS.get("acap_auth_fail",{n:0,until:0});}
+function _failWait(){var f=_failSt(),w=Math.ceil(((f.until||0)-Date.now())/1000);return w>0?w:0;}
+function _failAdd(){var f=_failSt();f.n=(f.n||0)+1;if(f.n>=FAIL_MAX)f.until=Date.now()+Math.min(30000*Math.pow(2,f.n-FAIL_MAX),15*60000);LS.set("acap_auth_fail",f);return f;}
+function _failReset(){LS.set("acap_auth_fail",{n:0,until:0});}
+function _failMsg(){var w=_failWait();return w?"Too many wrong tries — try again in "+(w>=60?Math.ceil(w/60)+" min":w+" s")+".":"";}
+// default login still in use? (password admin1234 / PIN 1234)
+async function _defCheck(){var r={p:await _authOk("admin1234",authCfg.p),pin:await _authOk("1234",authCfg.pin)};LS.set("acap_auth_def_v1",r);_defHint();return r;}
+function _defHint(){var d=LS.get("acap_auth_def_v1",null),h=document.querySelector("#LS .lhint");if(!h)return;var on=!d||d.p||d.pin;h.style.display=on?"":"none";
+  h.innerHTML=on?"Default login still in use: "+(!d||d.p?"admin / admin1234":"")+(!d||(d.p&&d.pin)?" &nbsp;·&nbsp; ":"")+(!d||d.pin?"PIN: 1234":"")+" — change it in Security":"";}
+
 
 let assets=loadAssets();
 let _photoCache={}; // in-memory photo cache, survives renders
@@ -1217,11 +1240,13 @@ function switchTab(t){
   G("aPW").style.display=t==="pw"?"block":"none";G("aPIN").style.display=t==="pin"?"block":"none";
   G("lerr").textContent="";
 }
-function doLogin(){
+async function doLogin(){
   const u=(G("lusr").value||"").trim(),p=G("lpw").value||"";
+  if(_failWait()){G("lerr").textContent=_failMsg();G("lpw").value="";return;}
   if(!u||!p){G("lerr").textContent="Enter username and password.";return;}
-  if(hashStr(u)===authCfg.u&&hashStr(p)===authCfg.p){unlock();}
-  else{G("lerr").textContent="Invalid credentials.";G("lpw").value="";setTimeout(()=>G("lerr").textContent="",3000);}
+  G("lerr").textContent="Checking…";
+  if(hashStr(u)===authCfg.u&&await _authOk(p,authCfg.p)){_failReset();G("lerr").textContent="";await _authUpgrade("p",p);unlock();}
+  else{_failAdd();G("lerr").textContent=_failWait()?_failMsg():"Invalid credentials.";G("lpw").value="";setTimeout(()=>{if(!_failWait())G("lerr").textContent="";},3000);}
 }
 function pk(k){
   if(k==="del")pinEntry=pinEntry.slice(0,-1);
@@ -1230,17 +1255,22 @@ function pk(k){
   updPinDots();if(pinEntry.length===4)setTimeout(checkPin,120);
 }
 function updPinDots(){for(let i=0;i<4;i++){const d=G("pd"+i);if(d)d.className="pdot"+(i<pinEntry.length?" on":"");}}
-function checkPin(){if(hashStr(pinEntry)===authCfg.pin)unlock();else{G("lerr").textContent="Wrong PIN.";pinEntry="";updPinDots();setTimeout(()=>G("lerr").textContent="",2000);}}
+var _pinBusy=false;
+async function checkPin(){if(_pinBusy)return;if(_failWait()){G("lerr").textContent=_failMsg();pinEntry="";updPinDots();return;}
+  var v=pinEntry;if(v.length!==4)return;_pinBusy=true;
+  try{if(await _authOk(v,authCfg.pin)){_failReset();G("lerr").textContent="";pinEntry="";updPinDots();await _authUpgrade("pin",v);unlock();}
+  else{_failAdd();G("lerr").textContent=_failWait()?_failMsg():"Wrong PIN.";pinEntry="";updPinDots();setTimeout(()=>{if(!_failWait())G("lerr").textContent="";},2000);}}finally{_pinBusy=false;}}
 function unlock(){
-  isAuth=true;LS.set("acap_auth_time",Date.now());
+  var _resume=_idleLocked;_idleLocked=false;
+  isAuth=true;LS.set("acap_auth_time",Date.now());_lastAct=Date.now();
   document.body.classList.remove("app-locked");
   G("LS").style.display="none";
   
   var _ov=G("SOVL");if(_ov){_ov.style.display="none";_ov.style.visibility="hidden";_ov.style.pointerEvents="none";}
   G("SB").classList.remove("open");
   document.body.style.pointerEvents="";
-  resetSess();goTo("dash");loadPhotosAndRender();
-  if(!LS.get("acap_hint",false)){LS.set("acap_hint",true);setTimeout(()=>toast("Default: admin/admin1234 · PIN: 1234 — change in Security","i"),800);}
+  resetSess();if(!_resume){goTo("dash");loadPhotosAndRender();} // after an idle lock: the page is left exactly as it was (an open form keeps what was typed)
+  setTimeout(async function(){try{var d=await _defCheck();if(d.p||d.pin)acAlert("The default "+(d.p&&d.pin?"password and PIN are":d.p?"password is":"PIN is")+" still in use.\n\nAnyone who knows the app can open it. Change "+(d.p&&d.pin?"them":"it")+" in ☰ → Security.");}catch(e){}},900);
   const p=new URLSearchParams(location.search).get("asset");
   if(p)setTimeout(()=>{const a=assets.find(x=>x.id===p);if(a)viewDetail(a.id);},500);
 }
@@ -1348,14 +1378,20 @@ function calcPlace(){
     if(m){e.preventDefault();calcPress(m);}
   });
 })();
-function doLogout(){
-  toggleCalc(false);isAuth=false;LS.set("acap_auth_time",0);clearTimeout(sessTmr);
+var _idleLocked=false,_lastAct=Date.now(),_lastActW=0;
+function _actMark(){if(!isAuth)return;_lastAct=Date.now();if(_lastAct-_lastActW>15000){_lastActW=_lastAct;LS.set("acap_auth_time",_lastAct);}}
+["pointerdown","keydown","wheel","touchstart","input"].forEach(function(ev){document.addEventListener(ev,_actMark,{capture:true,passive:true});});
+function _idleCheck(){if(!isAuth)return;var last=Math.max(_lastAct,LS.get("acap_auth_time",0)||0);if(Date.now()-last>=LOCK_MIN*60000)_idleLock();}
+function _idleLock(){try{saveAll();}catch(e){}_idleLocked=true;doLogout(true);}
+function doLogout(idle){
+  if(idle!==true)_idleLocked=false;
+  var _lp=G("LEGPW");if(_lp)_lp.remove();_legMask=true;try{_aclClose();}catch(e){}
+  toggleCalc(false);isAuth=false;LS.set("acap_auth_time",0);clearInterval(sessTmr);clearTimeout(sessTmr);_defHint();
   G("LS").style.display="flex";G("lpw").value="";G("lerr").textContent="";pinEntry="";updPinDots();
   
 }
-function resetSess(){clearTimeout(sessTmr);sessTmr=setTimeout(doLogout,8*60*60*1000);}
-document.addEventListener("click",()=>{if(isAuth)resetSess();},true);
-document.addEventListener("visibilitychange",()=>{if(isAuth){if(document.hidden)saveAll();else{loadPhotosAndRender();}}});
+function resetSess(){clearInterval(sessTmr);clearTimeout(sessTmr);_lastActW=0;_actMark();sessTmr=setInterval(_idleCheck,15000);} // locks after LOCK_MIN minutes without use
+document.addEventListener("visibilitychange",()=>{if(isAuth){if(document.hidden)saveAll();else{_idleCheck();if(isAuth)loadPhotosAndRender();}}});
 window.addEventListener("beforeunload",()=>{if(isAuth)saveAll();});
 async function loadPhotosAndRender(){
   try{var _cwf=_coaWishFill();if((_exhBulAll()||_cwf)&&!_undoRestoring)saveAll();}catch(e){}
@@ -1817,9 +1853,12 @@ function legUnlock(){
    +'<div id="legErr" class="licerr"></div><div class="licbtns"><button class="btn bg" onclick="G(\'LEGPW\').remove()">Cancel</button><button class="btn bok" onclick="legCheck()">Show</button></div></div>';
   document.body.appendChild(m);setTimeout(function(){var i=G("legPw");if(i)i.focus();},50);
 }
-function legCheck(){
+async function legCheck(){
   var v=(G("legPw")||{}).value||"";
-  if(hashStr(v)!==authCfg.p&&hashStr(v)!==authCfg.pin){G("legErr").textContent="Wrong password or PIN.";G("legPw").value="";return;}
+  if(_failWait()){G("legErr").textContent=_failMsg();G("legPw").value="";return;}
+  G("legErr").textContent="Checking…";
+  if(!(await _authOk(v,authCfg.p))&&!(await _authOk(v,authCfg.pin))){_failAdd();G("legErr").textContent=_failWait()?_failMsg():"Wrong password or PIN.";G("legPw").value="";return;}
+  _failReset();
   G("LEGPW").remove();_legMask=false;render();toast("Legal Info shown until the app is closed — 🔒 Hide to mask it again","i",5000);
 }
 
@@ -3841,7 +3880,7 @@ function acDialog(o){
     var body=(head?'<div class="achd">'+esc(head).replace(/\n/g,"<br>")+'</div>':'')+'<div class="acmsg">'+esc(parts.join("\n\n")).replace(/\n/g,"<br>")+'</div>';
     var bg=document.createElement("div");bg.className="mbg acdlg";bg.style.display="flex";
     bg.innerHTML='<div class="mdl" role="dialog" aria-modal="true"><div class="mhd"><h3 class="achttl">'+(ic?'<img src="'+ic+'" alt="">':'')+'Asset Capitalizer</h3></div>'
-      +'<div class="mbd">'+body+(o.input?'<input class="fi acin" type="text">':'')+'</div>'
+      +'<div class="mbd">'+body+(o.input?'<input class="fi acin" type="'+(o.input.type==="password"?'password':'text')+'" autocomplete="off">':'')+'</div>'
       +'<div class="mft">'+(o.cancel===null?'':'<button class="btn bg" data-a="0">'+esc(o.cancel||"Cancel")+'</button>')
       +'<button class="btn '+(o.danger?'acdanger':'bok')+'" data-a="1">'+esc(o.ok||"OK")+'</button></div></div>';
     var inp=bg.querySelector(".acin");if(inp)inp.value=o.input.value==null?"":String(o.input.value);
@@ -4273,7 +4312,9 @@ function rSecurity(){
   h+='<div style="background:var(--s);border:1px solid var(--b);border-radius:var(--r);overflow:hidden;margin-bottom:11px;">';
   h+='<div style="padding:8px 12px;background:var(--s2);border-bottom:1px solid var(--b);font-family:var(--mo);font-size:11px;font-weight:600;letter-spacing:.06em;">CHANGE PASSWORD</div>';
   h+='<div style="padding:13px;">';
-  h+='<div class="fr" style="border:none;padding:0;margin-bottom:8px;"><label>New Username</label><input type="text" id="nusr" placeholder="admin"/></div>';
+  var _dd=LS.get("acap_auth_def_v1",null);if(_dd&&(_dd.p||_dd.pin))h='<div class="sw"><div class="coastk" style="margin-bottom:11px;">⚠ DEFAULT '+(_dd.p&&_dd.pin?'PASSWORD AND PIN':_dd.p?'PASSWORD':'PIN')+' STILL IN USE <span>Anyone who knows the app can open it — change '+(_dd.p&&_dd.pin?'them':'it')+' below.</span></div>'+h.slice(16);
+  h+='<div class="fr" style="border:none;padding:0;margin-bottom:8px;"><label>Current Password or PIN</label><input type="password" id="opw" autocomplete="off" placeholder="••••••••"/></div>';
+  h+='<div class="fr" style="border:none;padding:0;margin-bottom:8px;"><label>New Username</label><input type="text" id="nusr" placeholder="admin" autocomplete="off"/></div>';
   h+='<div class="fr" style="border:none;padding:0;margin-bottom:8px;"><label>New Password (min 6)</label><input type="password" id="npw" placeholder="••••••••"/></div>';
   h+='<div class="fr" style="border:none;padding:0;margin-bottom:11px;"><label>Confirm Password</label><input type="password" id="npw2" placeholder="••••••••"/></div>';
   h+='<button class="btn bp" style="font-size:11px;" onclick="changePW()">Save Password</button>';
@@ -4281,29 +4322,39 @@ function rSecurity(){
   h+='<div style="background:var(--s);border:1px solid var(--b);border-radius:var(--r);overflow:hidden;margin-bottom:11px;">';
   h+='<div style="padding:8px 12px;background:var(--s2);border-bottom:1px solid var(--b);font-family:var(--mo);font-size:11px;font-weight:600;letter-spacing:.06em;">CHANGE PIN</div>';
   h+='<div style="padding:13px;">';
+  h+='<div class="fr" style="border:none;padding:0;margin-bottom:8px;"><label>Current Password or PIN</label><input type="password" id="opin" autocomplete="off" placeholder="••••"/></div>';
   h+='<div class="fr" style="border:none;padding:0;margin-bottom:11px;"><label>New 4-digit PIN</label><input type="number" id="npin" placeholder="1234" style="max-width:108px;" min="0" max="9999"/></div>';
   h+='<button class="btn bp" style="font-size:11px;" onclick="changePIN()">Save PIN</button>';
   h+='<div id="pinMsg" style="font-size:12px;margin-top:6px;min-height:14px;"></div></div></div>';
   h+='<div style="background:var(--s);border:1px solid var(--b);border-radius:var(--r);padding:13px;">';
   h+='<div style="font-family:var(--mo);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin-bottom:7px;font-weight:600;">Session</div>';
-  h+='<div style="font-size:13px;color:var(--mu);margin-bottom:9px;line-height:1.6;">Auto-locks after 8 hours. Lock with 🔒 in the sidebar.</div>';
+  h+='<div style="font-size:13px;color:var(--mu);margin-bottom:9px;line-height:1.6;">Locks itself after <b>'+LOCK_MIN+' minutes without use</b> (asks the password or PIN again; an open form is kept). 5 wrong tries in a row lock the login for a while. Lock now with 🔒 in the sidebar.</div>';
   h+='<button class="btn bwn" style="font-size:11px;" onclick="doLogout()">🔒 Lock Now</button></div></div>';
   return h;
 }
-function changePW(){
+async function _curOk(id,msg){var v=(G(id)||{value:""}).value;if(_failWait()){msg.style.color="var(--ac)";msg.textContent=_failMsg();return false;}
+  if(v&&((await _authOk(v,authCfg.p))||(await _authOk(v,authCfg.pin)))){_failReset();return true;}
+  if(v)_failAdd();msg.style.color="var(--ac)";msg.textContent=_failWait()?_failMsg():(v?"Current password or PIN is wrong.":"Enter your current password or PIN.");return false;}
+async function changePW(){
   var u=(G("nusr")||{value:""}).value.trim(),p=(G("npw")||{value:""}).value,p2=(G("npw2")||{value:""}).value;
   var msg=G("pwMsg");
   if(!u){if(msg){msg.style.color="var(--ac)";msg.textContent="Username required.";}return;}
   if(p.length<6){if(msg){msg.style.color="var(--ac)";msg.textContent="Min 6 characters.";}return;}
   if(p!==p2){if(msg){msg.style.color="var(--ac)";msg.textContent="Passwords don't match.";}return;}
-  authCfg.u=hashStr(u);authCfg.p=hashStr(p);saveAll();
+  if(p==="admin1234"){msg.style.color="var(--ac)";msg.textContent="Choose a password other than the default.";return;}
+  if(!(await _curOk("opw",msg)))return;
+  authCfg.u=hashStr(u);await _authSet("p",p);saveAll();await _defCheck();
+  ["opw","nusr","npw","npw2"].forEach(function(i){if(G(i))G(i).value="";});
   if(msg){msg.style.color="var(--ok)";msg.textContent="Updated ✓";}setTimeout(function(){if(G("pwMsg"))G("pwMsg").textContent="";},3000);
 }
-function changePIN(){
+async function changePIN(){
   var pin=String((G("npin")||{value:""}).value||"").replace(/\D/g,"");
   var msg=G("pinMsg");
   if(pin.length!==4){if(msg){msg.style.color="var(--ac)";msg.textContent="Must be 4 digits.";}return;}
-  authCfg.pin=hashStr(pin);saveAll();
+  if(pin==="1234"){msg.style.color="var(--ac)";msg.textContent="Choose a PIN other than the default 1234.";return;}
+  if(!(await _curOk("opin",msg)))return;
+  await _authSet("pin",pin);saveAll();await _defCheck();
+  ["opin","npin"].forEach(function(i){if(G(i))G(i).value="";});
   if(msg){msg.style.color="var(--ok)";msg.textContent="Updated ✓";}setTimeout(function(){if(G("pinMsg"))G("pinMsg").textContent="";},3000);
 }
 
@@ -4740,8 +4791,8 @@ async function resetMoves(){if(!(await acConfirm("Allow all moves again?","Allow
 function _syncMoveWin(){[["mvSold","sold"],["mvCons","consign"],["mvFram","framing"]].forEach(function(x){var b=G(x[0]);if(b)b.style.display=_mvOK("inventory",x[1])?"":"none";});}
 function openMoveWin(id){confirmId=id;_syncMoveWin();var m=G("mConfirm");if(m)m.style.display="flex";}
 // ---- Help & Guide (session 11, Jim). RULE: update HELP_SECTIONS (and HELP_UPDATED) in the same delivery as any change to buttons or functions.
-var HELP_UPDATED="18 Dec 2026";
-var APP_VERSION="16.0 · 18 Dec 2026"; // shown at the bottom of the ⋯ menu and in Help & Guide — bump it on every delivery
+var HELP_UPDATED="19 Dec 2026";
+var APP_VERSION="16.1 · 19 Dec 2026"; // shown at the bottom of the ⋯ menu and in Help & Guide — bump it on every delivery
 var HELP_SECTIONS=[
 ["🚀","Getting started",
  "<p>Asset Capitalizer keeps your collection in <b>six lists</b>: Inventory, Consignment, Framing / Restoration, Sold, Wish List and Private COAs. Use the <b>☰ menu</b> (left) to open a list or page, and the <b>⋯ menu</b> (top right) for app settings.</p>"
@@ -4785,13 +4836,13 @@ var HELP_SECTIONS=[
 ["🖼","Photos",
  "<ul><li>Two photos per item; choose which one is the default (used on stickers and public pages).</li><li>In every list (Inventory included), <b>clicking a photo shows it full size</b>; click again to close. To add or change a photo, open the item with <b>✏ Edit</b>.</li><li>Import / Export → <b>🖼 Photos</b>: replace many photos at once from files named like <i>007 Title 1977, oil on canvas, 50x50cm.jpg</i> (007 = item AST-007).</li></ul>"],
 ["💾","Backups, Import and Export",
- "<ul><li><b>📦 JSON Backup</b> (Import / Export page) is the <b>only complete backup</b>: all lists, photos, settings, owner identity. Make one regularly and keep it safe.</li><li><b>Import</b> a JSON backup to restore it (on this or another device). The app warns you if the file is <b>older</b> than your current data.</li><li><b>CSV backup — all data</b>: one table with every item of every list (no photos), handy for Excel. <b>Export CSV</b> buttons give one list at a time; <b>Import CSV</b> adds items to the Inventory from a CSV table.</li><li>Under each button, <i>Last: …</i> shows when you last used it on this device.</li></ul>"],
+ "<ul><li><b>📦 JSON Backup</b> (Import / Export page) is the <b>only complete backup</b>: all lists, photos, settings, owner identity. Make one regularly and keep it safe.</li><li><b>🔒 Password-protected backup</b>: the backup asks for a <b>backup password</b> (at least 8 characters, typed twice) and saves <b>assets_backup_protected.json</b>, encrypted with AES-256: without the password nobody can read it. <b>Write the password down and keep it safe — a lost backup password cannot be recovered.</b> <i>Save without password</i> is still possible (after a warning) but anyone with the file can read it.</li><li><b>Import</b> of a protected backup asks for its password (5 tries). Old unprotected backups still import as before.</li><li><b>Import</b> a JSON backup to restore it (on this or another device). The app warns you if the file is <b>older</b> than your current data.</li><li><b>CSV backup — all data</b>: one table with every item of every list (no photos), handy for Excel. <b>Export CSV</b> buttons give one list at a time; <b>Import CSV</b> adds items to the Inventory from a CSV table.</li><li>Under each button, <i>Last: …</i> shows when you last used it on this device.</li></ul>"],
 ["⚖️","Legal Info",
  "<ul><li>Each list has a <b>Legal Info</b> note, <b>always hidden</b> when the app opens.</li><li><b>🔓 Show</b> asks for your login password or PIN. While hidden it is also left out of printing.</li></ul>"],
 ["📅","Date format, night mode, calculator",
  "<ul><li>⋯ → <b>Date format</b> (tap it to open the choices): dd-mm-yyyy, dd/mm/yyyy, mm/dd/yyyy, yyyy-mm-dd or dd MMM yyyy.</li><li>⋯ → <b>Night mode / Day mode</b>.</li><li>⋯ → <b>Calculator</b> (drag it by its title bar) and <b>Storage</b> (how much space your data uses).</li></ul>"],
 ["🔐","Security and licence",
- "<ul><li>☰ → <b>Security</b>: your login password and PIN, and <b>🔒 Lock Now</b> (also 🔒 in the left menu). The app locks itself after 8 hours.</li><li>⋯ → <b>🔑 Licence</b>: shows your licence and this device’s code. A key works on one device only. When a licence ends the app becomes <b>read-only</b> (you can still view, search, print and export).</li></ul>"],
+ "<ul><li>☰ → <b>Security</b>: change your login password and PIN (it asks the <b>current</b> password or PIN first), and <b>🔒 Lock Now</b> (also 🔒 in the left menu).</li><li><b>Auto-lock</b>: the app locks itself after <b>15 minutes without use</b> (also when it is reopened after more than 15 minutes). Log in again with the password or PIN: you come back to the <b>same page</b>, and an open edit form keeps what you typed. Legal Info is hidden again.</li><li><b>Wrong tries</b>: after <b>5 wrong</b> passwords or PINs in a row, the login waits 30 seconds, then longer after each new wrong try (up to 15 minutes).</li><li>While the <b>default</b> login (admin / admin1234, PIN 1234) is still in use, the app warns you at every login and on the Security page. Change both on <b>every device</b> (each device keeps its own login).</li><li>The password and PIN are stored only in a protected scrambled form (PBKDF2), never as text.</li><li>The app is also protected against code that would try to <b>send your data to another website</b>: such sending is blocked.</li><li>⋯ → <b>🔑 Licence</b>: shows your licence and this device’s code. A key works on one device only. When a licence ends the app becomes <b>read-only</b> (you can still view, search, print and export).</li></ul>"],
 ["📲","Install and offline use",
  "<ul><li>Import / Export → <b>Install</b> (or the browser’s <i>Install app / Add to Home screen</i>) puts the app on your phone or PC like a normal app.</li><li>After an app update, open it once while online on each device.</li><li><b>iPhone / iPad</b>: the home-screen app has its own storage. Make a JSON backup before removing it.</li></ul>"]
 ];
@@ -4902,7 +4953,37 @@ function rIO(){
   h+='<button class="btn bok" onclick="installApp()">📱 Install on This Device</button></div></div>';
   return h;
 }
+// ---- C. Password-protected JSON backups (session 16, Jim): AES-256-GCM, key from the password by PBKDF2-SHA256 (250 000 rounds) ----
+var BK_ITER=250000;
+async function _bkKey(pw,salt,iter){var k=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",salt:salt,iterations:iter},k,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);}
+async function _bkEncrypt(str,pw,meta){var salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));var key=await _bkKey(pw,salt,BK_ITER);
+  var ct=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},key,new TextEncoder().encode(str));
+  return JSON.stringify(Object.assign({acapEncrypted:1,v:1,app:"Asset Capitalizer",note:"Password-protected backup: open it with Import / Export → Import JSON in Asset Capitalizer.",alg:"AES-256-GCM",kdf:"PBKDF2-SHA256",iter:BK_ITER,salt:_b64(salt),iv:_b64(iv)},meta||{},{data:_b64(ct)}));}
+async function _bkDecrypt(d,pw){var key=await _bkKey(pw,_ub64(d.salt),d.iter||BK_ITER);var pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:_ub64(d.iv)},key,_ub64(d.data));return new TextDecoder().decode(pt);}
+function _bkShow(cb){["bkPw1","bkPw2"].forEach(function(i){var e=G(i);if(e)e.type=cb.checked?"text":"password";});}
+function _bkPwDialog(){return new Promise(function(res){
+  var bg=document.createElement("div");bg.className="mbg acdlg";bg.style.display="flex";bg.id="mBkPw";
+  var fs='style="width:100%;padding:8px;border:1px solid var(--b);border-radius:6px;background:var(--s2);color:var(--tx);font-size:14px;box-sizing:border-box;margin-top:4px;"';
+  bg.innerHTML='<div class="mdl" role="dialog" aria-modal="true" style="max-width:430px;"><div class="mhd"><h3>📦 JSON Backup — password</h3></div><div class="mbd" style="font-size:13px;line-height:1.5;">'
+   +'<p style="margin:0 0 9px;">Protect this backup with a password: without it, nobody can open the file (prices, owners, Legal Info, photos…).</p>'
+   +'<label style="font-size:11px;font-weight:600;color:var(--mu);">BACKUP PASSWORD (min 8)</label><input id="bkPw1" type="password" autocomplete="new-password" '+fs+'/>'
+   +'<label style="font-size:11px;font-weight:600;color:var(--mu);display:block;margin-top:8px;">REPEAT</label><input id="bkPw2" type="password" autocomplete="new-password" '+fs+'/>'
+   +'<label style="display:flex;gap:6px;align-items:center;margin-top:7px;font-size:12px;"><input type="checkbox" id="bkShow" onchange="_bkShow(this)"/> Show password</label>'
+   +'<p style="margin:9px 0 0;color:var(--wn);font-size:12px;"><b>Keep this password safe</b> (it can differ from the login). <b>A lost password cannot be recovered</b> and the backup could not be restored.</p>'
+   +'<div id="bkErr" style="color:var(--danger);font-size:12px;min-height:16px;margin-top:6px;"></div>'
+   +'<button class="btn bg" data-a="plain" style="font-size:11px;margin-top:2px;">Save without password (not protected)</button></div>'
+   +'<div class="mft"><button class="btn bg" data-a="0">Cancel</button><button class="btn bok" data-a="1">🔒 Save protected backup</button></div></div>';
+  function done(v){document.removeEventListener("keydown",kd,true);bg.remove();res(v);}
+  async function act(a){if(a==="0")return done(null);
+    if(a==="plain"){if(await acConfirm("Save the backup WITHOUT a password?\n\nAnyone who gets the file can read all your data.","Save unprotected",true))done({plain:true});return;}
+    var p1=G("bkPw1").value,p2=G("bkPw2").value,e=G("bkErr");
+    if(p1.length<8){e.textContent="At least 8 characters.";return;}if(p1!==p2){e.textContent="The two passwords are different.";return;}done({pw:p1});}
+  function kd(e){if(!G("mBkPw")||document.querySelector(".acdlg:not(#mBkPw)"))return;if(e.key==="Escape"){e.preventDefault();e.stopImmediatePropagation();done(null);}else if(e.key==="Enter"){e.preventDefault();e.stopImmediatePropagation();act("1");}}
+  bg.addEventListener("click",function(e){var b=e.target.closest("[data-a]");if(b)act(b.getAttribute("data-a"));});
+  document.addEventListener("keydown",kd,true);document.body.appendChild(bg);setTimeout(function(){var i=G("bkPw1");if(i)i.focus();},30);});}
 async function exportJSON(){
+  var _bk={plain:true};
+  if(_hasSubtle()){_bk=await _bkPwDialog();if(!_bk)return;}
   toast("Preparing…","i",8000);
   _trackDataMod();var _expAt=Date.now(),_dmAt=dataModTime()||_expAt;
   var pm=await loadAllPhotos();
@@ -4920,10 +5001,12 @@ async function exportJSON(){
   var _wishLeg=LS.get("acap_wish_legend",""),_wishPs=LS.get("acap_wish_ps","");
   var _coaLeg=LS.get("acap_coa_legend",""),_coaPs=LS.get("acap_coa_ps","");
   var _listCols2={};Object.keys(LIST_COLS_KEYS).forEach(function(ln){_listCols2[ln]=getListCols(ln);});
-  dl(JSON.stringify({assets:withPhotos,soldAssets:withSold,consignAssets:withConsign,framingAssets:withFraming,wishAssets:withWish,coaAssets:withCoa,fOrder:_fo("inventory").o,hiddenFlds:_fo("inventory").h,foLists:foL,colsOff:_colsOff,moves:_mvCfg,coaNum:LS.get("acap_coanum_v1",null),coaCfg:LS.get("acap_coa_v1",null),perDefaults:LS.get("acap_perdef_v1",null),customCols:customCols,appName:appName,ownerLogo:ownerLogo(),ownerFull:ownerFull(),ownerCenter:LS.get("acap_owncenter_v1","name"),pubLists:pubCfg(),colW:colW,rowH:rowH,listCols:_listCols2,legend:_leg,ps:_ps,consignLegend:_consignLeg,consignPs:_consignPs,soldLegend:_soldLeg,soldPs:_soldPs,framingLegend:_framLeg,framingPs:_framPs,wishLegend:_wishLeg,wishPs:_wishPs,coaLegend:_coaLeg,coaPs:_coaPs,exportedAt:_expAt,dataModifiedAt:_dmAt},null,2),"application/json","assets_backup.json");
+  var _bkStr=JSON.stringify({assets:withPhotos,soldAssets:withSold,consignAssets:withConsign,framingAssets:withFraming,wishAssets:withWish,coaAssets:withCoa,fOrder:_fo("inventory").o,hiddenFlds:_fo("inventory").h,foLists:foL,colsOff:_colsOff,moves:_mvCfg,coaNum:LS.get("acap_coanum_v1",null),coaCfg:LS.get("acap_coa_v1",null),perDefaults:LS.get("acap_perdef_v1",null),customCols:customCols,appName:appName,ownerLogo:ownerLogo(),ownerFull:ownerFull(),ownerCenter:LS.get("acap_owncenter_v1","name"),pubLists:pubCfg(),colW:colW,rowH:rowH,listCols:_listCols2,legend:_leg,ps:_ps,consignLegend:_consignLeg,consignPs:_consignPs,soldLegend:_soldLeg,soldPs:_soldPs,framingLegend:_framLeg,framingPs:_framPs,wishLegend:_wishLeg,wishPs:_wishPs,coaLegend:_coaLeg,coaPs:_coaPs,exportedAt:_expAt,dataModifiedAt:_dmAt},null,2);
+  if(_bk.pw){toast("Encrypting…","i",15000);try{_bkStr=await _bkEncrypt(_bkStr,_bk.pw,{exportedAt:_expAt,dataModifiedAt:_dmAt});}catch(e){toast("Encryption failed — backup not saved","e");return;}}
+  dl(_bkStr,"application/json",_bk.pw?"assets_backup_protected.json":"assets_backup.json");
   var _total=assets.length+soldAssets.length+consignAssets.length+framingAssets.length+wishAssets.length+coaAssets.length;
   _ioStamp("backup");
-  toast("Backup complete: "+assets.length+" inv · "+consignAssets.length+" con · "+framingAssets.length+" fram · "+soldAssets.length+" sold · "+wishAssets.length+" wish · "+coaAssets.length+" priv.coll ("+_total+" total)","s",6000);
+  toast((_bk.pw?"🔒 Protected backup":"Backup")+" complete: "+assets.length+" inv · "+consignAssets.length+" con · "+framingAssets.length+" fram · "+soldAssets.length+" sold · "+wishAssets.length+" wish · "+coaAssets.length+" priv.coll ("+_total+" total)","s",6000);
 }
 // ---- CSV backup of all data (session 11, Jim): one file, every list, every field; opens in Excel ----
 function exportAllCSV(){
@@ -4955,6 +5038,14 @@ async function importJSON(inp){
   r.onload=async function(ev){
     try{
       var d=JSON.parse(ev.target.result);
+      if(d&&d.acapEncrypted){ // password-protected backup (session 16)
+        if(!_hasSubtle()){toast("This browser cannot open protected backups here — use the installed app (https)","e",6000);return;}
+        var _ok=false;
+        for(var _t=0;_t<5&&!_ok;_t++){var _pw=await acDialog({msg:(_t?"Wrong password — try again.\n\n":"This backup is password-protected.\n\n")+"Enter the backup password:",input:{value:"",type:"password"},ok:"Open"});
+          if(_pw===null){inp.value="";return;}
+          try{d=JSON.parse(await _bkDecrypt(d,_pw));_ok=true;}catch(e){}}
+        if(!_ok){toast("Wrong password — backup not opened","e");inp.value="";return;}
+      }
       if(!d.assets||!Array.isArray(d.assets)){toast("Invalid backup","e");return;}
       var _inT=d.dataModifiedAt||d.exportedAt||f.lastModified||0;
       var _inN=["assets","soldAssets","consignAssets","framingAssets","wishAssets","coaAssets"].reduce(function(n,k){return n+(Array.isArray(d[k])?d[k].length:0);},0);
@@ -6284,7 +6375,7 @@ function showListAction(listType){
   var _a=_findAsset(id);
   wrap.appendChild(mb("#4a5568","&#x270F;","Edit",function(){editAsset(id);}));
   if(_a)_detailMoves(listType==="table"?"inventory":listType,_a).forEach(function(m){
-    var b=mb(m[2],"",m[0],function(){(new Function(m[1]))();});wrap.appendChild(b);});
+    var b=mb(m[2],"",m[0],function(){var x=document.createElement("button");x.setAttribute("onclick",m[1]);x.click();});wrap.appendChild(b);}); // no new Function (blocked by the security policy, session 16)
   body.innerHTML="";
   body.appendChild(wrap);
   document.getElementById("mListAction").style.display="flex";
@@ -6354,8 +6445,8 @@ document.addEventListener("DOMContentLoaded",function(){
     document.addEventListener("touchend",function(e){if(view!=="detail")return;var dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>Math.abs(dy)&&Math.abs(dx)>55)navDetail(dx<0?1:-1);},{passive:true});
   })();
   try{licBoot();}catch(e){}
-  var t=LS.get("acap_auth_time",0);
-  if(t&&Date.now()-t<8*60*60*1000){
+  var t=LS.get("acap_auth_time",0);_defHint();if(!LS.get("acap_auth_def_v1",null))_defCheck();
+  if(t&&Date.now()-t<LOCK_MIN*60*1000){
     isAuth=true;
     document.body.classList.remove("app-locked");
     document.body.style.pointerEvents="";
