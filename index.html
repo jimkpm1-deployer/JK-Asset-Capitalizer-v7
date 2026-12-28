@@ -2730,28 +2730,23 @@ function rDash(){
   h+='<div style="font-family:var(--mo);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin-bottom:8px;font-weight:600;">Assets by Category</div><div class="cbar">';
   // All lists - inventory, consignment, sold, etc.
   var allListCats=getUserCats();
-  function makeCatBars(arr,accentClass){
+  // Session 18 (Jim): one block per VISIBLE list, built-in and created, in list order (hidden / deleted lists left out)
+  var _CB={inventory:["inv","Inventory"],consign:["con","Consignment"],framing:["fram","Framing"],sold:["sold","Sold"],wish:["wish","Wish List"],coa:["coa","Private COAs"]};
+  function makeCatBars(arr,cls,hex){
     var max2=Math.max.apply(null,allListCats.map(function(c){return arr.filter(function(a){return a.category===c;}).length;}).concat([1]));
-    var out='';
+    var out='',st=hex?' style="--c:'+hex+';--ct:'+hex+';"':'';
     allListCats.forEach(function(c){
       var n=arr.filter(function(a){return a.category===c;}).length;
       if(n===0)return;
-      out+='<div class="crow k-'+accentClass.replace('-bar','')+'"><span class="cname">'+(c==="Artworks"?"🖼 "+c:c)+'</span><div class="ctrack"><div class="cfill '+accentClass+'" style="width:'+(n/max2*100)+'%;"></div></div><span class="ccount">'+_cn(n)+'</span></div>';
+      out+='<div class="crow'+(cls?' k-'+cls:'')+'"'+st+'><span class="cname">'+(c==="Artworks"?"🖼 "+c:esc(c))+'</span><div class="ctrack"><div class="cfill'+(cls?' '+cls+'-bar':'')+'" style="width:'+(n/max2*100)+'%;"></div></div><span class="ccount">'+_cn(n)+'</span></div>';
     });
     return out;
   }
-  var invRows=makeCatBars(assets,'inv-bar');
-  var conRows=makeCatBars(consignAssets,'con-bar');
-  var framRows=makeCatBars(framingAssets,'fram-bar');
-  var soldRows=makeCatBars(soldAssets,'sold-bar');
-  var wishRows=makeCatBars(wishAssets,'wish-bar');
-  var coaRows=makeCatBars(coaAssets,'coa-bar');
-  if(invRows)h+='<div style="font-size:9px;font-family:var(--mo);color:var(--t-inv);font-weight:700;margin:4px 0 3px;text-transform:uppercase;letter-spacing:.08em;">Inventory</div>'+invRows;
-  if(conRows)h+='<div style="font-size:9px;font-family:var(--mo);color:var(--t-con);font-weight:700;margin:6px 0 3px;text-transform:uppercase;letter-spacing:.08em;">Consignment</div>'+conRows;
-  if(framRows)h+='<div style="font-size:9px;font-family:var(--mo);color:var(--t-fram);font-weight:700;margin:6px 0 3px;text-transform:uppercase;letter-spacing:.08em;">Framing</div>'+framRows;
-  if(soldRows)h+='<div style="font-size:9px;font-family:var(--mo);color:var(--t-sold);font-weight:700;margin:6px 0 3px;text-transform:uppercase;letter-spacing:.08em;">Sold</div>'+soldRows;
-  if(wishRows)h+='<div style="font-size:9px;font-family:var(--mo);color:var(--t-wish);font-weight:700;margin:6px 0 3px;text-transform:uppercase;letter-spacing:.08em;">Wish List</div>'+wishRows;
-  if(coaRows)h+='<div style="font-size:9px;font-family:var(--mo);color:var(--t-coa);font-weight:700;margin:6px 0 3px;text-transform:uppercase;letter-spacing:.08em;">Private COAs</div>'+coaRows;
+  var _cbFirst=true;
+  _lists().forEach(function(L){
+    var b=L.custom?null:_CB[L.k],rows=makeCatBars(_LA(L.k),b?b[0]:"",b?null:L.hex);if(!rows)return;
+    h+='<div class="cblist" data-l="'+L.k+'" style="font-size:9px;font-family:var(--mo);color:'+(b?'var(--t-'+b[0]+')':L.hex)+';font-weight:700;margin:'+(_cbFirst?4:6)+'px 0 3px;text-transform:uppercase;letter-spacing:.08em;">'+esc(b?b[1]:L.lbl)+'</div>'+rows;_cbFirst=false;
+  });
   h+='</div></div><div class="dpanel" style="border:1px solid var(--b);border-radius:var(--r);padding:13px;">';
   h+='<div style="font-family:var(--mo);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin-bottom:8px;font-weight:600;">Recent Assets</div>';
   window._detailList=assets.map(function(a){return a.id;});
@@ -4979,7 +4974,7 @@ function _syncMoveWin(){[["mvSold","sold"],["mvCons","consign"],["mvFram","frami
 function openMoveWin(id){confirmId=id;_syncMoveWin();var m=G("mConfirm");if(m)m.style.display="flex";}
 // ---- Help & Guide (session 11, Jim). RULE: update HELP_SECTIONS (and HELP_UPDATED) in the same delivery as any change to buttons or functions.
 var HELP_UPDATED="28 Dec 2026";
-var APP_VERSION="16.4 · 28 Dec 2026"; // shown at the bottom of the ⋯ menu and in Help & Guide — bump it on every delivery
+var APP_VERSION="16.5 · 28 Dec 2026"; // shown at the bottom of the ⋯ menu and in Help & Guide — bump it on every delivery
 var HELP_SECTIONS=[
 ["🚀","Getting started",
  "<p>Asset Capitalizer keeps your collection in <b>six built-in lists</b>: Inventory, Consignment, Framing / Restoration, Sold, Wish List and Private COAs. You can add <b>your own lists</b> (☰ → <b>🗂 Lists</b>), each working like one of these. Use the <b>☰ menu</b> (left) to open a list or page, and the <b>⋯ menu</b> (top right) for app settings.</p>"
@@ -4990,7 +4985,7 @@ var HELP_SECTIONS=[
 ["👤","Owner identity (emblem, name, full logo)",
  "<p>⋯ → <b>Owner identity</b>.</p><ul><li><b>Emblem</b> (optional): a small square picture at the top left.</li><li><b>Centre</b>: choose <b>one</b>: your <b>owner name</b> as text, or a <b>full logo</b> (a picture that already contains your name).</li><li>Pictures: <b>JPEG, PNG or TIFF</b>. PNG and TIFF keep a transparent background. Upload large TIFF files on a PC.</li><li>The name is still used for the browser tab title even when the full logo is shown.</li><li>All of this is kept in your JSON backups.</li></ul>"],
 ["📋","Lists and the Dashboard",
- "<ul><li><b>Dashboard</b>: totals per list, <b>In Possession</b> (Inventory + Consignment + Framing), Tracked and All Items. Prices are <b>hidden ($*****)</b> each time the app opens: click the <b>In Possession</b> line (👁 / 🙈) to show or hide them. The item counts on the Dashboard and in the left menu (**) are hidden and shown with them.</li><li><b>All Assets</b>: every list together, as cards; use the chips to show In Possession or Tracked only.</li><li>The left menu shows <b>Items in Possession | N</b> and the count per category.</li><li>The Dashboard cards also show the warnings of each list (no photo, COA not retrieved / no issue date, duplicate COA No., periods ending or late): tap one to see those items. The <b>🏛 Exhibitions — all lists</b> panel opens All Assets on one exhibition.</li></ul>"],
+ "<ul><li><b>Dashboard</b>: totals per list, <b>In Possession</b> (Inventory + Consignment + Framing), Tracked and All Items. Prices are <b>hidden ($*****)</b> each time the app opens: click the <b>In Possession</b> line (👁 / 🙈) to show or hide them. The item counts on the Dashboard and in the left menu (**) are hidden and shown with them.</li><li><b>All Assets</b>: every list together, as cards; use the chips to show In Possession or Tracked only.</li><li>The left menu shows <b>Items in Possession | N</b> and the count per category.</li><li>The Dashboard cards also show the warnings of each list (no photo, COA not retrieved / no issue date, duplicate COA No., periods ending or late): tap one to see those items. The <b>🏛 Exhibitions — all lists</b> panel opens All Assets on one exhibition.</li><li><b>Assets by Category</b>: the number of items per category in each visible list (your own lists from 🗂 Lists included, in their colour). Hidden, deleted and empty lists are left out.</li></ul>"],
 ["➕","Adding and editing items",
  "<ul><li><b>＋ Add</b> is on the <b>Dashboard</b> (adds to Inventory) and in the <b>Inventory</b>, <b>Wish List</b> and <b>Private COAs</b> lists. It asks “Add to the … List?”, then opens the form: fill the fields, add up to <b>two photos</b>, then Save. Consignment, Framing and Sold receive items only by moves (⇄ Actions).</li><li>In the edit form, the button next to “EDITING: <i>ID</i>” <b>changes the item’s ID</b> (its QR code stays the same).</li><li><b>Serial Number — automatic</b>: <b>JK1961-007</b> = the initials of the <b>Artist / Creator</b> (Jean Khalifé → JK), the <b>Year Created</b> and the number of the <b>ID</b> (AST-007 → 007). Wish List: <b>WSH1970-003</b>. It is filled when the box is empty and the artist and year are known (Wish List: the year), and it follows later changes of artist, year or ID (e.g. a Wish List item bought into the Inventory gets JK…). A serial number <b>typed by hand is never changed</b>; empty the box to get the automatic one back. Private COAs are not numbered.</li><li><b>Cancel</b> asks before throwing away what you typed.</li><li><b>Type-or-pick boxes</b> (▾ arrow: Artist, Location, Assigned To, Manufacturer, Department, Appraiser, Owner Name / Contact — in the form and in the list cells): a click opens the list of <b>every value already used in all six lists</b>, even when the box is filled (✓ = current value). Typing narrows the list; ↓ / ↑ and Enter pick with the keyboard; Esc closes it. You can still type a new value. In a list cell, picking saves at once.</li><li><b>Drop-downs</b> (Condition, Framed…): a value that is not in the choices (renamed or imported) is shown as “<i>value</i> (not in list)” and is <b>kept</b> when you save.</li><li>Click an item’s <b>ID</b> (or its card in All Assets) to open the <b>Asset Detail</b> page.</li><li>Click a cell in a table to <b>edit it in place</b>. On a phone or tablet, the first touch anywhere else only closes the cell (what you typed is saved); touch again to do the next thing.</li><li><b>Photos</b>: <b>⇄ Swap</b> exchanges photo 1 and photo 2, and the <b>Default Photo</b> choice moves with its photo. An item with no photo at all shows a yellow <b>📷 NO PHOTO</b> tag in the list, a sticker on its detail page and edit box, a count on the Dashboard card and a <b>No photo</b> warning in Filters ▾ (also the <b>Photo</b> pull-down).</li><li>The order of the fields in the form: ☰ → <b>Field Order</b> (one order per list).</li></ul>"],
 ["🏛","Exhibition History",
