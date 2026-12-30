@@ -638,7 +638,7 @@ html.licro #bAdd,html.licro #bNew,html.licro .actbtn,html.licro .bd{opacity:.4;}
 .aclref{float:right;margin-left:8px;opacity:.8;}
 .ccnew{font-size:9px;border:1px solid var(--wn);color:var(--wn);border-radius:8px;padding:0 5px;}
 .ccrole{font-size:10px;border-radius:9px;padding:1px 7px;border:1px solid;white-space:nowrap;}
-.ccrole.r-owner{color:#6e4a86;}.ccrole.r-loc{color:#2f7a74;}.ccrole.r-both{color:#a8741f;}
+.ccrole{color:#4a6078;}.ccrole.r-owner{color:#6e4a86;}.ccrole.r-loc{color:#2f7a74;}.ccrole.r-both{color:#a8741f;}
 .ccitm,.ccact .btn{font-size:11px;padding:3px 8px;}
 .ccform{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
 .ccform label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--mu);}
@@ -646,10 +646,16 @@ html.licro #bAdd,html.licro #bNew,html.licro .actbtn,html.licro .bd{opacity:.4;}
 .ccinfo{font-size:11px;color:var(--mu);}
 .ccmrg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11px;border-top:1px solid var(--b);padding-top:8px;}.ccmrg .sel{flex:1;min-width:160px;}
 .ccgrp{border:1px solid var(--b);border-radius:var(--r);padding:8px;margin-bottom:8px;}.ccgi{padding:3px 0;font-size:12.5px;}
-@media(max-width:700px){.cctbl thead{display:none;}.cctbl,.cctbl tbody,.cctbl tr,.cctbl td{display:block;width:100%;box-sizing:border-box;}
-.cctbl tr{border:1px solid var(--b);border-radius:var(--r);margin:8px 0;padding:4px 0;}.cctbl td{border:0;padding:3px 10px;}
-.cctbl td[data-l]::before{content:attr(data-l);display:inline-block;width:70px;font-family:var(--mo);font-size:9.5px;text-transform:uppercase;color:var(--mu);}
-.cctbl td.ccnm::before,.cctbl td.ccref::before{display:none;}.ccform{grid-template-columns:1fr;}#ccList{padding:0 8px;}}
+.ccrefm{display:none;}.cctyp{width:100%;border-collapse:collapse;}.cctyp td{padding:3px 4px;vertical-align:middle;}.cctyp .fi,.cctyp .sel{width:100%;box-sizing:border-box;}.cctyp td.ccn{width:34px;text-align:center;font-family:var(--mo);font-size:11px;color:var(--mu);}.cctyp td:last-child{width:70px;text-align:right;}.ccbi{font-size:10px;color:var(--mu);}.cctyp tr.ccadd td{padding-top:8px;border-top:1px dashed var(--b);}
+@media(max-width:700px){.cctbl thead{display:none;}.cctbl,.cctbl tbody{display:block;width:100%;}
+.cctbl tr{display:grid;grid-template-columns:1fr 1fr;column-gap:10px;row-gap:1px;position:relative;border:1px solid var(--b);border-radius:var(--r);margin:6px 0;padding:6px 10px 5px;box-sizing:border-box;}
+.cctbl td{display:block;border:0;padding:1px 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;}
+.cctbl td.ccref{display:none;}.cctbl td.ccnm{grid-column:1/-1;white-space:normal;min-width:0;padding-right:66px;font-size:12.5px;}
+.ccrefm{display:inline;font-family:var(--mo);font-size:10px;font-weight:700;color:var(--ar);margin-right:6px;}
+.cctbl td[data-l]::before{content:attr(data-l);margin-right:5px;font-family:var(--mo);font-size:8.5px;text-transform:uppercase;color:var(--mu);}
+.cctbl td.ccnm::before,.cctbl td.ccrl::before{display:none;}
+.cctbl td.ccact{position:absolute;top:5px;right:8px;padding:0;}.cctbl td.ccact .btn{padding:2px 8px;font-size:10.5px;}.ccitm{padding:1px 7px!important;font-size:10.5px!important;}
+.ccform{grid-template-columns:1fr;}#ccList{padding:0 8px;}.cctyp td.ccn{width:24px;}}
 .lmbox{background:var(--s);border:1px solid var(--b);border-radius:var(--r);margin-bottom:11px;}
 .lmhd{padding:10px 12px;border-bottom:1px solid var(--b);}
 .lmnew{padding:10px 12px;border-bottom:1px solid var(--b);}
@@ -1893,7 +1899,7 @@ async function licCompute(){
     _lic={state:"ro",info:{p:"legacy",e:end},days:l2,msg:"This device has no licence key, so the app is read-only. Send the device code "+licDeviceCode()+" to the App creator to get your key."};return _lic;}
   _lic={state:"none",info:null,days:null,msg:""};return _lic;
 }
-var LIC_RO_FUNCS=["clientSave","clientDelete","clientMerge","clientMergeGroup","listCreate","listHide","listShow","listDelete","listRestore","listRename","listSetIc","listSetHex","listSetPos","listMoveAll","exhApply","exhAdd","coaSaveItem","ownerIdSave","saveAN","newAsset","editAsset","submitForm","startEdit","startEditInList","editCellPhoto","commitCell","safeDelete","confirmDel","askDel","deleteSold","delConsignAsset","delWishAsset","delFramingAsset",
+var LIC_RO_FUNCS=["clientTypesSave","_ccTAdd","_ccTDel","_ccSelNew","clientSave","clientDelete","clientMerge","clientMergeGroup","listCreate","listHide","listShow","listDelete","listRestore","listRename","listSetIc","listSetHex","listSetPos","listMoveAll","exhApply","exhAdd","coaSaveItem","ownerIdSave","saveAN","newAsset","editAsset","submitForm","startEdit","startEditInList","editCellPhoto","commitCell","safeDelete","confirmDel","askDel","deleteSold","delConsignAsset","delWishAsset","delFramingAsset",
   "moveToConsign","moveToFraming","moveToSold","restoreToInventory","restoreAsset","buyWishAsset","addCOAToWish","openMoveWin","doListAction","confirmSell","confirmConsign","confirmFraming","mActConfirm",
   "tbAdd","toggleMark","unmarkAll","importJSON","importCSV","openBulkPhotos","_bpRun","setPubOverride","setPubPhoto","togPub","changeAssetId","showAddCol","addCol","hideCol","unhideCol","renameCol",
   "saveListEdit","resetListDef","togListCol","resetListColsUI","delCC","renCC","setMove","resetMoves","togFV","nudgeF","resetFO","setPerDefault","fdDrop","cdD","copyFOAll","swapPhotos","clearPhoto","pickFile","snapPhoto","openCam","doUndo","exportPublicPages","saveAN"];
@@ -3393,7 +3399,7 @@ var _acl={inp:null,box:null,orig:"",typed:false,hi:-1,vals:[]};
 function _aclNorm(t){return String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();}
 function _aclOpts(inp){var id=inp.getAttribute("data-acl"),dl=id&&document.getElementById(id);if(!dl)return[];var seen={},out=[];Array.from(dl.options).forEach(function(o){var v=o.value;if(v&&!seen[v]){seen[v]=1;out.push(v);}});return out;}
 function _aclVals(key){var seen={},out=[];_allItems().forEach(function(a){var v=a&&a[key];if(typeof v==="string"&&v.trim()&&!seen[v]){seen[v]=1;out.push(v);}});
-  if(key==="location"||key==="ownerName"){var nk={};out.forEach(function(v){nk[_nmNorm(v)]=1;});CLIENTS.forEach(function(c){if(c.role!=="both"&&c.role!==(key==="ownerName"?"owner":"loc"))return;var k=_nmNorm(c.name);if(c.name&&!nk[k]){nk[k]=1;out.push(c.name);}});return out.sort(_nmSort);} // Client Center (session 18)
+  if(key==="location"||key==="ownerName"){var nk={};out.forEach(function(v){nk[_nmNorm(v)]=1;});CLIENTS.forEach(function(c){var us=_ccUse(c);if(us!=="both"&&us!==(key==="ownerName"?"owner":"loc"))return;var k=_nmNorm(c.name);if(c.name&&!nk[k]){nk[k]=1;out.push(c.name);}});return out.sort(_nmSort);} // Client Center (session 18)
   return out.sort(function(x,y){return x.localeCompare(y,undefined,{sensitivity:"base",numeric:true});});}
 function _aclDL(key){var id="acl_dl_"+key,dl=document.getElementById(id);if(dl)dl.remove();dl=document.createElement("datalist");dl.id=id;_aclVals(key).forEach(function(v){var o=document.createElement("option");o.value=v;dl.appendChild(o);});document.body.appendChild(dl);return id;}
 function _aclOpen(inp){if(!inp||!inp.isConnected)return;if(_acl.inp!==inp){_aclClose();_acl.inp=inp;_acl.orig=inp.value;_acl.typed=false;}
@@ -5065,7 +5071,7 @@ function _syncMoveWin(){[["mvSold","sold"],["mvCons","consign"],["mvFram","frami
 function openMoveWin(id){confirmId=id;_syncMoveWin();var m=G("mConfirm");if(m)m.style.display="flex";}
 // ---- Help & Guide (session 11, Jim). RULE: update HELP_SECTIONS (and HELP_UPDATED) in the same delivery as any change to buttons or functions.
 var HELP_UPDATED="30 Dec 2026";
-var APP_VERSION="16.8 · 30 Dec 2026"; // shown at the bottom of the ⋯ menu and in Help & Guide — bump it on every delivery
+var APP_VERSION="16.9 · 30 Dec 2026"; // shown at the bottom of the ⋯ menu and in Help & Guide — bump it on every delivery
 var HELP_SECTIONS=[
 ["🚀","Getting started",
  "<p>Asset Capitalizer keeps your collection in <b>six built-in lists</b>: Inventory, Consignment, Framing / Restoration, Sold, Wish List and Private COAs. You can add <b>your own lists</b> (☰ → <b>🗂 Lists Management</b>), each working like one of these. Use the <b>☰ menu</b> (left) to open a list or page, and the <b>⋯ menu</b> (top right) for app settings.</p>"
@@ -5088,7 +5094,7 @@ var HELP_SECTIONS=[
 ["🗂","Lists Management: create, map, hide, delete",
  "<p>☰ → <b>🗂 Lists Management</b> (also in the <b>⋯ menu</b>) manages the lists themselves.</p><ul><li><b>＋ New list</b>: type a name, choose the list it <b>works like</b> (any list, built-in or your own), an icon and a colour, then <b>＋ Create list</b>. The new list gets the same fields, columns, field order, sort and <b>allowed moves</b> as the list it copies, and behaves like it: a copy of Consignment or Framing has periods, a copy of Sold has the sale columns, a copy of Private COAs has the COA reminders, a copy of the Wish List has WSH numbers and the Buy action. It appears in the ☰ menu under the built-in lists, on the Dashboard, in All Assets, in the totals, in the drop-down lists, the exhibition filter, printing, QR stickers and backups.</li><li><b>In Possession</b> and <b>Public</b> start like the list it copies; change them on the list’s card at any time (a copy of the Wish List is never public). Your own lists can also be <b>✎ renamed</b> and get another icon or colour.</li><li><b>Lists map</b>: one card per list with its number of items, Visible / Hidden / Deleted, In Possession, Public / Private, and the lists its items can <b>move to</b> and <b>come from</b> (as set in Allowed Moves). <b>Open</b> opens the list.</li><li><b>🙈 Hide</b>: the list disappears from the menu, Dashboard, All Assets, totals and Allowed Moves, but <b>its items are kept</b>. <b>👁 Show</b> brings it back with everything.</li><li><b>🗑 Delete</b>: only an <b>empty</b> list can be deleted. Move its items first (⇄ Actions, or <b>⇢ Move all</b> on its card, which moves every item to another list of the same kind and keeps all their data). Then two confirmations: <b>Continue</b>, then type the list’s name. Your own list is removed with its columns, notes and moves. A deleted built-in list can be brought back with <b>↺ Restore</b>. <b>Inventory</b> is the main list: it can’t be hidden or deleted.</li><li><b>↶ Undo</b> also undoes these changes.</li></ul>"],
 ["👥","Client Center: owners and locations",
- "<p>☰ → <b>👥 Client Center</b> (also in the <b>⋯ menu</b>) keeps one card per owner and location: galleries, buyers, framers, museums, your homes…</p><ul><li>Every name used as <b>Location</b> or <b>Owner Name</b> in your lists gets a card <b>by itself</b> (badge <i>new</i> until you add details). <b>＋ New client</b> adds one by hand.</li><li><b>Reference</b>: the initials of the name + 3 digits, counted per initials (Jean Khalifé → JK001, a second J. K. → JK002; Mr / Dr / The… are not counted). It changes only when a renamed card gets other initials.</li><li><b>Role</b>: Owner, Location or <b>Owner + Location</b> (often the same person or place). A name used both ways becomes Owner + Location by itself. The Location drop-downs show the Location and Owner + Location cards, the Owner Name drop-down the Owner and Owner + Location cards, with their reference on the right.</li><li><b>Details</b>: kind (person, gallery, museum, auction house, framer / restorer, storage…), phone, email, address, country and notes. Tap a phone or email to call or write. Choosing an owner in the edit window fills an empty <b>Owner Contact</b> with the card’s phone · email.</li><li><b>✏ Edit → rename</b>: every item using the old name, in every list, gets the new one (asked first). <b>Items ›</b> opens All Assets on that client.</li><li><b>Client filter</b>: on the <b>Dashboard</b> (panel <b>👥 Clients — all lists</b>) and at the top of <b>All Assets</b> (also ⚙ Filters → <b>👥 All Clients</b>), pick a client to see every item whose Location, Owner Name or Original Location is that client, in all lists, grouped by the list where it is. The number after each name counts its items. ✏ Card opens the client’s card; ✕ on the Filtered line clears the filter.</li><li><b>🔀 Merge</b>: join two spellings of the same client (✏ Edit → Merge into, or <b>🔀 Similar names</b>, which finds names that look alike). The items take the name you keep, and empty details are filled from the other card.</li><li><b>🗑 Delete</b>: only a card no item uses. <b>⬇ CSV</b>: the whole client list (a private file, never upload it). Cards are in the JSON backup and can be undone with ↶ Undo.</li><li><b>Order</b>: every Owner and Location drop-down (edit window, list cells, move windows, filters) is sorted <b>A → Z by the first name</b> as written (Mr, Mrs, Dr, Sheikh, The… ignored). A new name takes its place automatically.</li></ul>"],
+ "<p>☰ → <b>👥 Client Center</b> (also in the <b>⋯ menu</b>) keeps one card per owner and location: galleries, buyers, framers, museums, your homes…</p><ul><li>Every name used as <b>Location</b> or <b>Owner Name</b> in your lists gets a card <b>by itself</b> (badge <i>new</i> until you add details). <b>＋ New client</b> adds one by hand.</li><li><b>Reference</b>: the initials of the name + 3 digits, counted per initials (Jean Khalifé → JK001, a second J. K. → JK002; Mr / Dr / The… are not counted). It changes only when a renamed card gets other initials.</li><li><b>Role</b>: Owner, Location or <b>Owner + Location</b> (often the same person or place). A name used both ways becomes Owner + Location by itself. The Location drop-downs show the Location and Owner + Location cards, the Owner Name drop-down the Owner and Owner + Location cards, with their reference on the right.</li><li><b>⚙ Roles & kinds</b>: add, rename or delete roles and kinds (also <b>＋ New role… / ＋ New kind…</b> at the bottom of the Role and Kind menus in a card). The 3 first roles (Owner, Location, Owner + Location) can be renamed but not deleted; for a role you add, choose which drop-downs show its cards (Owner Name menus, Location menus, both, or none). Renaming a kind changes it on every card; deleting a role gives its cards Owner + Location, deleting a kind empties it on its cards.</li><li><b>Details</b>: kind (person, gallery, museum, auction house, framer / restorer, storage…), phone, email, address, country and notes. Tap a phone or email to call or write. Choosing an owner in the edit window fills an empty <b>Owner Contact</b> with the card’s phone · email.</li><li><b>✏ Edit → rename</b>: every item using the old name, in every list, gets the new one (asked first). <b>Items ›</b> opens All Assets on that client.</li><li><b>Client filter</b>: on the <b>Dashboard</b> (panel <b>👥 Clients — all lists</b>) and at the top of <b>All Assets</b> (also ⚙ Filters → <b>👥 All Clients</b>), pick a client to see every item whose Location, Owner Name or Original Location is that client, in all lists, grouped by the list where it is. The number after each name counts its items. ✏ Card opens the client’s card; ✕ on the Filtered line clears the filter.</li><li><b>🔀 Merge</b>: join two spellings of the same client (✏ Edit → Merge into, or <b>🔀 Similar names</b>, which finds names that look alike). The items take the name you keep, and empty details are filled from the other card.</li><li><b>🗑 Delete</b>: only a card no item uses. <b>⬇ CSV</b>: the whole client list (a private file, never upload it). Cards are in the JSON backup and can be undone with ↶ Undo.</li><li><b>Order</b>: every Owner and Location drop-down (edit window, list cells, move windows, filters) is sorted <b>A → Z by the first name</b> as written (Mr, Mrs, Dr, Sheikh, The… ignored). A new name takes its place automatically.</li></ul>"],
 ["⇄","Actions and moves between lists",
  "<ul><li>Every row has a sky-blue <b>⇄ Actions</b> button: move to Consignment / Framing, mark as Sold, restore, buy a Wish List item, add a COA to the Wish List…</li><li>The Actions window always starts with <b>✏ Edit</b>, then the moves allowed for that list. The Asset Detail page has the same <b>⇄ Actions</b> button.</li><li><b>💰 Mark as Sold</b> asks the location (the buyer), the <b>Net Share</b> (what you receive) and the <b>Gross Price</b> (full price with auction / gallery fees; never lower than the Net Share); the <b>Sold Date</b> is set to today. In the <b>Sold</b> list you can change the Sold Date, Net Share and Gross Price by clicking the cell, or in <b>✏ Edit</b> (section <b>Sale</b> at the top of the form).</li><li>On the Asset Detail page, <b>‹ ›</b> go to the previous / next item of the same list; <b>← Back</b> returns to the list.</li><li><b>🗑 Delete</b> asks twice. Right after, <b>↶ Undo</b> can still bring the item back.</li><li><b>Private COAs → Sold</b> (Actions → 💰 Mark as Sold): the record <b>moves</b> to Sold (it leaves Private COAs and their fees total) and keeps its ID, QR code, value, COA number and every other detail. You are asked the location, the <b>net share</b> and the <b>gross price</b>, which are added to the Sold totals. <b>Restore</b> on that sold item sends it back to Private COAs (an item sold from Consignment goes back to Consignment).</li><li><b>Private COAs → Wish List</b> (Actions → ⭐ Add to Wish List): a <b>copy</b> goes to the Wish List (the record stays in Private COAs) with <b>all its data</b>: COA number, COA issue date, owner, dates, result, fee, photos, exhibitions… You choose its location (default: the owner’s name). The copy gets a new Wish List ID and its own QR code. The <b>COA Number</b> and <b>COA Issue Date</b> columns are added to the Wish List automatically; other COA fields can be added with ▥ View → Manage Columns. Copies made before version 15.6 got their missing COA info back once from the original (only empty fields).</li><li>☰ → <b>Allowed Moves</b>: switch off moves you never want (they disappear from the menus). Wish List → Consignment / Framing start switched off. Lists you create appear there by themselves, with the same moves as the list they copy; hidden or deleted lists have no moves.</li><li>🗑 deletes, always after a confirmation.</li></ul>"],
 ["🔎","Search, filters, sort and ★ marks",
@@ -5252,8 +5258,21 @@ function listSetPos(k,on){var d=_cld(k);if(!d)return;d.pos=!!on;_lmDone(d.lbl+(o
 // Cards are made automatically for every Location / Owner Name in the lists (_ccSync in saveAll); renaming or merging a card rewrites the items of every list.
 // Items link to a card by its NAME (location / ownerName / originalLocation), compared with _nmNorm (accents, case, spaces ignored).
 var CLIENTS=(function(){var d=LS.get("acap_clients_v1",[]);return Array.isArray(d)?d.filter(function(c){return c&&c.name;}):[];})();
-var CC_KINDS=["Person","Gallery","Museum","Auction house","Framer / Restorer","Storage","Institution","Company","Other"];
-var CC_ROLES={owner:"Owner",loc:"Location",both:"Owner + Location"};
+// Roles and kinds can be added / renamed / deleted (session 19, Jim): acap_ccroles_v1 [{k,lbl,use}], acap_cckinds_v1 [names].
+// Built-in roles owner / loc / both keep their behaviour (label editable); an added role says which drop-downs show its cards (use: owner | loc | both | none).
+var CC_KINDS_DEF=["Person","Gallery","Museum","Auction house","Framer / Restorer","Storage","Institution","Company","Other"];
+var _CC_BI={owner:1,loc:1,both:1},CC_ROLES={},CC_RUSE={},CC_RLIST=[],CC_KINDS=[];
+var CC_USES={owner:"Owner Name menus",loc:"Location menus",both:"Owner + Location menus",none:"No menu"};
+function _ccTypesLoad(){var d=LS.get("acap_ccroles_v1",null),L=Array.isArray(d)?d.filter(function(r){return r&&r.k;}):[];
+  var bi=[{k:"owner",lbl:"Owner"},{k:"loc",lbl:"Location"},{k:"both",lbl:"Owner + Location"}].map(function(b){var x=L.find(function(r){return r.k===b.k;});return {k:b.k,lbl:(x&&x.lbl)||b.lbl,use:b.k};});
+  CC_RLIST=bi.concat(L.filter(function(r){return !_CC_BI[r.k];}).map(function(r){return {k:r.k,lbl:r.lbl||r.k,use:CC_USES[r.use]?r.use:"both"};}));
+  CC_ROLES={};CC_RUSE={};CC_RLIST.forEach(function(r){CC_ROLES[r.k]=r.lbl;CC_RUSE[r.k]=r.use;});
+  var kd=LS.get("acap_cckinds_v1",null);CC_KINDS=Array.isArray(kd)?kd.filter(function(x){return typeof x==="string"&&x.trim();}):CC_KINDS_DEF.slice();}
+_ccTypesLoad();
+function _ccTypesSave(){LS.set("acap_ccroles_v1",CC_RLIST);LS.set("acap_cckinds_v1",CC_KINDS);_ccTypesLoad();}
+function _ccRL(k){return CC_ROLES[k]||k||"—";}
+function _ccUse(c){return CC_RUSE[c&&c.role]||"both";}
+function _ccRoleCls(k){return _CC_BI[k]?"r-"+k:"r-x";}
 var _NM_TITLE=/^(mr|mrs|ms|miss|mme|mlle|m|dr|prof|me|sheikh|sheikha|sir|lady|the)\.?\s+/i;
 function _nmBare(v){var t=String(v||"").trim(),p;do{p=t;t=t.replace(_NM_TITLE,"");}while(t!==p&&t);return t||String(v||"").trim();}
 function _nmNorm(v){return String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();}
@@ -5271,7 +5290,7 @@ function _ccUses(){var u={};_allItems().forEach(function(a){var lk=_bk(_viewOfIt
 function _ccSync(){var u=_ccUses(),ch=false;
   Object.keys(u).forEach(function(k){var x=u[k],c=_ccByName(x.name),r=x.roles.owner&&x.roles.loc?"both":x.roles.owner?"owner":"loc";
     if(!c){CLIENTS.push({ref:_ccNextRef(_ccInit(x.name)),name:x.name,role:r,kind:"",phone:"",email:"",addr:"",country:"",notes:"",made:today(),auto:1});ch=true;}
-    else if(c.role!=="both"&&c.role!==r){c.role="both";ch=true;}});
+    else if(_CC_BI[c.role]&&c.role!=="both"&&c.role!==r){c.role="both";ch=true;}else if(!CC_ROLES[c.role]){c.role=r;ch=true;}});
   if(ch||!LS.get("acap_clients_v1",null))LS.set("acap_clients_v1",CLIENTS);return ch;}
 function _ccSave(){LS.set("acap_clients_v1",CLIENTS);}
 function _ccRewrite(oldName,newName){var k=_nmNorm(oldName),n=0,dt=today();
@@ -5286,10 +5305,10 @@ function rClients(){
     +'<div style="font-size:11px;color:var(--mu);margin-top:2px;line-height:1.5;max-width:640px;">One card per owner and location (galleries, buyers, framers, homes…). Each gets a reference (initials + 3 digits). Every Location and Owner Name used in your lists gets a card by itself. Renaming or merging a card changes the items in every list.</div></div>'
     +'<div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn bok" onclick="clientEdit()">＋ New client</button>'
     +'<button class="btn bg" onclick="clientSimilar()"'+(simN?'':' disabled')+'>🔀 Similar names'+(simN?' ('+simN+')':'')+'</button>'
-    +'<button class="btn bg" onclick="clientCSV()">⬇ CSV</button></div></div>';
+    +'<button class="btn bg" onclick="clientTypes()">⚙ Roles & kinds</button><button class="btn bg" onclick="clientCSV()">⬇ CSV</button></div></div>';
   h+='<div class="ccflt"><input class="fi" id="ccQ" placeholder="🔍 Search name, reference, phone, email, country…" value="'+esc(_ccF.q)+'" oninput="_ccF.q=this.value;_ccList()" autocomplete="off">'
-    +'<select class="sel" id="ccRole" onchange="_ccF.role=this.value;_ccList()"><option value="">All roles</option>'+Object.keys(CC_ROLES).map(function(r){return '<option value="'+r+'"'+(_ccF.role===r?' selected':'')+'>'+CC_ROLES[r]+'</option>';}).join("")+'</select>'
-    +'<select class="sel" id="ccKind" onchange="_ccF.kind=this.value;_ccList()"><option value="">All kinds</option>'+CC_KINDS.map(function(k){return '<option'+(_ccF.kind===k?' selected':'')+'>'+k+'</option>';}).join("")+'<option value="-"'+(_ccF.kind==="-"?' selected':'')+'>(kind not set)</option></select></div>';
+    +'<select class="sel" id="ccRole" onchange="_ccF.role=this.value;_ccList()"><option value="">All roles</option>'+CC_RLIST.map(function(r){return '<option value="'+esc(r.k)+'"'+(_ccF.role===r.k?' selected':'')+'>'+esc(r.lbl)+'</option>';}).join("")+'</select>'
+    +'<select class="sel" id="ccKind" onchange="_ccF.kind=this.value;_ccList()"><option value="">All kinds</option>'+CC_KINDS.map(function(k){return '<option value="'+esc(k)+'"'+(_ccF.kind===k?' selected':'')+'>'+esc(k)+'</option>';}).join("")+'<option value="-"'+(_ccF.kind==="-"?' selected':'')+'>(kind not set)</option></select></div>';
   h+='<div id="ccList">'+_ccListHTML(u)+'</div></div></div>';
   return h;
 }
@@ -5303,8 +5322,8 @@ function _ccListHTML(u){
   if(!L.length)return h+'<div class="empty" style="padding:18px;">No client matches.</div>';
   h+='<table class="cctbl"><thead><tr><th>Ref</th><th>Name</th><th>Role</th><th>Kind</th><th>Phone</th><th>Email</th><th>Country</th><th>Items</th><th></th></tr></thead><tbody>';
   L.forEach(function(c){var x=u[_nmNorm(c.name)],n=x?x.n:0;
-    h+='<tr data-ref="'+esc(c.ref)+'"><td class="ccref" data-l="Ref">'+esc(c.ref)+'</td><td class="ccnm" data-l="Name"><b>'+esc(c.name)+'</b>'+(c.auto&&!c.kind&&!c.phone&&!c.email?' <span class="ccnew" title="Made from your lists: add the details">new</span>':'')+'</td>'
-      +'<td data-l="Role"><span class="ccrole r-'+c.role+'">'+CC_ROLES[c.role]+'</span></td><td data-l="Kind">'+esc(c.kind||"—")+'</td>'
+    h+='<tr data-ref="'+esc(c.ref)+'"><td class="ccref" data-l="Ref">'+esc(c.ref)+'</td><td class="ccnm" data-l="Name"><span class="ccrefm">'+esc(c.ref)+'</span><b>'+esc(c.name)+'</b>'+(c.auto&&!c.kind&&!c.phone&&!c.email?' <span class="ccnew" title="Made from your lists: add the details">new</span>':'')+'</td>'
+      +'<td data-l="Role" class="ccrl"><span class="ccrole '+_ccRoleCls(c.role)+'">'+esc(_ccRL(c.role))+'</span></td><td data-l="Kind">'+esc(c.kind||"—")+'</td>'
       +'<td data-l="Phone">'+(c.phone?'<a href="tel:'+esc(c.phone.replace(/[^\d+]/g,""))+'">'+esc(c.phone)+'</a>':'—')+'</td>'
       +'<td data-l="Email">'+(c.email?'<a href="mailto:'+esc(c.email)+'">'+esc(c.email)+'</a>':'—')+'</td><td data-l="Country">'+esc(c.country||"—")+'</td>'
       +'<td data-l="Items">'+(n?'<button class="btn bg ccitm" onclick="clientItems(\''+esc(c.ref)+'\')">'+n+' ›</button>':'0')+'</td>'
@@ -5318,13 +5337,57 @@ function _ccHas(a,ref){var c=_ccByRef(ref);if(!c)return false;var k=_nmNorm(c.na
 function _ccOpts(cur,first){var u=_ccUses();return '<option value="">'+first+'</option>'+_ccSorted().map(function(c){var x=u[_nmNorm(c.name)];return'<option value="'+esc(c.ref)+'"'+(c.ref===cur?' selected':'')+'>'+esc(c.name)+' · '+esc(c.ref)+' ('+(x?x.n:0)+')</option>';}).join("");}
 function _ccRowHTML(cur){if(!CLIENTS.length)return"";var c=cur?_ccByRef(cur):null;
   return '<div class="exhrow no-print"><span class="exhrl">👥 Client</span><select class="sel'+(cur?' active-filter':'')+'" onchange="cliSet(this.value)">'+_ccOpts(cur,"All clients — pick one to see their items in all lists")+'</select>'
-   +(c?'<span class="ccrole r-'+c.role+'">'+CC_ROLES[c.role]+'</span>'+(c.phone?' <a href="tel:'+esc(c.phone.replace(/[^\d+]/g,""))+'" style="font-size:11px;">'+esc(c.phone)+'</a>':'')+' <button class="btn bg" style="font-size:11px;padding:3px 8px;" onclick="goTo(\'clients\');setTimeout(function(){clientEdit(\''+esc(c.ref)+'\')},80)">✏ Card</button>':'')+'</div>';}
+   +(c?'<span class="ccrole '+_ccRoleCls(c.role)+'">'+esc(_ccRL(c.role))+'</span>'+(c.phone?' <a href="tel:'+esc(c.phone.replace(/[^\d+]/g,""))+'" style="font-size:11px;">'+esc(c.phone)+'</a>':'')+' <button class="btn bg" style="font-size:11px;padding:3px 8px;" onclick="goTo(\'clients\');setTimeout(function(){clientEdit(\''+esc(c.ref)+'\')},80)">✏ Card</button>':'')+'</div>';}
 function cliSet(ref){var f=G("fCli");if(!f)return;f.value=ref||"";doFilter();}
 function cliGo(ref){if(!ref)return;goTo("list");setTimeout(function(){var fl=G("fList");if(fl)fl.value="";var s=G("srchIn");if(s)s.value="";updSidebar();var f=G("fCli");if(f)f.value=ref;doFilter();},60);}
 function _ccDashHTML(){if(!CLIENTS.length)return"";
   return '<div class="dpanel ccdash" style="border:1px solid var(--b);border-radius:var(--r);padding:11px 13px;margin-bottom:11px;"><div style="font-family:var(--mo);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin-bottom:7px;font-weight:600;">👥 Clients — all lists</div>'
    +'<select class="sel" id="ccDashSel" onchange="cliGo(this.value)" style="width:100%;max-width:640px;">'+_ccOpts("","Pick a client to see their items and where they are ("+CLIENTS.length+")")+'</select></div>';}
 
+function _ccRoleOpts(cur){var h=CC_RLIST.map(function(r){return '<option value="'+esc(r.k)+'"'+(cur===r.k?' selected':'')+'>'+esc(r.lbl)+'</option>';}).join("");
+  if(cur&&!CC_ROLES[cur])h+='<option value="'+esc(cur)+'" selected>'+esc(cur)+' (deleted role)</option>';return h+'<option value="__new">＋ New role…</option>';}
+function _ccKindOpts(cur){var h='<option value="">—</option>'+CC_KINDS.map(function(k){return '<option value="'+esc(k)+'"'+(cur===k?' selected':'')+'>'+esc(k)+'</option>';}).join("");
+  if(cur&&CC_KINDS.indexOf(cur)<0)h+='<option value="'+esc(cur)+'" selected>'+esc(cur)+'</option>';return h+'<option value="__new">＋ New kind…</option>';}
+async function _ccSelNew(sel,t){if(sel.value!=="__new"){sel.dataset.last=sel.value;return;}var prev=sel.dataset.last!=null?sel.dataset.last:(t==="r"?"both":"");
+  var v=await acPrompt(t==="r"?"New role name\n\nIts cards appear in the Owner Name and Location menus; change that in ⚙ Roles & kinds.":"New kind name","",t==="r"?"Add role":"Add kind");
+  v=v===null?"":String(v).trim().replace(/\s+/g," ");
+  if(!v){sel.innerHTML=t==="r"?_ccRoleOpts(prev):_ccKindOpts(prev);return;}
+  if(t==="r"){var ex=CC_RLIST.find(function(r){return r.lbl.toLowerCase()===v.toLowerCase();});var k=ex?ex.k:"r"+Date.now().toString(36);if(!ex){CC_RLIST.push({k:k,lbl:v,use:"both"});_ccTypesSave();}sel.innerHTML=_ccRoleOpts(k);sel.dataset.last=k;}
+  else{var e2=CC_KINDS.find(function(x){return x.toLowerCase()===v.toLowerCase();});if(!e2){CC_KINDS.push(v);_ccTypesSave();}sel.innerHTML=_ccKindOpts(e2||v);sel.dataset.last=e2||v;}
+  toast((t==="r"?"Role":"Kind")+" “"+v+"” added ✓","s");}
+function clientTypes(){var rc={},kc={};CLIENTS.forEach(function(c){rc[c.role]=(rc[c.role]||0)+1;if(c.kind)kc[c.kind]=(kc[c.kind]||0)+1;});
+  var uo=function(cur,dis){return '<select class="sel" data-f="use"'+(dis?' disabled':'')+'>'+Object.keys(CC_USES).map(function(u){return '<option value="'+u+'"'+(u===cur?' selected':'')+'>'+CC_USES[u]+'</option>';}).join("")+'</select>';};
+  var h='<div class="mhd"><h3>⚙ Roles & kinds</h3><button class="mcls" onclick="_ccClose()">✕</button></div><div class="mbd">';
+  h+='<div class="lmsub">ROLES</div><div style="font-size:11px;color:var(--mu);margin-bottom:6px;line-height:1.5;">Rename any role. The 3 first ones decide the Owner / Location drop-downs and can’t be deleted. For a role you add, choose which drop-downs show its cards.</div><table class="cctyp" id="ccTR">';
+  CC_RLIST.forEach(function(r){h+='<tr data-k="'+esc(r.k)+'"><td><input class="fi" data-f="lbl" value="'+esc(r.lbl)+'" maxlength="40"></td><td>'+uo(r.use,_CC_BI[r.k])+'</td><td class="ccn">'+(rc[r.k]||0)+'</td><td>'+(_CC_BI[r.k]?'<span class="ccbi">built-in</span>':'<button class="btn bg" title="Delete" onclick="_ccTDel(\'r\',\''+esc(r.k)+'\')">🗑</button>')+'</td></tr>';});
+  h+='<tr class="ccadd"><td><input class="fi" id="ccNR" placeholder="New role, e.g. Lender" maxlength="40"></td><td>'+uo("both").replace('data-f="use"','id="ccNRU"')+'</td><td></td><td><button class="btn bok" onclick="_ccTAdd(\'r\')">＋ Add</button></td></tr></table>';
+  h+='<div class="lmsub" style="margin-top:12px;">KINDS</div><div style="font-size:11px;color:var(--mu);margin-bottom:6px;">Renaming a kind changes it on every card that uses it.</div><table class="cctyp" id="ccTK">';
+  CC_KINDS.forEach(function(k){h+='<tr data-old="'+esc(k)+'"><td><input class="fi" data-f="lbl" value="'+esc(k)+'" maxlength="40"></td><td class="ccn">'+(kc[k]||0)+'</td><td><button class="btn bg" title="Delete" onclick="_ccTDel(\'k\',this.closest(\'tr\').dataset.old)">🗑</button></td></tr>';});
+  h+='<tr class="ccadd"><td><input class="fi" id="ccNK" placeholder="New kind, e.g. Foundation" maxlength="40"></td><td></td><td><button class="btn bok" onclick="_ccTAdd(\'k\')">＋ Add</button></td></tr></table>';
+  h+='</div><div class="mft"><button class="btn bg" onclick="_ccClose()">Cancel</button><button class="btn bok" onclick="clientTypesSave()">Save</button></div>';
+  _ccModal(h);}
+function _ccTRead(){var R=[],K=[],ren={},bad="";
+  Array.from(document.querySelectorAll("#ccTR tr[data-k]")).forEach(function(tr){var k=tr.dataset.k,l=tr.querySelector('[data-f=lbl]').value.trim().replace(/\s+/g," "),u=tr.querySelector('[data-f=use]').value;if(!l)bad="A role needs a name.";R.push({k:k,lbl:l,use:_CC_BI[k]?k:u});});
+  Array.from(document.querySelectorAll("#ccTK tr[data-old]")).forEach(function(tr){var o=tr.dataset.old,l=tr.querySelector('[data-f=lbl]').value.trim().replace(/\s+/g," ");if(!l)bad="A kind needs a name.";K.push(l);if(l!==o)ren[o]=l;});
+  var dup=function(a){var s2={};return a.some(function(x){var y=x.toLowerCase();if(s2[y])return true;s2[y]=1;return false;});};
+  if(!bad&&dup(R.map(function(r){return r.lbl;})))bad="Two roles have the same name.";if(!bad&&dup(K))bad="Two kinds have the same name.";
+  return {R:R,K:K,ren:ren,bad:bad};}
+function clientTypesSave(keep){var d=_ccTRead();if(d.bad){toast(d.bad,"e");return false;}
+  var n=0;CLIENTS.forEach(function(c){if(c.kind&&d.ren[c.kind]){c.kind=d.ren[c.kind];n++;}});
+  CC_RLIST=d.R;CC_KINDS=d.K;_ccTypesSave();_ccSave();
+  if(!keep){_ccClose();render();toast("Roles & kinds saved ✓"+(n?" · "+n+" card(s) updated":""),"s");}return true;}
+function _ccTAdd(t){if(!clientTypesSave(true))return;var v=(G(t==="r"?"ccNR":"ccNK").value||"").trim().replace(/\s+/g," ");if(!v){toast("Type a name","e");return;}
+  if(t==="r"){if(CC_RLIST.some(function(r){return r.lbl.toLowerCase()===v.toLowerCase();})){toast("This role exists","e");return;}CC_RLIST.push({k:"r"+Date.now().toString(36),lbl:v,use:G("ccNRU").value||"both"});}
+  else{if(CC_KINDS.some(function(x){return x.toLowerCase()===v.toLowerCase();})){toast("This kind exists","e");return;}CC_KINDS.push(v);}
+  _ccTypesSave();clientTypes();toast((t==="r"?"Role":"Kind")+" “"+v+"” added ✓","s");}
+async function _ccTDel(t,k){if(!clientTypesSave(true))return;
+  if(t==="r"){if(_CC_BI[k])return;var r=CC_RLIST.find(function(x){return x.k===k;});if(!r)return;var cs=CLIENTS.filter(function(c){return c.role===k;});
+    if(!(await acConfirm("Delete the role “"+r.lbl+"”?"+(cs.length?"\n\n"+cs.length+" card(s) have it: they become “"+_ccRL("both")+"”.":""),"Delete",true))){clientTypes();return;}
+    cs.forEach(function(c){c.role="both";});CC_RLIST=CC_RLIST.filter(function(x){return x.k!==k;});}
+  else{var ks=CLIENTS.filter(function(c){return c.kind===k;});
+    if(!(await acConfirm("Delete the kind “"+k+"”?"+(ks.length?"\n\n"+ks.length+" card(s) have it: their kind is emptied.":""),"Delete",true))){clientTypes();return;}
+    ks.forEach(function(c){c.kind="";});CC_KINDS=CC_KINDS.filter(function(x){return x!==k;});}
+  _ccTypesSave();_ccSave();clientTypes();render();toast("Deleted","s");}
 function _ccModal(html){var old=G("mCC");if(old)old.remove();var bg=document.createElement("div");bg.className="mbg";bg.id="mCC";bg.style.display="flex";
   bg.innerHTML='<div class="mdl" style="max-width:620px;">'+html+'</div>';document.body.appendChild(bg);return bg;}
 function _ccClose(){var m=G("mCC");if(m)m.remove();}
@@ -5333,8 +5396,8 @@ function clientEdit(ref){var c=ref?_ccByRef(ref):null,u=c?_ccUses()[_nmNorm(c.na
   var h='<div class="mhd"><h3>'+(c?'✏ '+esc(c.ref)+' — '+esc(c.name):'＋ New client')+'</h3><button class="mcls" onclick="_ccClose()">✕</button></div><div class="mbd ccform">'
     +'<label class="full">Name *<input class="fi" id="ccName" value="'+f("name")+'" maxlength="120" autocomplete="off" oninput="_ccRefPrev()"></label>'
     +'<label>Reference<input class="fi" id="ccRefV" value="'+f("ref")+'" disabled></label>'
-    +'<label>Role<select class="sel" id="ccRoleV">'+Object.keys(CC_ROLES).map(function(r){return '<option value="'+r+'"'+((c?c.role:"both")===r?' selected':'')+'>'+CC_ROLES[r]+'</option>';}).join("")+'</select></label>'
-    +'<label>Kind<select class="sel" id="ccKindV"><option value="">—</option>'+CC_KINDS.map(function(k){return '<option'+(c&&c.kind===k?' selected':'')+'>'+k+'</option>';}).join("")+'</select></label>'
+    +'<label>Role<select class="sel" id="ccRoleV" onchange="_ccSelNew(this,\'r\')">'+_ccRoleOpts(c?c.role:"both")+'</select></label>'
+    +'<label>Kind<select class="sel" id="ccKindV" onchange="_ccSelNew(this,\'k\')">'+_ccKindOpts(c?c.kind:"")+'</select></label>'
     +'<label>Country<input class="fi" id="ccCountry" value="'+f("country")+'" autocomplete="off"></label>'
     +'<label>Phone<input class="fi" id="ccPhone" type="tel" value="'+f("phone")+'" autocomplete="off"></label>'
     +'<label>Email<input class="fi" id="ccEmail" type="email" value="'+f("email")+'" autocomplete="off"></label>'
@@ -5356,7 +5419,7 @@ async function clientSave(ref){var c=ref?_ccByRef(ref):null,g=function(id){var e
     if(cnt&&!(await acConfirm("Rename “"+oldNm+"” to “"+nm+"”?\n\n"+cnt+" item(s) use this name as Location / Owner: they are changed in every list.","Rename")))return;}
   if(!c){c={ref:"",made:today()};CLIENTS.push(c);}
   var ini=_ccInit(nm);if(!c.ref||c.ref.indexOf(ini)!==0||!/^\d+$/.test(c.ref.slice(ini.length)))c.ref=_ccNextRef(ini,c.ref);
-  c.name=nm;c.role=g("ccRoleV")||"both";c.kind=g("ccKindV");c.country=g("ccCountry");c.phone=g("ccPhone");c.email=em;c.addr=g("ccAddr");c.notes=g("ccNotes");delete c.auto;
+  c.name=nm;c.role=(g("ccRoleV")&&g("ccRoleV")!=="__new")?g("ccRoleV"):"both";c.kind=g("ccKindV")==="__new"?"":g("ccKindV");c.country=g("ccCountry");c.phone=g("ccPhone");c.email=em;c.addr=g("ccAddr");c.notes=g("ccNotes");delete c.auto;
   if(oldNm!==null&&oldNm!==nm)n=_ccRewrite(oldNm,nm);
   _ccSave();_ccClose();saveAll();render();toast("Saved ✓ "+c.ref+(n?" · "+n+" item(s) updated":""),"s");}
 async function clientDelete(ref){var c=_ccByRef(ref);if(!c)return;var u=_ccUses()[_nmNorm(c.name)];
@@ -5365,7 +5428,7 @@ async function clientDelete(ref){var c=_ccByRef(ref);if(!c)return;var u=_ccUses(
   if(!(await acConfirm("Delete the card “"+c.name+"” ("+c.ref+")?\n\nNo item uses it.","Delete",true)))return;
   CLIENTS.splice(CLIENTS.indexOf(c),1);_ccSave();_ccClose();render();toast("Card deleted","s");}
 function _ccJoin(t,f){["kind","phone","email","addr","country"].forEach(function(k){if(!t[k]&&f[k])t[k]=f[k];});
-  if(f.notes&&t.notes!==f.notes)t.notes=t.notes?t.notes+"\n"+f.notes:f.notes;if(t.role!==f.role)t.role="both";delete t.auto;}
+  if(f.notes&&t.notes!==f.notes)t.notes=t.notes?t.notes+"\n"+f.notes:f.notes;if(t.role!==f.role&&_CC_BI[t.role]&&_CC_BI[f.role])t.role="both";delete t.auto;}
 async function clientMerge(fromRef,toRef){var f=_ccByRef(fromRef),t=_ccByRef(toRef);if(!f||!t||f===t)return;var u=_ccUses()[_nmNorm(f.name)],n=u?u.n:0;
   if(!(await acConfirm("Merge “"+f.name+"” ("+f.ref+") into “"+t.name+"” ("+t.ref+")?\n\n"+n+" item(s) get the name “"+t.name+"” in every list. Empty details of "+t.ref+" are filled from "+f.ref+", and the card "+f.ref+" is removed.","🔀 Merge")))return;
   _ccRewrite(f.name,t.name);_ccJoin(t,f);CLIENTS.splice(CLIENTS.indexOf(f),1);_ccSave();_ccClose();saveAll();render();toast("Merged into "+t.ref+" ✓","s");}
@@ -5389,7 +5452,7 @@ async function clientMergeGroup(gi){var box=G("ccg"+gi);if(!box)return;var keep=
   _ccSave();saveAll();render();toast("Merged into "+t.ref+" ✓ · "+n+" item(s) updated","s");if(_ccGroups().length)clientSimilar();else _ccClose();}
 function clientCSV(){var u=_ccUses(),q=function(v){v=String(v==null?"":v);return /[",\n;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
   var rows=[["Reference","Name","Role","Kind","Phone","Email","Address","Country","Notes","Items"].join(",")];
-  CLIENTS.slice().sort(function(a,b){return _nmSort(a.name,b.name);}).forEach(function(c){var x=u[_nmNorm(c.name)];rows.push([c.ref,c.name,CC_ROLES[c.role],c.kind,c.phone,c.email,c.addr,c.country,c.notes,x?x.n:0].map(q).join(","));});
+  CLIENTS.slice().sort(function(a,b){return _nmSort(a.name,b.name);}).forEach(function(c){var x=u[_nmNorm(c.name)];rows.push([c.ref,c.name,_ccRL(c.role),c.kind,c.phone,c.email,c.addr,c.country,c.notes,x?x.n:0].map(q).join(","));});
   dl("\ufeff"+rows.join("\n"),"text/csv;charset=utf-8","jk-clients-"+today()+".csv");toast("Client list saved (private file — never upload it)","s",5000);}
 // Owner Contact filled from the owner's card (phone · email) when it is empty
 document.addEventListener("change",function(e){var t=e.target;if(!t||t.name!=="ownerName"||!t.closest||!t.closest("form,.fgrid,#CT"))return;var c=_ccByName(t.value);if(!c||!(c.phone||c.email))return;
@@ -5539,7 +5602,7 @@ async function exportJSON(){
   var _wishLeg=LS.get("acap_wish_legend",""),_wishPs=LS.get("acap_wish_ps","");
   var _coaLeg=LS.get("acap_coa_legend",""),_coaPs=LS.get("acap_coa_ps","");
   var _listCols2={};Object.keys(LIST_COLS_KEYS).forEach(function(ln){_listCols2[ln]=getListCols(ln);});
-  var _bkStr=JSON.stringify({assets:withPhotos,soldAssets:withSold,consignAssets:withConsign,framingAssets:withFraming,wishAssets:withWish,coaAssets:withCoa,fOrder:_fo("inventory").o,hiddenFlds:_fo("inventory").h,foLists:foL,colsOff:_colsOff,moves:_mvCfg,coaNum:LS.get("acap_coanum_v1",null),coaCfg:LS.get("acap_coa_v1",null),perDefaults:LS.get("acap_perdef_v1",null),customCols:customCols,appName:appName,ownerLogo:ownerLogo(),ownerFull:ownerFull(),ownerCenter:LS.get("acap_owncenter_v1","name"),pubLists:pubCfg(),colW:colW,rowH:rowH,listCols:_listCols2,legend:_leg,ps:_ps,consignLegend:_consignLeg,consignPs:_consignPs,soldLegend:_soldLeg,soldPs:_soldPs,framingLegend:_framLeg,framingPs:_framPs,wishLegend:_wishLeg,wishPs:_wishPs,coaLegend:_coaLeg,coaPs:_coaPs,clients:CLIENTS,invLocs:INV_LOCS,customLists:CLD,listState:LSTATE,clAssets:withCL,clLegend:clLeg,clPs:clPs,listSort:LS.get("acap_sort_v2",{}),exportedAt:_expAt,dataModifiedAt:_dmAt},null,2);
+  var _bkStr=JSON.stringify({assets:withPhotos,soldAssets:withSold,consignAssets:withConsign,framingAssets:withFraming,wishAssets:withWish,coaAssets:withCoa,fOrder:_fo("inventory").o,hiddenFlds:_fo("inventory").h,foLists:foL,colsOff:_colsOff,moves:_mvCfg,coaNum:LS.get("acap_coanum_v1",null),coaCfg:LS.get("acap_coa_v1",null),perDefaults:LS.get("acap_perdef_v1",null),customCols:customCols,appName:appName,ownerLogo:ownerLogo(),ownerFull:ownerFull(),ownerCenter:LS.get("acap_owncenter_v1","name"),pubLists:pubCfg(),colW:colW,rowH:rowH,listCols:_listCols2,legend:_leg,ps:_ps,consignLegend:_consignLeg,consignPs:_consignPs,soldLegend:_soldLeg,soldPs:_soldPs,framingLegend:_framLeg,framingPs:_framPs,wishLegend:_wishLeg,wishPs:_wishPs,coaLegend:_coaLeg,coaPs:_coaPs,clients:CLIENTS,ccRoles:CC_RLIST,ccKinds:CC_KINDS,invLocs:INV_LOCS,customLists:CLD,listState:LSTATE,clAssets:withCL,clLegend:clLeg,clPs:clPs,listSort:LS.get("acap_sort_v2",{}),exportedAt:_expAt,dataModifiedAt:_dmAt},null,2);
   if(_bk.pw){toast("Encrypting…","i",15000);try{_bkStr=await _bkEncrypt(_bkStr,_bk.pw,{exportedAt:_expAt,dataModifiedAt:_dmAt});}catch(e){toast("Encryption failed — backup not saved","e");return;}}
   dl(_bkStr,"application/json",_bk.pw?"assets_backup_protected.json":"assets_backup.json");
   var _total=_allItems().length;
@@ -5611,6 +5674,7 @@ async function importJSON(inp){
       if(Array.isArray(d.customLists)){CLD.length=0;d.customLists.forEach(function(x){if(x&&x.k)CLD.push(x);});CLA={};CLD.forEach(function(x){CLA[x.k]=(d.clAssets&&Array.isArray(d.clAssets[x.k]))?d.clAssets[x.k]:[];});} // created lists (session 18); older backups keep the device's
       if(d.listState&&typeof d.listState==="object")LSTATE=d.listState;
       if(Array.isArray(d.clients)){CLIENTS=d.clients.filter(function(c){return c&&c.name;});LS.set("acap_clients_v1",CLIENTS);} // Client Center (session 18); older backups keep the device's cards (new names are added at the next save)
+      if(Array.isArray(d.ccRoles))LS.set("acap_ccroles_v1",d.ccRoles);if(Array.isArray(d.ccKinds))LS.set("acap_cckinds_v1",d.ccKinds);_ccTypesLoad();
       if(Array.isArray(d.invLocs)&&d.invLocs.length){INV_LOCS=d.invLocs.slice();LS.set("acap_invlocs_v1",INV_LOCS);}
       if(d.clLegend)Object.keys(d.clLegend).forEach(function(k){LS.set("acap_cl_"+k+"_legend",d.clLegend[k]||"");});
       if(d.clPs)Object.keys(d.clPs).forEach(function(k){LS.set("acap_cl_"+k+"_ps",d.clPs[k]||"");});
@@ -6790,7 +6854,7 @@ function _removeFromAllLists(id){
 function _allLocs(){
   var all=_allItems().filter(function(a){return _bk(_viewOfItem(a.id))!=="coa";}),seen={},out=[];
   function add(v){v=(v||"").trim();var k=_nmNorm(v);if(v&&!seen[k]){seen[k]=1;out.push(v);}}
-  all.forEach(function(a){add(a.location);});CLIENTS.forEach(function(c){if(c.role!=="owner")add(c.name);}); // + Client Center locations (session 18)
+  all.forEach(function(a){add(a.location);});CLIENTS.forEach(function(c){var us=_ccUse(c);if(us==="loc"||us==="both")add(c.name);}); // + Client Center locations (session 18)
   return out.sort(_nmSort);
 }
 // Inventory only accepts these locations (edit here to add more)
