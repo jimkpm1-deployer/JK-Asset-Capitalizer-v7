@@ -632,7 +632,7 @@ html.licro #bAdd,html.licro #bNew,html.licro .actbtn,html.licro .bd{opacity:.4;}
 .cctbl{width:100%;border-collapse:collapse;font-size:12px;}
 .cctbl th{text-align:left;font-family:var(--mo);font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);padding:6px 8px;border-bottom:1px solid var(--b);}
 .cctbl td{padding:6px 8px;border-bottom:1px solid var(--hair,var(--b));vertical-align:middle;}
-.cctbl td{white-space:nowrap;}.cctbl td.ccnm{white-space:normal;min-width:180px;}
+.sw.ccwide{max-width:1500px;}.ccscroll{overflow-x:auto;}.cctbl td{white-space:nowrap;}.cctbl td.ccnm{white-space:normal;min-width:170px;}@media(min-width:701px){.cctbl td[data-l="Email"],.cctbl td[data-l="Country"]{white-space:normal;overflow-wrap:anywhere;min-width:90px;}.cctbl td[data-l="Email"]{max-width:230px;}.cctbl td[data-l="Kind"]{white-space:normal;min-width:70px;}}
 .cctbl tr:hover td{background:var(--hover,rgba(0,0,0,.03));}
 .ccref,.aclref{font-family:var(--mo);font-size:10.5px;font-weight:700;color:var(--ar);}
 .aclref{float:right;margin-left:8px;opacity:.8;}
@@ -5071,7 +5071,7 @@ function _syncMoveWin(){[["mvSold","sold"],["mvCons","consign"],["mvFram","frami
 function openMoveWin(id){confirmId=id;_syncMoveWin();var m=G("mConfirm");if(m)m.style.display="flex";}
 // ---- Help & Guide (session 11, Jim). RULE: update HELP_SECTIONS (and HELP_UPDATED) in the same delivery as any change to buttons or functions.
 var HELP_UPDATED="30 Dec 2026";
-var APP_VERSION="16.9 · 30 Dec 2026"; // shown at the bottom of the ⋯ menu and in Help & Guide — bump it on every delivery
+var APP_VERSION="16.10 · 30 Dec 2026"; // shown at the bottom of the ⋯ menu and in Help & Guide — bump it on every delivery
 var HELP_SECTIONS=[
 ["🚀","Getting started",
  "<p>Asset Capitalizer keeps your collection in <b>six built-in lists</b>: Inventory, Consignment, Framing / Restoration, Sold, Wish List and Private COAs. You can add <b>your own lists</b> (☰ → <b>🗂 Lists Management</b>), each working like one of these. Use the <b>☰ menu</b> (left) to open a list or page, and the <b>⋯ menu</b> (top right) for app settings.</p>"
@@ -5300,7 +5300,7 @@ function _ccRewrite(oldName,newName){var k=_nmNorm(oldName),n=0,dt=today();
 var _ccF={q:"",role:"",kind:""};
 function rClients(){
   _ccSync();var u=_ccUses(),simN=_ccGroups().length;
-  var h='<div class="sw"><div class="lmbox">';
+  var h='<div class="sw ccwide"><div class="lmbox">';
   h+='<div class="lmhd" style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;"><div><div style="font-family:var(--mo);font-size:12px;font-weight:600;letter-spacing:.06em;">👥 CLIENT CENTER</div>'
     +'<div style="font-size:11px;color:var(--mu);margin-top:2px;line-height:1.5;max-width:640px;">One card per owner and location (galleries, buyers, framers, homes…). Each gets a reference (initials + 3 digits). Every Location and Owner Name used in your lists gets a card by itself. Renaming or merging a card changes the items in every list.</div></div>'
     +'<div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn bok" onclick="clientEdit()">＋ New client</button>'
@@ -5309,7 +5309,7 @@ function rClients(){
   h+='<div class="ccflt"><input class="fi" id="ccQ" placeholder="🔍 Search name, reference, phone, email, country…" value="'+esc(_ccF.q)+'" oninput="_ccF.q=this.value;_ccList()" autocomplete="off">'
     +'<select class="sel" id="ccRole" onchange="_ccF.role=this.value;_ccList()"><option value="">All roles</option>'+CC_RLIST.map(function(r){return '<option value="'+esc(r.k)+'"'+(_ccF.role===r.k?' selected':'')+'>'+esc(r.lbl)+'</option>';}).join("")+'</select>'
     +'<select class="sel" id="ccKind" onchange="_ccF.kind=this.value;_ccList()"><option value="">All kinds</option>'+CC_KINDS.map(function(k){return '<option value="'+esc(k)+'"'+(_ccF.kind===k?' selected':'')+'>'+esc(k)+'</option>';}).join("")+'<option value="-"'+(_ccF.kind==="-"?' selected':'')+'>(kind not set)</option></select></div>';
-  h+='<div id="ccList">'+_ccListHTML(u)+'</div></div></div>';
+  h+='<div id="ccList" class="ccscroll">'+_ccListHTML(u)+'</div></div></div>';
   return h;
 }
 function _ccList(){var el=G("ccList");if(el)el.innerHTML=_ccListHTML(_ccUses());}
