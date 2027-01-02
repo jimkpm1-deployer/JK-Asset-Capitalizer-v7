@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://api.github.com; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"/>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"/>
 <meta http-equiv="Pragma" content="no-cache"/>
 <meta http-equiv="Expires" content="0"/>
@@ -721,6 +721,7 @@ body.app-locked .shell * { pointer-events: none !important; }
       <div class="sbi" id="ni-clients"     onclick="goTo('clients')">👥 Client Center</div>
       <div class="sbi" id="ni-security"    onclick="goTo('security')">🔐 Security</div>
       <div class="sbi" id="ni-io"          onclick="goTo('io')">⇅ Import / Export</div>
+      <div class="sbi" id="ni-sync"        onclick="goTo('sync')">☁ Sync devices <span id="sbSync" style="margin-left:4px;font-size:11px;"></span></div>
       <div class="sbi" onclick="closeSB();showStorageDiag()">🗄 Storage Diag</div>
       <div class="sbi" id="ni-help"        onclick="goTo('help')">❓ Help &amp; Guide</div>
       <div class="sbsc" style="margin-top:4px;">Categories</div>
@@ -1265,6 +1266,7 @@ let undoStack=[],undoTmr=null,undoCnt=null;
 let isAuth=false,sessTmr=null,pinEntry="";
 
 function saveAll(){
+  try{if(!_sy.applying&&_syOn())setTimeout(function(){_sySched();},0);}catch(e){} // ☁ send the change to the other devices (session 20)
   try{_exhBulAll();}catch(e){} // ▪ bullet on every Exhibition History line (session 15, Jim)
   try{_serialAll();}catch(e){} // automatic Serial Number (session 17, Jim)
   try{_ccSync();}catch(e){} // Client Center: new owners / locations get a card (session 18, Jim)
@@ -1535,6 +1537,7 @@ async function loadPhotosAndRender(){
     });
   });
   render();
+  try{_syBoot();}catch(e){} // ☁ sync (session 20)
 }
 
 // Helpers
@@ -1585,7 +1588,7 @@ function doUndo(){
 }
 
 // Navigation
-const TITLES={clients:"Client Center",lists:"Lists Management",dash:"Dashboard",list:"All Assets",table:"Inventory Table",consign:"Consignment",framing:"Framing / Restoration",wish:"Wish List",coa:"Private COAs",sold:"Sold Assets",settings:"Field Order",moves:"Allowed Moves",cols:"Manage Columns",security:"Security",io:"Import / Export",help:"Help & Guide",detail:"Asset Detail"};
+const TITLES={sync:"Sync between devices",clients:"Client Center",lists:"Lists Management",dash:"Dashboard",list:"All Assets",table:"Inventory Table",consign:"Consignment",framing:"Framing / Restoration",wish:"Wish List",coa:"Private COAs",sold:"Sold Assets",settings:"Field Order",moves:"Allowed Moves",cols:"Manage Columns",security:"Security",io:"Import / Export",help:"Help & Guide",detail:"Asset Detail"};
 function _applyViewChrome(v){
   document.querySelectorAll(".sbi").forEach(el=>el.classList.remove("on"));
   const ni=G("ni-"+v);if(ni)ni.classList.add("on");
@@ -2192,6 +2195,7 @@ function render(){
   else if(view==="coa")      ct.innerHTML=rCOA();
   else if(view==="lists")    ct.innerHTML=rLists();
   else if(view==="clients")  ct.innerHTML=rClients();
+  else if(view==="sync")     ct.innerHTML=rSync();
   else if(_isCL(view))       ct.innerHTML=rCL(view);
   if(sv)_applyScroll(ct,sv);else if(_wasNewView){_scrollEls(ct).forEach(function(e){e.scrollTop=0;});}
   _lastRenderView=view;
@@ -4121,7 +4125,7 @@ var UNDO_LABELS={coaSaveItem:"COA saved to item",ownerIdSave:"Owner identity",sa
   addCol:"Add column",hideCol:"Hide column",unhideCol:"Unhide column",renameCol:"Rename column",saveListEdit:"Edit dropdown list",resetListDef:"Reset dropdown list",togListCol:"Column on / off",resetListColsUI:"Reset columns",
   delCC:"Delete custom column",renCC:"Rename custom column",setMove:"Allowed move switch",resetMoves:"Allow all moves",togFV:"Field visibility",nudgeF:"Field order",resetFO:"Reset field order",setPerDefault:"Default period",fdDrop:"Field order (drag)",cdD:"Column order (drag)",copyFOAll:"Copy field order to all lists",
   swapPhotos:"Swap photos",clearPhoto:"Remove photo",pickFile:"Photo",snapPhoto:"Photo",openCam:"Photo"};
-var UNDO_KEEP_OUT={acap_bio_v1:1,acap_auth_time:1,acap_lic_v1:1,acap_lic_seen:1,acap_lic_legacy:1,acap_lic_popup:1,acap_devid_v1:1,acap_theme_v1:1,acap_iolog_v1:1,acap_pub_exp_v1:1,acap_pub_del_v1:1,acap_datamod_v1:1,acap_hint:1,acap_datefmt_v1:1,acap_colw_v3:1,acap_ownprint_v1:1,acap_env_v1:1,acap_envtitle_v1:1};
+var UNDO_KEEP_OUT={acap_sync_v1:1,acap_sync_note_v1:1,acap_sync_in_v1:1,acap_bio_v1:1,acap_auth_time:1,acap_lic_v1:1,acap_lic_seen:1,acap_lic_legacy:1,acap_lic_popup:1,acap_devid_v1:1,acap_theme_v1:1,acap_iolog_v1:1,acap_pub_exp_v1:1,acap_pub_del_v1:1,acap_datamod_v1:1,acap_hint:1,acap_datefmt_v1:1,acap_colw_v3:1,acap_ownprint_v1:1,acap_env_v1:1,acap_envtitle_v1:1};
 function _undoKeyOK(k){return k&&k.indexOf("acap_")===0&&k.indexOf("acap_ph_")!==0&&!UNDO_KEEP_OUT[k];}
 function _undoSnap(){var o={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(_undoKeyOK(k))o[k]=localStorage.getItem(k);}return o;}
 function _undoSame(a){var n=0;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(!_undoKeyOK(k))continue;n++;if(a[k]!==localStorage.getItem(k))return false;}return n===Object.keys(a).length;}
@@ -4996,6 +5000,7 @@ function tbMenu(btn,kind){
     it.push(["🔑 Licence",function(){licOpen();}]);
     it.push([dk?"☀️ Day mode":"🌙 Night mode",function(){toggleTheme();}]);
     it.push(["🧮 Calculator",function(){toggleCalc();}]);
+    it.push(["☁ Sync devices",function(){goTo("sync");}]);
     it.push(["🗂 Lists Management",function(){goTo("lists");}]);
     it.push(["👥 Client Center",function(){goTo("clients");}]);
     if(!_isBuyer())it.push(["📜 COA kit",function(){coaKitMenu();}]); // COA kit + Storage just before Help (session 19, Jim)
@@ -5072,14 +5077,14 @@ async function resetMoves(){if(!(await acConfirm("Allow all moves again?","Allow
 function _syncMoveWin(){[["mvSold","sold"],["mvCons","consign"],["mvFram","framing"]].forEach(function(x){var b=G(x[0]);if(b)b.style.display=_mvOK("inventory",x[1])?"":"none";});}
 function openMoveWin(id){confirmId=id;_syncMoveWin();var m=G("mConfirm");if(m)m.style.display="flex";}
 // ---- Help & Guide (session 11, Jim). RULE: update HELP_SECTIONS (and HELP_UPDATED) in the same delivery as any change to buttons or functions.
-var HELP_UPDATED="30 Dec 2026";
-var APP_VERSION="16.14 · 30 Dec 2026"; // shown at the bottom of the ⋯ menu and in Help & Guide — bump it on every delivery
+var HELP_UPDATED="2 Jan 2027";
+var APP_VERSION="17.0 · 2 Jan 2027"; // shown at the bottom of the ⋯ menu and in Help & Guide — bump it on every delivery
 var HELP_SECTIONS=[
 ["🚀","Getting started",
  "<p>Asset Capitalizer keeps your collection in <b>six built-in lists</b>: Inventory, Consignment, Framing / Restoration, Sold, Wish List and Private COAs. You can add <b>your own lists</b> (☰ → <b>🗂 Lists Management</b>), each working like one of these. Use the <b>☰ menu</b> (left) to open a list or page, and the <b>⋯ menu</b> (top right) for app settings.</p>"
 +"<ul><li>Your data is saved <b>on this device only</b>, inside the browser. Nothing is sent to the internet.</li><li>To use the same data on another device, make a <b>📦 JSON backup</b> and open it there (see <i>Backups</i>).</li><li>The app works <b>offline</b> once it has been opened online one time.</li><li>On a phone, <b>Back</b> first closes an open menu or window; otherwise the app asks <i>Leave Asset Capitalizer?</i>: <b>Leave</b> closes the app, <b>Cancel</b> stays.</li><li><b>↶ Undo</b> (next to 💾 Save; <b>Ctrl+Z</b> on PC) reverses the <b>last action</b> that changed your data or settings — edits, deletes, moves, marks, photos, columns, field order, a restored backup… The app keeps the <b>last 10 actions</b> until it is closed. It asks first, then reloads with everything as it was before (prices hidden again). The button is grey when there is nothing to undo; hold the mouse over it to see what it would undo.</li><li>On a phone or tablet, every filled date box has a small <b>✕</b> inside it: tap it to clear the date (the PC date picker already has its own Clear).</li><li><b>App version</b>: shown at the bottom of the <b>⋯</b> menu and at the end of this guide. After an update, check it on each device.</li><li><b>This guide</b>: type in the search box at the top to find a word in every section; <b>Expand all / Collapse all</b> opens or closes every section.</li><li>Questions before an action (delete, hide a column, remove marks…) open in the app\'s own <b>Asset Capitalizer</b> window: the right button names the action (red = deleting), <b>Cancel</b> changes nothing. <b>Enter</b> = the action, <b>Esc</b> or phone <b>Back</b> = Cancel.</li></ul>"],
 ["🧭","The header (top bar)",
- "<ul><li><b>☰</b> opens the left menu (pages and lists).</li><li><b>Emblem</b> (top left), <b>owner name</b> or <b>full logo</b> (centre): click any of them to go to the <b>Dashboard</b>.</li><li><b>Scan</b>: scan a QR sticker with the camera to open its item.</li><li><b>💾 Save</b>: saves now on this device (the app also saves by itself). It is not a backup file: for that use 📦 JSON Backup.</li><li><b>＋</b>: add a new item (on pages that are not lists).</li><li><b>⋯</b>: Owner identity, Licence, Night / Day mode, Date format (tap it to see the choices), Calculator, 🗂 Lists Management, 👥 Client Center, 📜 COA kit, Storage and Help; the app version is at the bottom. Touch anywhere outside the menu to close it (that touch only closes the menu; it doesn't press anything underneath).</li></ul>"
+ "<ul><li><b>☰</b> opens the left menu (pages and lists).</li><li><b>Emblem</b> (top left), <b>owner name</b> or <b>full logo</b> (centre): click any of them to go to the <b>Dashboard</b>.</li><li><b>Scan</b>: scan a QR sticker with the camera to open its item.</li><li><b>💾 Save</b>: saves now on this device (the app also saves by itself). It is not a backup file: for that use 📦 JSON Backup.</li><li><b>＋</b>: add a new item (on pages that are not lists).</li><li><b>⋯</b>: Owner identity, Licence, Night / Day mode, Date format (tap it to see the choices), Calculator, ☁ Sync devices, 🗂 Lists Management, 👥 Client Center, 📜 COA kit, Storage and Help; the app version is at the bottom. Touch anywhere outside the menu to close it (that touch only closes the menu; it doesn't press anything underneath).</li></ul>"
 +"<p>On a phone the page name, Save, ＋ and ⋯ sit on the second line.</p>"],
 ["👤","Owner identity (emblem, name, full logo)",
  "<p>⋯ → <b>Owner identity</b>.</p><ul><li><b>Emblem</b> (optional): a small square picture at the top left.</li><li><b>Centre</b>: choose <b>one</b>: your <b>owner name</b> as text, or a <b>full logo</b> (a picture that already contains your name).</li><li>Pictures: <b>JPEG, PNG or TIFF</b>. PNG and TIFF keep a transparent background. Upload large TIFF files on a PC.</li><li>The name is still used for the browser tab title even when the full logo is shown.</li><li>All of this is kept in your JSON backups.</li></ul>"],
@@ -5120,6 +5125,8 @@ var HELP_SECTIONS=[
  "<ul><li>Each item has its own QR code; it never changes, even when the item moves to another list.</li><li><b>Scan</b> (top bar): point the camera at a QR sticker (old github.io stickers and verify.jeankhalife.com ones both work) to open the item. If the same item is found in two lists, a warning tells you.</li><li>The Asset Detail page saves the QR as <b>JPEG / PNG</b>; QR stickers, QR Verify and the QR letter are in its <b>🖨 Print ▾</b>. Its <b>Public page</b> setting: <i>Follow list setting</i>, <i>Force public</i> or <i>Force private</i> for that item only. Wish List items have no QR tools.</li><li>Import / Export → <b>Public QR pages</b>: choose which lists are public (the Wish List never is), then <b>Export only new / changed</b> and upload the ZIP to the verify site. <b>Export everything</b> rebuilds every public page (after many changes, or to start the repo again); <i>only new / changed</i> is the normal one. A public item moved to Inventory or Framing becomes private automatically (unless that list is itself switched public); after the next export and upload its scan shows the private message.</li><li>Its photo stays in the repo (uploads can\'t delete files). The export then opens <b>🗑 Photos to delete from the repo</b> (also a button in the Public QR pages box until done): delete those files on GitHub and tick ✓ Deleted.</li><li><b>✉ Envelope Stickers</b> (Sold and Private COAs: 🖨 Print &amp; QR ▾, also ★ marked; one item: detail page 🖨 Print ▾): Foundation logo, the owner’s name (Owner Name, or Location if there is none) and the QR reference. <b>Step 1</b> (the same for all, one sheet = one size): size <b>A</b> (99.1 × 38.1 mm, 14 per A4 — Avery L7163/J8163) or <b>B</b> (99.1 × 67.7 mm, 8 per A4 — Avery L7165/J8165), the “CERTIFICATE OF AUTHENTICITY” line, and how many labels of the first sheet are already used. <b>Then one step per sticker</b> with a live preview: the <b>title</b> (Mr., Mrs., Ms., Dr., M/s… or Other), the <b>name</b> as printed (changing it here does not change the item), the certificate line, and <i>Print this sticker</i> (untick to leave it out). <i>Use this title … for the next stickers</i> saves time. <b>Same person</b>: items whose owner name is the same (title, capitals and punctuation ignored) get <b>one sticker listing all their QR ids</b>; untick <i>One sticker for all</i> in that step to print one each. The title is remembered for that name next time. Print at 100 % / Actual size, margins None. Items without a name are listed and left out.</li><li>The <b>All QR codes list (CSV)</b> and <b>_private_index</b> files are private: never upload them.</li></ul><p class=\"hlpnote\">In buyer copies this part shows samples only.</p>"],
 ["🖼","Photos",
  "<ul><li>Two photos per item; choose which one is the default (used on stickers and public pages).</li><li>In every list (Inventory included), <b>clicking a photo shows it full size</b>; click again to close. To add or change a photo, open the item with <b>✏ Edit</b>.</li><li>Import / Export → <b>🖼 Photos</b>: replace many photos at once from files named like <i>007 Title 1977, oil on canvas, 50x50cm.jpg</i> (007 = item AST-007).</li></ul>"],
+["☁","Sync between devices",
+ "<p>With ☁ Sync on, a change made on one device (PC, phone…) reaches your other devices by itself, and they can notify you.</p><ul><li><b>What is synced</b>: the items of every list with their photos, your own lists, the 👥 Client Center, the settings (columns, field order, drop-down lists, allowed moves…) and all the <b>QR public / private</b> choices (the list switches, each item’s own setting, its QR code, and the public QR export memory, so “Export only new / changed” and the photos to delete work from any device). <b>Not synced</b>: login password, PIN, fingerprint, licence, ↶ Undo, night / day mode, column widths and grid columns (each device keeps its own).</li><li><b>Private and locked</b>: everything leaves the device locked with your <b>sync password</b> (AES-256) and is kept in your <b>private</b> GitHub store <code>jk-asset-data</code>. Without the password the files can’t be read. Every sync is saved in its history, so an earlier state can be brought back.</li><li><b>Turn it on</b> (once per device): ☰ → <b>☁ Sync devices</b> → <b>Turn on sync on this device</b>, type the sync password and a name for the device (PC, Phone…). On a second device choose <b>Use the synced data</b> (recommended: it gets exactly the same lists) or Cancel to merge.</li><li><b>How it works</b>: the app sends a change a few seconds after you save, fetches the other devices’ changes when it opens, when it comes back to the screen and every 30 seconds, and shows “☁ N changes from your other devices: …”. Nothing is fetched while an edit window or a box is open: it waits until you finish. When both devices changed <b>different</b> items, both changes are kept; the <b>same</b> item changed on both → the newest edit (Updated date) wins; an edit wins over a delete. Offline, the app keeps working and catches up when the internet is back. The ☁ mark in the menu shows ✓ (up to date), ↻ (syncing) or ⚠ (a problem: see the Sync page). <b>↻ Sync now</b> syncs at once.</li><li><b>🔔 Notifications</b>: on the Sync page, <b>Notify me of changes from my other devices</b> (allow notifications when asked). About 2 minutes after you stop editing on one device (or when you leave the app), your other devices get a notification naming the changes, e.g. “Edited: RED (AST-002) · Moved: BLUE → Consignment · QR page made private: GREEN”. Tap it to open the app. PC: Chrome or Edge (works while the browser runs). Android: as usual. iPhone / iPad: only when the app was added to the Home Screen from Safari and opened from there.</li><li><b>Last changes received</b> are listed on the Sync page. <b>Turn off on this device</b> stops it there (the data stays).</li><li>A 📦 JSON backup is still the safest copy to keep: restoring one on a device with sync on sends that restored data to your other devices.</li></ul>"],
 ["💾","Backups, Import and Export",
  "<ul><li><b>📦 JSON Backup</b> (Import / Export page) is the <b>only complete backup</b>: all lists (your own lists from 🗂 Lists Management too, hidden ones included), the 👥 Client Center cards (with roles and kinds), your customised drop-down lists (Categories, Conditions, Mediums, Framed?), renamed columns, the date format, the All Assets grid columns, the Envelope Sticker settings and titles, photos, settings, owner identity. A backup made before version 16.4 has no own lists: importing it keeps the own lists already on the device. <b>Not in the backup</b> (each device keeps its own): login password, PIN and fingerprint sign-in, the licence key, the 📜 COA kit, Undo history, Import / Export dates, the public QR export memory, night / day mode. Make one regularly and keep it safe.</li><li><b>🔒 Password-protected backup</b>: the backup asks for a <b>backup password</b> (at least 8 characters, typed twice) and saves <b>assets_backup_protected.json</b>, encrypted with AES-256: without the password nobody can read it. <b>Write the password down and keep it safe — a lost backup password cannot be recovered.</b> <i>Save without password</i> is still possible (after a warning) but anyone with the file can read it.</li><li><b>Import</b> of a protected backup asks for its password (5 tries). Old unprotected backups still import as before.</li><li><b>Import</b> a JSON backup to restore it (on this or another device). The app warns you if the file is <b>older</b> than your current data.</li><li><b>CSV backup — all data</b>: one table with every item of every list (no photos), handy for Excel. <b>Export CSV</b> buttons give one list at a time; <b>Import CSV</b> adds items to the Inventory from a CSV table.</li><li>Under each button, <i>Last: …</i> shows when you last used it on this device.</li></ul>"],
 ["⚖️","Legal Info",
@@ -5529,6 +5536,204 @@ function clientCSV(){var u=_ccUses(),q=function(v){v=String(v==null?"":v);return
 // Owner Contact filled from the owner's card (phone · email) when it is empty
 document.addEventListener("change",function(e){var t=e.target;if(!t||t.name!=="ownerName"||!t.closest||!t.closest("form,.fgrid,#CT"))return;var c=_ccByName(t.value);if(!c||!(c.phone||c.email))return;
   var oc=document.querySelector('[name="ownerContact"]');if(oc&&!oc.value.trim()){oc.value=[c.phone,c.email].filter(Boolean).join(" · ");oc.dispatchEvent(new Event("input",{bubbles:true}));toast("Owner Contact filled from the card "+c.ref,"i");}},true);
+// ===== ☁ Sync between devices (session 20, Jim) — Loto-style: encrypted files in the PRIVATE repo jimkpm1-deployer/jk-asset-data =====
+// • The GitHub token reaches the devices locked: the app repo's workflow seals secret ACAP_SYNC with secret ACAP_KEY (the sync password) into ./sync.enc.
+// • Everything leaves the device encrypted with the sync password (PBKDF2-SHA256 600 000, salt "acap-sync-v1", AES-256-GCM, gzip): state.enc (items of every list,
+//   Client Center, shared settings, photo fingerprints), ph/<hash>.enc (one file per photo, content-addressed), subs/<device>.enc (push address), notify.enc (change list).
+// • Item-by-item 3-way merge against the last synced state (IndexedDB acap_sync/base): a change on one side wins; both changed → newer updatedAt (same day: this device); edit beats delete.
+// • After an editing burst (2 min quiet, or the app hidden) notify.enc is committed: the data repo's workflow sends a web push naming the changes to the OTHER devices.
+// • Device-only (never synced): login / PIN / fingerprint, licence, undo, import-export dates, theme, calculator, print ticks, column widths / row height / grid columns, the sync settings.
+//   QR public / private IS synced (list switches acap_pub_v3, item pubOverride / pubAuto / qrToken, export memory acap_pub_exp_v1 + photos to delete acap_pub_del_v1).
+var SYNC_REPO="jimkpm1-deployer/jk-asset-data",SYNC_BRANCH="main",SYNC_SALT="acap-sync-v1";
+var SYNC_VAPID="BD-pdlixO_DLikN0IP-2WJtZ7CFquWlx7CMHv8jB1aBa84fJLRcMSsZMpQnN9bTapHKo9hMrdunwKqt8oz9n98E";
+var SYNC_SKIP=/^acap_(auth|lic|bio_v1|devid_v1|theme_v1|iolog_v1|datamod_v1|hint|calc_pos|ownprint_v1|colw_v3|rowh_v3|gridcols_v3|undo|has_data|test|assets_bak|sync|txt_|ph_|assets_v3$|consign_v3$|framing_v3$|sold_v3$|wish_v3$|coa_v3$|clients_v1$|cl_[a-z0-9]+_v3$)/;
+var SYNC_QUIET=120000,SYNC_POLL=30000;
+var _sy={run:false,again:false,t:null,key:null,tok:null,repo:null,err:"",busy:"",pend:[],pendT:null,applying:false,lastPoll:0};
+function _syCfg(){var c=LS.get("acap_sync_v1",null);return c&&typeof c==="object"?c:{};}
+function _sySetCfg(c){LS.set("acap_sync_v1",c);}
+function _syOn(){return !!_syCfg().on;}
+function _syApi(){try{if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){var o=localStorage.getItem("acap_sync_api_test");if(o)return o;}}catch(e){}return "https://api.github.com";}
+function _syIdb(){return new Promise(function(y,n){var r=indexedDB.open("acap_sync",1);r.onupgradeneeded=function(){r.result.createObjectStore("k");};r.onsuccess=function(){y(r.result);};r.onerror=function(){n(r.error);};});}
+async function _syGet(k){var d=await _syIdb();try{return await new Promise(function(y,n){var t=d.transaction("k","readonly"),q=t.objectStore("k").get(k);q.onsuccess=function(){y(q.result);};q.onerror=function(){n(q.error);};});}finally{d.close();}}
+async function _syPut(k,v){var d=await _syIdb();try{await new Promise(function(y,n){var t=d.transaction("k","readwrite");t.objectStore("k").put(v,k);t.oncomplete=y;t.onerror=t.onabort=function(){n(t.error);};});}finally{d.close();}}
+async function _syDel(k){var d=await _syIdb();try{await new Promise(function(y,n){var t=d.transaction("k","readwrite");t.objectStore("k").delete(k);t.oncomplete=y;t.onerror=t.onabort=function(){n(t.error);};});}finally{d.close();}}
+// --- crypto (same format as the workflows: iv(12) + AES-GCM(gzip(utf8)))
+async function _syKeyFrom(pw){var m=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",iterations:600000,salt:new TextEncoder().encode(SYNC_SALT)},m,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);}
+async function _syZ(u8,dec){var s=new Blob([u8]).stream().pipeThrough(dec?new DecompressionStream("gzip"):new CompressionStream("gzip"));return new Uint8Array(await new Response(s).arrayBuffer());}
+async function _syEnc(str,k){var iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},k||_sy.key,await _syZ(new TextEncoder().encode(str)))),o=new Uint8Array(12+c.length);o.set(iv);o.set(c,12);return o;}
+async function _syDec(u8,k){var p=await crypto.subtle.decrypt({name:"AES-GCM",iv:u8.slice(0,12)},k||_sy.key,u8.slice(12));return new TextDecoder().decode(await _syZ(new Uint8Array(p),true));}
+function _syB64(u8){var s="",i;for(i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s);}
+function _syU8(b64){var s=atob(String(b64).replace(/\s/g,"")),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;}
+function _syStable(o){if(o===undefined)return undefined;if(o===null||typeof o!=="object")return JSON.stringify(o);if(Array.isArray(o))return "["+o.map(function(x){var v=_syStable(x);return v===undefined?"null":v;}).join(",")+"]";
+  return "{"+Object.keys(o).sort().filter(function(k){return o[k]!==undefined;}).map(function(k){return JSON.stringify(k)+":"+_syStable(o[k]);}).join(",")+"}";}
+var _syHC=new Map();
+async function _syHash(str){if(_syHC.has(str))return _syHC.get(str);var b=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(str))),h="";for(var i=0;i<16;i++)h+=b[i].toString(16).padStart(2,"0");_syHC.set(str,h);return h;}
+// --- GitHub git-data API
+async function _gh(method,path,body){
+  var r=await fetch(_syApi()+"/repos/"+(_sy.repo||SYNC_REPO)+path,{method:method,cache:"no-store",headers:Object.assign({"Authorization":"Bearer "+_sy.tok,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"},body?{"Content-Type":"application/json"}:{}),body:body?JSON.stringify(body):undefined});
+  if(!r.ok){var e=new Error("GitHub answered "+r.status);e.status=r.status;try{e.body=await r.text();}catch(x){}throw e;}
+  return r.status===204?null:r.json();}
+async function _syHead(){try{var r=await _gh("GET","/git/ref/heads/"+SYNC_BRANCH);return r.object.sha;}catch(e){if(e.status===404||e.status===409)return null;throw e;}}
+async function _syInitRepo(){await _gh("PUT","/contents/README.md",{message:"Start the encrypted data of Asset Capitalizer",content:btoa("Encrypted data of Asset Capitalizer by JK. Do not edit these files by hand.\n"),branch:SYNC_BRANCH});return _syHead();}
+async function _syTree(sha){var c=await _gh("GET","/git/commits/"+sha),t=await _gh("GET","/git/trees/"+c.tree.sha+"?recursive=1"),m={};(t.tree||[]).forEach(function(x){if(x.type==="blob")m[x.path]=x.sha;});return {tree:c.tree.sha,files:m};}
+async function _syBlob(sha){var b=await _gh("GET","/git/blobs/"+sha);return _syU8(b.content);}
+async function _syCommit(head,treeBase,changes,msg){ // changes: [{path,u8}|{path,del:1}]
+  var tree=[];for(var i=0;i<changes.length;i++){var c=changes[i];if(c.del){tree.push({path:c.path,mode:"100644",type:"blob",sha:null});continue;}
+    var b=await _gh("POST","/git/blobs",{content:_syB64(c.u8),encoding:"base64"});tree.push({path:c.path,mode:"100644",type:"blob",sha:b.sha});}
+  var t=await _gh("POST","/git/trees",{base_tree:treeBase,tree:tree}),cm=await _gh("POST","/git/commits",{message:msg,tree:t.sha,parents:[head]});
+  await _gh("PATCH","/git/refs/heads/"+SYNC_BRANCH,{sha:cm.sha,force:false});return cm.sha;}
+// --- local state
+function _syLists(){return [["inventory",assets],["consign",consignAssets],["framing",framingAssets],["sold",soldAssets],["wish",wishAssets],["coa",coaAssets]].concat(CLD.map(function(d){return [d.k,_LA(d.k)];}));}
+async function _syLocal(){var S={v:1,items:{},keys:{},clients:{},ph:{}},data={};
+  var L=_syLists();for(var li=0;li<L.length;li++){var l=L[li][0],arr=L[li][1]||[];for(var i=0;i<arr.length;i++){var a=arr[i];if(!a||!a.id)continue;var r=Object.assign({},a);delete r.photo;delete r.photo2;
+    var key=S.items[a.id]?a.id+"@"+l:a.id;S.items[key]={l:l,v:r};
+    var ps=[["1",a.photo||_photoCache[a.id]],["2",a.photo2||_photoCache2[a.id]]];for(var p=0;p<2;p++){var v=ps[p][1];if(typeof v==="string"&&v.indexOf("data:")===0){var h=await _syHash(v);S.ph[key+"|"+ps[p][0]]=h;data[h]=v;}}}}
+  CLIENTS.forEach(function(c){if(c&&c.ref)S.clients[c.ref]=c;});
+  for(var j=0;j<localStorage.length;j++){var k=localStorage.key(j);if(!k||k.indexOf("acap_")!==0||SYNC_SKIP.test(k))continue;S.keys[k]=localStorage.getItem(k);}
+  return {S:S,data:data};}
+function _syM3(B,Lo,R,pick){var out={},ks={};[B||{},Lo||{},R||{}].forEach(function(o){Object.keys(o).forEach(function(k){ks[k]=1;});});
+  Object.keys(ks).forEach(function(k){var b=B?B[k]:undefined,l=Lo?Lo[k]:undefined,r=R?R[k]:undefined,sb=_syStable(b),sl=_syStable(l),sr=_syStable(r),v;
+    if(sl===sr)v=l;else if(sl===sb)v=r;else if(sr===sb)v=l;else v=pick(l,r,k);if(v!==undefined)out[k]=v;});return out;}
+function _syPickItem(l,r){if(l===undefined)return r;if(r===undefined)return l;var a=String((l.v&&l.v.updatedAt)||""),b=String((r.v&&r.v.updatedAt)||"");return b>a?r:l;} // edit beats delete; newer date wins; same day: this device
+function _syMerge(B,Lo,R){B=B||{};return {v:1,items:_syM3(B.items,Lo.items,R.items,_syPickItem),clients:_syM3(B.clients,Lo.clients,R.clients,function(l,r){return l!==undefined?l:r;}),
+  keys:_syM3(B.keys,Lo.keys,R.keys,function(l,r){return l!==undefined?l:r;}),ph:_syM3(B.ph,Lo.ph,R.ph,function(l,r){return l!==undefined?l:r;})};}
+// --- change list (in-app message + notification): named, QR public / private included
+function _syNm(e){var v=e&&e.v||{};return (v.name||"Untitled")+" ("+(v.id||"?")+")";}
+function _syChanges(A,Z){var out=[],ka={};[A.items||{},Z.items||{}].forEach(function(o){Object.keys(o).forEach(function(k){ka[k]=1;});});
+  Object.keys(ka).forEach(function(k){var a=A.items&&A.items[k],z=Z.items&&Z.items[k];if(_syStable(a)===_syStable(z))return;
+    if(!a){out.push("Added: "+_syNm(z)+" → "+_lname(z.l));return;}if(!z){out.push("Deleted: "+_syNm(a)+" from "+_lname(a.l));return;}
+    if(a.l!==z.l){out.push("Moved: "+_syNm(z)+" → "+_lname(z.l));return;}
+    var pa=a.v.pubOverride||"",pz=z.v.pubOverride||"";if(pa!==pz&&pz){out.push("QR page made "+(pz==="on"?"public":"private")+": "+_syNm(z));}
+    var ra=_syStable(Object.assign({},a.v,{pubOverride:0,pubAuto:0,updatedAt:0})),rz=_syStable(Object.assign({},z.v,{pubOverride:0,pubAuto:0,updatedAt:0}));if(ra!==rz||(pa===pz))out.push("Edited: "+_syNm(z));});
+  var kp={};Object.keys(A.ph||{}).concat(Object.keys(Z.ph||{})).forEach(function(k){if((A.ph||{})[k]!==(Z.ph||{})[k]){var id=k.split("|")[0];if(A.items&&A.items[id]&&Z.items&&Z.items[id]&&_syStable(A.items[id])===_syStable(Z.items[id]))kp[id]=1;}});
+  Object.keys(kp).forEach(function(id){out.push("Photo changed: "+_syNm(Z.items[id]));});
+  var kc={};[A.clients||{},Z.clients||{}].forEach(function(o){Object.keys(o).forEach(function(k){kc[k]=1;});});
+  Object.keys(kc).forEach(function(k){var a=A.clients&&A.clients[k],z=Z.clients&&Z.clients[k];if(_syStable(a)===_syStable(z))return;out.push((!a?"Client added: ":!z?"Client deleted: ":"Client edited: ")+(z||a).name+" ("+k+")");});
+  var ks={};[A.keys||{},Z.keys||{}].forEach(function(o){Object.keys(o).forEach(function(k){ks[k]=1;});});var sc=[];
+  Object.keys(ks).forEach(function(k){if((A.keys||{})[k]===(Z.keys||{})[k])return;sc.push(k);});
+  if(sc.indexOf("acap_pub_v3")>=0)out.push("QR public lists changed");
+  var other=sc.filter(function(k){return k!=="acap_pub_v3"&&k!=="acap_pub_exp_v1"&&k!=="acap_pub_del_v1";});if(other.length)out.push("Settings changed ("+other.length+")");
+  if(sc.indexOf("acap_pub_exp_v1")>=0||sc.indexOf("acap_pub_del_v1")>=0)out.push("Public QR export updated");
+  return out;}
+// --- apply a merged state to this device
+function _syBusyUI(){if(view==="form"||document.querySelector(".acdlg,#mCC,td.editing,.tdin input,.tdin select,.tdin textarea"))return true; // typing or a window open: wait
+  return Array.prototype.some.call(document.querySelectorAll(".mbg"),function(m){return m.offsetParent!==null||getComputedStyle(m).display!=="none";});}
+async function _syApply(M,Lo,data,files){
+  var need={};Object.keys(M.ph).forEach(function(k){var h=M.ph[k];if(!data[h])need[h]=1;});
+  for(var h in need){var sha=files["ph/"+h+".enc"];if(!sha)continue;try{data[h]=await _syDec(await _syBlob(sha));}catch(e){console.warn("photo sync",h,e);}}
+  var keysCh=false;Object.keys(M.keys).forEach(function(k){if(Lo.keys[k]!==M.keys[k]){try{localStorage.setItem(k,M.keys[k]);}catch(e){}keysCh=true;}});
+  Object.keys(Lo.keys).forEach(function(k){if(!(k in M.keys)){try{localStorage.removeItem(k);}catch(e){}keysCh=true;}});
+  var itemsCh=_syStable(M.items)!==_syStable(Lo.items)||_syStable(M.ph)!==_syStable(Lo.ph),cliCh=_syStable(M.clients)!==_syStable(Lo.clients);
+  if(keysCh){try{_listsRefresh();}catch(e){}}
+  if(itemsCh){var byL={};Object.keys(M.items).forEach(function(k){var e=M.items[k];var a=Object.assign({},e.v),p1=M.ph[k+"|1"],p2=M.ph[k+"|2"];
+      if(p1&&data[p1]){a.photo=data[p1];_photoCache[a.id]=data[p1];}else{delete a.photo;}if(p2&&data[p2]){a.photo2=data[p2];_photoCache2[a.id]=data[p2];}else{delete a.photo2;}
+      (byL[e.l]=byL[e.l]||[]).push(a);});
+    var seen={};_syLists().forEach(function(x){seen[x[0]]=1;var arr=x[1];arr.length=0;(byL[x[0]]||[]).forEach(function(a){arr.push(a);});});
+    Object.keys(byL).forEach(function(l){if(!seen[l]&&_isCL(l)){CLA[l]=byL[l];}});
+    var ids={};Object.keys(M.items).forEach(function(k){var e=M.items[k];ids[e.v.id]=ids[e.v.id]||{};if(M.ph[k+"|1"])ids[e.v.id][1]=1;if(M.ph[k+"|2"])ids[e.v.id][2]=1;});
+    Object.keys(_photoCache).forEach(function(id){if(!(ids[id]&&ids[id][1])){delete _photoCache[id];try{deletePhoto(id);}catch(e){}}});
+    Object.keys(_photoCache2).forEach(function(id){if(!(ids[id]&&ids[id][2])){delete _photoCache2[id];try{deletePhoto2(id);}catch(e){}}});}
+  if(cliCh){CLIENTS.length=0;Object.keys(M.clients).sort().forEach(function(r){CLIENTS.push(M.clients[r]);});_ccSave();}
+  if(itemsCh||cliCh||keysCh){_sy.applying=true;try{saveAll();}finally{_sy.applying=false;}}
+  return {keysCh:keysCh,any:itemsCh||cliCh||keysCh};}
+// --- one sync round
+async function _syRound(){
+  var cfg=_syCfg();if(!cfg.on||!_sy.key||!_sy.tok)return;
+  if(licReadOnly()){_sy.err="Read-only licence: sync paused";_syUI();return;}
+  if(_syBusyUI()){_sySched(8000);return;}
+  var base=await _syGet("base")||null,head=await _syHead();if(!head)head=await _syInitRepo();
+  var loc=await _syLocal(),Lo=loc.S,data=loc.data;
+  if(base&&base.sha===head&&_syStable(base.S)===_syStable(Lo)){_sy.err="";cfg.last=Date.now();_sySetCfg(cfg);_syUI();return;}
+  var T=await _syTree(head),R=null;
+  if(T.files["state.enc"]){R=JSON.parse(await _syDec(await _syBlob(T.files["state.enc"])));}
+  var B=base?base.S:null;
+  if(!B&&R&&cfg.join==="replace")B=Lo; // first time on a second device, "use the synced data": every difference comes from the other devices
+  var M=R?_syMerge(B,Lo,R):Lo;
+  var incoming=_syChanges(Lo,M),outgoing=R?_syChanges(R,M):_syChanges({},M);
+  var ap=await _syApply(M,Lo,data,T.files);
+  if(!R||_syStable(M)!==_syStable(R)){
+    var ch=[],have=T.files,used={};Object.keys(M.ph).forEach(function(k){used[M.ph[k]]=1;});
+    for(var h in used){if(!have["ph/"+h+".enc"]&&data[h])ch.push({path:"ph/"+h+".enc",u8:await _syEnc(data[h])});}
+    Object.keys(have).forEach(function(p){var m=p.match(/^ph\/([0-9a-f]+)\.enc$/);if(m&&!used[m[1]])ch.push({path:p,del:1});});
+    ch.push({path:"state.enc",u8:await _syEnc(JSON.stringify(M))});
+    try{head=await _syCommit(head,T.tree,ch,"Sync from "+(cfg.name||"a device"));}
+    catch(e){if(e.status===422||e.status===409){_sy.again=true;return;}throw e;}
+    if(outgoing.length&&R)_syQueue(outgoing);} // the very first upload announces nothing
+  await _syPut("base",{S:M,sha:head});delete cfg.join;cfg.last=Date.now();_sy.err="";_sySetCfg(cfg);
+  if(incoming.length){toast("☁ "+incoming.length+" change"+(incoming.length>1?"s":"")+" from your other devices: "+incoming.slice(0,3).join(" · ")+(incoming.length>3?" …":""),"i",7000);
+    LS.set("acap_sync_in_v1",{at:Date.now(),lines:incoming.slice(0,40)});}
+  if(ap.keysCh&&!_syBusyUI()){try{sessionStorage.setItem("acap_sync_view",view);}catch(e){}location.reload();return;}
+  if(ap.any)render();
+  _syUI();}
+async function _syRun(){if(_sy.run){_sy.again=true;return;}_sy.run=true;_sy.busy="Syncing…";_syUI();
+  try{for(var n=0;n<4;n++){_sy.again=false;await _syRound();if(!_sy.again)break;}}
+  catch(e){console.warn("sync",e);_sy.err=e.status===401||e.status===403?"GitHub refused the key (token expired or without access to "+SYNC_REPO+")":e.status===404?"The data repo "+SYNC_REPO+" was not found (or the token has no access)":navigator.onLine===false?"Offline: will sync when back online":"Sync failed: "+(e.message||e);}
+  finally{_sy.run=false;_sy.busy="";_syUI();}}
+function _sySched(ms){if(!_syOn()||!_sy.key)return;clearTimeout(_sy.t);_sy.t=setTimeout(_syRun,ms==null?4000:ms);}
+async function _syPoll(){if(!_syOn()||!_sy.key||!_sy.tok||_sy.run||document.hidden)return;try{var base=await _syGet("base"),h=await _syHead();if(!base||h!==base.sha)_sySched(0);}catch(e){}}
+// --- notifications to the other devices (data repo workflow sends the web push)
+function _syQueue(lines){_sy.pend=_sy.pend.concat(lines);LS.set("acap_sync_note_v1",_sy.pend);clearTimeout(_sy.pendT);_sy.pendT=setTimeout(_syNotify,SYNC_QUIET);}
+async function _syNotify(){clearTimeout(_sy.pendT);var p=_sy.pend.length?_sy.pend:(LS.get("acap_sync_note_v1",null)||[]);if(!p.length||!_sy.key||!_sy.tok)return;
+  var cfg=_syCfg(),uniq=p.filter(function(x,i){return p.indexOf(x)===i;});
+  try{var head=await _syHead(),T=await _syTree(head);
+    await _syCommit(head,T.tree,[{path:"notify.enc",u8:await _syEnc(JSON.stringify({from:cfg.name||"a device",dev:cfg.dev,at:Date.now(),lines:uniq.slice(0,60),n:uniq.length}))}],"Notify the other devices");
+    _sy.pend=[];LS.set("acap_sync_note_v1",[]);}catch(e){if(e.status===422||e.status===409)_sy.pendT=setTimeout(_syNotify,5000);}}
+function _syB64u(s){s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";return _syU8(s);}
+async function syncNotifOn(){if(!("serviceWorker" in navigator)||!("PushManager" in window)){await acAlert("This browser can’t receive notifications here.\n\nOn an iPhone / iPad: add the app to the Home Screen from Safari (Share → Add to Home Screen), open it from there, then turn notifications on.");return;}
+  try{var perm=await Notification.requestPermission();if(perm!=="granted"){toast("Notifications not allowed on this device","e",6000);return;}
+    var reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:_syB64u(SYNC_VAPID)});
+    var cfg=_syCfg(),head=await _syHead()||await _syInitRepo(),T=await _syTree(head);
+    await _syCommit(head,T.tree,[{path:"subs/"+cfg.dev+".enc",u8:await _syEnc(JSON.stringify({name:cfg.name,sub:sub.toJSON(),at:Date.now()}))}],"Notifications on for "+(cfg.name||"a device"));
+    cfg.notif=1;_sySetCfg(cfg);render();toast("🔔 This device will be told about changes made on your other devices","s",6000);}
+  catch(e){await acAlert("Notifications could not be turned on: "+(e.message||e));}}
+async function syncNotifOff(){var cfg=_syCfg();try{var reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe();}catch(e){}
+  try{var head=await _syHead(),T=await _syTree(head);if(T.files["subs/"+cfg.dev+".enc"])await _syCommit(head,T.tree,[{path:"subs/"+cfg.dev+".enc",del:1}],"Notifications off for "+(cfg.name||"a device"));}catch(e){}
+  delete cfg.notif;_sySetCfg(cfg);render();toast("🔕 Notifications off on this device","s");}
+// --- turn on / off
+async function _syLink(k){var r=await fetch("./sync.enc?"+Date.now(),{cache:"no-store"});if(!r.ok){var e=new Error("nolink");e.nolink=1;throw e;}
+  var j=JSON.parse(await _syDec(new Uint8Array(await r.arrayBuffer()),k));return {tok:j.t||j.token,repo:j.r||SYNC_REPO};}
+async function syncTurnOn(){
+  var pw=await acDialog({msg:"☁ Sync between devices\n\nType the sync password (the one saved as ACAP_KEY on GitHub).",input:{type:"password",value:""},ok:"Continue"});
+  if(pw===null||pw===false||pw===undefined)return;pw=String(pw).trim();if(pw.length<12){await acAlert("The sync password has at least 12 characters.");return;}
+  toast("Checking the password…","i",8000);var k=await _syKeyFrom(pw),lk;
+  try{lk=await _syLink(k);}catch(e){await acAlert(e.nolink?"The sync key is not published yet (sync.enc is missing).\n\nFinish the set-up on GitHub first (Help & Guide → ☁ Sync between devices).":"This is not the sync password.");return;}
+  var nm=await acPrompt("Name of this device (shown in the notifications of your other devices)",/Android|iPhone|iPad/i.test(navigator.userAgent)?"Phone":"PC","Save");if(nm===null)return;nm=String(nm).trim().slice(0,30)||"Device";
+  _sy.key=k;_sy.tok=lk.tok;_sy.repo=lk.repo;
+  var head;try{head=await _syHead();}catch(e){_sy.key=null;_sy.tok=null;await acAlert("GitHub refused the key ("+(e.status||e.message)+"). Check the ACAP_SYNC token: access to "+SYNC_REPO+", Contents read and write.");return;}
+  var join="";if(head){var T=await _syTree(head);if(T.files["state.enc"]){
+    join=(await acConfirm("Your other devices already synced data.\n\nUse the synced data on this device? (recommended: this device’s lists, clients and settings become exactly the synced ones)\n\nCancel = merge: items only on this device are added, and for items on both the newest edit wins.","Use the synced data"))?"replace":"merge";}}
+  await _syPut("key",k);await _syPut("link",{tok:await _syEnc(lk.tok,k),repo:lk.repo});await _syDel("base");
+  var cfg={on:1,dev:_syCfg().dev||("d"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),name:nm};if(join)cfg.join=join;_sySetCfg(cfg);
+  toast("☁ Sync is on for this device","s");render();_sySched(100);}
+async function syncTurnOff(){if(!(await acConfirm("Turn off sync on this device?\n\nThe data stays on this device and online; this device just stops sending and receiving changes.","Turn off",true)))return;
+  if(_syCfg().notif)await syncNotifOff();_sySetCfg({dev:_syCfg().dev});await _syDel("key");await _syDel("link");await _syDel("base");_sy.key=null;_sy.tok=null;render();toast("Sync off on this device","s");}
+function syncNow(){if(_syCfg().notif&&_sy.pend.length)_syNotify();_sySched(0);}
+var _syBooted=false;
+async function _syBoot(){if(_syBooted)return;_syBooted=true;try{var sv=sessionStorage.getItem("acap_sync_view");if(sv){sessionStorage.removeItem("acap_sync_view");if(["dash","list","clients","lists","sync","io"].indexOf(sv)>=0||_lInfo(_lk(sv)))goTo(sv);}}catch(e){}
+  try{if(!_syOn())return;var k=await _syGet("key"),l=await _syGet("link");if(!k||!l)return;_sy.key=k;_sy.repo=l.repo;_sy.tok=await _syDec(l.tok,k);
+  _sy.pend=LS.get("acap_sync_note_v1",null)||[];if(_sy.pend.length)_sy.pendT=setTimeout(_syNotify,20000);_sySched(1500);
+  setInterval(_syPoll,SYNC_POLL);}catch(e){console.warn("sync boot",e);_sy.err="Sync could not start: "+(e.message||e);}}
+try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener("message",function(e){if(e.data&&e.data.acapSync)_sySched(0);});}catch(e){}
+document.addEventListener("visibilitychange",function(){if(!_syOn())return;if(document.hidden){if(_sy.pend.length)_syNotify();}else _sySched(500);});
+window.addEventListener("online",function(){_sySched(500);});
+// --- page
+function _syUI(){var e=G("syStat");if(e)e.innerHTML=_syStatHTML();var d=G("sbSync");if(d){var c=_syCfg();d.textContent=!c.on?"":_sy.busy?"↻":_sy.err?"⚠":"✓";d.title=_sy.err||"";}}
+function _syStatHTML(){var c=_syCfg();if(!c.on)return '<span style="color:var(--mu)">Off on this device</span>';
+  return (_sy.busy?'↻ '+_sy.busy:_sy.err?'<span style="color:var(--ac)">⚠ '+esc(_sy.err)+'</span>':'✅ On')+' · this device: <b>'+esc(c.name||"")+'</b>'+(c.last?' · last sync '+esc(new Date(c.last).toLocaleString()):'')+(_sy.pend.length?' · '+_sy.pend.length+' change(s) to announce':'');}
+function rSync(){var c=_syCfg(),inb=LS.get("acap_sync_in_v1",null);
+  var h='<div class="sw"><div style="background:var(--s);border:1px solid var(--b);border-radius:var(--r);overflow:hidden;margin-bottom:11px;">';
+  h+='<div style="padding:8px 12px;background:var(--s2);border-bottom:1px solid var(--b);font-family:var(--mo);font-size:11px;font-weight:600;letter-spacing:.06em;">☁ SYNC BETWEEN DEVICES</div><div style="padding:13px;font-size:12.5px;line-height:1.6;">';
+  h+='<div id="syStat" style="margin-bottom:9px;">'+_syStatHTML()+'</div>';
+  h+='<div style="color:var(--mu);margin-bottom:10px;">Changes made on this device are sent, locked with your sync password, to your private GitHub store, and changes from your other devices arrive here by themselves: items of every list with photos, the Client Center, settings and the QR public / private choices. Login, PIN, fingerprint, licence and Undo stay on each device.</div>';
+  if(!c.on)h+='<button class="btn bok" onclick="syncTurnOn()">☁ Turn on sync on this device</button>';
+  else{h+='<div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn bok" onclick="syncNow()">↻ Sync now</button>'
+    +(c.notif?'<button class="btn bg" onclick="syncNotifOff()">🔕 Notifications off</button>':'<button class="btn bg" onclick="syncNotifOn()">🔔 Notify me of changes from my other devices</button>')
+    +'<button class="btn bd" onclick="syncTurnOff()">Turn off on this device</button></div>';}
+  h+='</div></div>';
+  if(inb&&inb.lines&&inb.lines.length)h+='<div style="background:var(--s);border:1px solid var(--b);border-radius:var(--r);padding:11px 13px;font-size:12px;"><div style="font-family:var(--mo);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin-bottom:6px;font-weight:600;">Last changes received · '+esc(new Date(inb.at).toLocaleString())+'</div>'+inb.lines.map(function(x){return '<div>• '+esc(x)+'</div>';}).join("")+'</div>';
+  return h+'</div>';}
+
 function rMoves(){
   var h='<div class="sw"><div style="background:var(--s);border:1px solid var(--b);border-radius:var(--r);margin-bottom:11px;">';
   h+='<div style="padding:10px 12px;border-bottom:1px solid var(--b);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">';

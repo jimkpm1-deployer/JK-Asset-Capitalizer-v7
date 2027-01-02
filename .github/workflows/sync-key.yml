@@ -1,0 +1,39 @@
+name: Publish the sync key
+# Locks the token of the device sync (ACAP_SYNC) with the sync password (ACAP_KEY) into sync.enc, so the devices only need the password.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: sync-key
+  cancel-in-progress: false
+jobs:
+  seal:
+    runs-on: ubuntu-latest
+    env:
+      HAS_SECRETS: ${{ secrets.ACAP_SYNC != '' && secrets.ACAP_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lock the key that links the devices
+        if: env.HAS_SECRETS == 'true'
+        env:
+          ACAP_KEY: ${{ secrets.ACAP_KEY }}
+          ACAP_SYNC: ${{ secrets.ACAP_SYNC }}
+        run: node .github/sync/seal.js
+      - name: Save and publish
+        if: env.HAS_SECRETS == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -n "$(git status --porcelain sync.enc)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add sync.enc && git commit -qm "Update the locked sync key" && git push -q
+            curl -sS -o /dev/null -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/pages/builds" || true
+          fi
+      - name: Secrets still to add
+        if: env.HAS_SECRETS != 'true'
+        run: echo "::notice::Add the secrets ACAP_SYNC and ACAP_KEY (Settings → Secrets and variables → Actions), then run this workflow again."
